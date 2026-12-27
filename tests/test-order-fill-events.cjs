@@ -56,7 +56,6 @@ test("submission and history observations share one order-filled toast", () => {
     "@/components/ui/order-fill-toast-details": { OrderFillToastDetails: () => null },
     "@/components/ui/order-fill-toast.module.css": { default: { toast: "toast" } },
     "@/lib/utils": { makeEllipsisAddress: value => `${value.slice(0, 6)}…${value.slice(-5)}` },
-    "@/lib/funnel-analytics": { trackFunnel: () => {} },
   });
   const order = makeOrder({ status: "COMPLETED", inputToken: { symbol: "ETH" }, outputToken: { symbol: "USDC" }, fills: [fill] });
   notifyOrderFilled(order, "https://example.com");

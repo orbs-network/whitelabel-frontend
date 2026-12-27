@@ -55,12 +55,7 @@ Confirm that the partner is enabled for the chains you intend to support
 before live trading. The developer playground remains available at `/dev` in
 local and deployed builds, including the Demo and SDK examples.
 
-The app sends host funnel events to the same Orbs BI endpoint as the Spot SDK.
-Host events include the site origin, an ephemeral session ID, product and event
-type, but no wallet addresses or token amounts. Submission success means the
-order was accepted; fills are reported separately when observed in the open app.
-The developer playground does not send host funnel events. SDK analytics is a
-separate stream with its own payload and is disabled for playground clients.
+Spot SDK analytics is disabled for playground clients.
 
 ## Prefill order duration
 

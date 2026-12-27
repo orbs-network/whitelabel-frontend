@@ -3,7 +3,6 @@
 import { assertSubmissionCanStart, createRecoverableSubmit } from "@/lib/spot/submission-recovery";
 import { getSpotApiUrl } from "@/lib/spot/api";
 import { useRecentOrder } from "@/lib/spot/recent-order";
-import { trackFunnel } from "@/lib/funnel-analytics";
 
 import { toast } from "sonner";
 import { TradeToastDetails } from "@/components/ui/trade-toast-details";
@@ -109,7 +108,6 @@ export function useOrderExecution() {
       let submission: ReturnType<typeof submissions.start> | undefined;
       let toastId: string | undefined;
       let executionError: string | undefined;
-      let lastWalletStep: "wrap" | "approve" | "sign" | undefined;
       let confirmedWrappedSymbol: string | undefined;
       let wrapTxHash: string | undefined;
       let approvalTxHash: string | undefined;
@@ -189,13 +187,6 @@ export function useOrderExecution() {
         const loadingToast = createLoadingToast(currentToastId);
         const wrappedNativeToken = getWrappedNativeCurrency(chainId);
         const executor = createOrderExecutor((execution) => {
-          const walletStep = execution.phase === ExecutionPhase.WRAPPING ? "wrap"
-            : execution.phase === ExecutionPhase.APPROVING ? "approve"
-            : execution.phase === ExecutionPhase.SIGNING ? "sign" : undefined;
-          if (walletStep && walletStep !== lastWalletStep) {
-            lastWalletStep = walletStep;
-            trackFunnel({ name: "wallet_step_requested", product: "advanced", step: walletStep });
-          }
           // No wallet prompt remains once signing finishes. The next order may
           // start while this request is being accepted by the server.
           if (execution.phase === ExecutionPhase.SUBMITTING) {
@@ -234,7 +225,6 @@ export function useOrderExecution() {
           }
         });
         // Capture the form and wallet scope once, before the first wallet request.
-        trackFunnel({ name: "submit_requested", product: "advanced" });
         const order = await executor.submit({
           client: executionClient,
           wallet: {
@@ -257,7 +247,6 @@ export function useOrderExecution() {
           wrappedNativeToken,
           submitWithRecovery: createRecoverableSubmit(submissionScope, "advanced"),
         });
-        trackFunnel({ name: "submission_succeeded", product: "advanced" });
         useRecentOrder.getState().add({ ...order, apiUrl: executionClient.apiUrl });
         fillTxHash = getFillTransactionHash(order);
         acceptedOrder = order;
@@ -269,8 +258,6 @@ export function useOrderExecution() {
         // A refresh failure must not turn an accepted order into a failed submission.
         void invalidateOrderQueries(queryClient, { partner: executionClient.partner, apiUrl: executionClient.apiUrl, chainId, account: address }).catch(() => undefined);
       } catch (error) {
-        const unconfirmed = error instanceof Error && error.name === "SubmissionUnconfirmedError";
-        trackFunnel({ name: unconfirmed ? "submission_unconfirmed" : "submission_failed", product: "advanced" });
         const wrappedGuidance = confirmedWrappedSymbol
           ? `Your input was wrapped to ${confirmedWrappedSymbol}. Select ${confirmedWrappedSymbol} for your next order.`
           : undefined;

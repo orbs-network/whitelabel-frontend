@@ -6,7 +6,6 @@ dist
 .next
 .vercel
 .netlify/
-/vercel.json
 out
 
 # Environment files
@@ -46,4 +45,3 @@ scripts/deploy.mjs
 scripts/exclude-prebuilt-env.mjs
 
 .playwright-cli/
-!/vercel.json

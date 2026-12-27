@@ -9,13 +9,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "check:public-rpcs": "node scripts/check-public-rpcs.cjs",
-    "test:balance-refresh": "node --test scripts/test-balance-refresh.cjs",
-    "test:submission-recovery": "node --experimental-transform-types --test scripts/test-submission-recovery.mjs",
-    "test:swap": "node --experimental-transform-types --test scripts/test-swap-execution.mjs scripts/test-activity-fees.mjs",
-    "test:rpc-order": "node --test scripts/test-portal-launch.cjs scripts/test-rpc-balances.cjs scripts/test-order-fill-events.cjs scripts/test-token-search.cjs scripts/test-bi-analytics.cjs scripts/test-order-submission-timing.cjs",
     "check:public": "node scripts/check-public-boundary.mjs",
-    "test:ui": "node --test scripts/test-shared-ui.mjs",
-    "test:routes": "node --test scripts/test-routes.mjs"
+    "test": "node --experimental-transform-types --test tests/test-*.cjs tests/test-*.mjs",
+    "test:routes": "node --test tests/routes.mjs"
   },
   "dependencies": {
     "@base-org/account": "~2.4.0",

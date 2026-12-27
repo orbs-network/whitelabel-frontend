@@ -33,8 +33,8 @@ uppercases it for referral checks and accepts 1–30 letters (A–Z), digits,
 underscores or hyphens. Leave it blank for the unconfigured reference app.
 When migrating, replace `NEXT_PLATFORM` and `NEXT_PUBLIC_DEX_ID` with `NEXT_DEX_ID`.
 Keep the exact Spot spelling and confirm the uppercased code matches the
-registered Perps referral. Resolve differing IDs before rebuilding. NEXT_PUBLIC_SWAP_ANALYTICS_URL enables
-optional Swap host funnel events. See [Swap configuration](SWAP.md) for
+registered Perps referral. Resolve differing IDs before rebuilding.
+See [Swap configuration](SWAP.md) for
 product-specific settings.
 
 Next.js forwards Perps REST requests under `/api/v1/*` in all environments.
@@ -73,12 +73,10 @@ Keep workflow content and transaction logic in the feature. Add reusable
 variants to the shared controls. Use `Button unstyled` for custom triggers
 that supply their own layout and styles.
 
-Run `yarn test:ui` to check for feature-local UI folders, direct Radix or
-Vaul imports, and native controls outside the shared library.
-
 ## Checks
 
-Run `yarn typecheck`, `yarn lint` and `yarn check:public`. With the server running,
-run `yarn test:routes` (set TEST_ORIGIN for another port). Swap regression commands
-are `yarn test:swap`, `yarn test:rpc-order`, `yarn test:balance-refresh` and
-`yarn test:submission-recovery`.
+Run `yarn test` for the Spot, Perps and shared UI tests. Run `yarn typecheck`,
+`yarn lint` and `yarn check:public` before publishing.
+
+With both products enabled and the server running, run `yarn test:routes`.
+Set `TEST_ORIGIN` if the server uses a different address from `http://localhost:3000`.

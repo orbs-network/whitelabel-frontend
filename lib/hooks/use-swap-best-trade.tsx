@@ -24,7 +24,6 @@ import { spotClientQueryOptions, invalidateOrderQueries } from "@/lib/spot/queri
 import { useSpotPartner } from "./use-spot-partner";
 import { useDeveloperMode } from "./use-developer-mode";
 import { assertMinimumQuoteValue, getQuoteValuation } from "../swap/quote-valuation";
-import { trackFunnel } from "@/lib/funnel-analytics";
 import { swapSubmissions } from "@/lib/swap/submissions";
 import { acquireSubmissionLock, isSubmissionBusy, subscribeSubmissionLock } from "@/lib/spot/submission-lock";
 import { toast } from "sonner";
@@ -66,7 +65,6 @@ function completeSwap(attempt: SwapAttempt, order: Order) {
   useSwapActivity.getState().settle(attempt.chainId, order.id, "confirmed", order, attempt.apiUrl);
   const txHash = getFillTransactionHash(order);
   const review = attempt.progress.review;
-  trackFunnel({ name: "order_filled", module: "SWAP" });
   publishAttempt(attempt, { status: SwapStatus.SUCCESS, order, txHash,
     review: review ? { ...review, outputAmount: toAmountUI(order.dstAmountFilled, attempt.outputCurrency.decimals) } : review });
   attempt.toasts.onSwapSuccess(txHash, order);
@@ -183,7 +181,6 @@ export const useSwapBestTrade = () => {
           updateStore({ steps, totalSteps: steps.length, currentStepIndex: completed.length });
         },
         onStep: (step, currentStepIndex) => {
-          trackFunnel({ name: "wallet_step_requested", module: "SWAP", step: step === "WRAP" ? "wrap" : step === "APPROVE" ? "approve" : "sign" });
           updateStore({ currentStep: SwapStep[step], currentStepIndex: completed.length + currentStepIndex, isAwaitingWallet: true });
           if (step === "WRAP") toasts.onWrapRequest();
           else if (step === "APPROVE") toasts.onApproveRequest();
@@ -205,7 +202,6 @@ export const useSwapBestTrade = () => {
           attempt.submitting = true;
         },
         onSubmitted: (order: Order) => {
-          trackFunnel({ name: "submission_succeeded", module: "SWAP" });
           swapSubmissions.track(attempt.id, chainId, order.id, apiUrl);
           useSwapActivity.getState().add({ kind: "spot", orderId: order.id, order, account, chainId, inputAmount,
             inputToken: { address: inputCurrency.address, symbol: inputCurrency.symbol, decimals: inputCurrency.decimals, logoUrl: inputCurrency.logoUrl },
@@ -252,8 +248,6 @@ export const useSwapBestTrade = () => {
       const unconfirmed = error instanceof SwapSubmissionUncertainError ||
         (error instanceof OrderSettlementError && (error.reason === "unconfirmed" || error.reason === "aborted")) ||
         Boolean(accepted && !(error instanceof OrderSettlementError));
-      trackFunnel({ name: accepted ? unconfirmed ? "settlement_unconfirmed" : "settlement_failed"
-        : unconfirmed ? "submission_unconfirmed" : "submission_failed", module: "SWAP" });
       if (error instanceof OrderSettlementError && error.reason !== "aborted" && accepted &&
           accepted.toLowerCase() === error.orderId.toLowerCase()) {
         useSwapActivity.getState().settle(attempt.chainId, accepted, error.reason, settledOrder, attempt.apiUrl);
@@ -355,7 +349,6 @@ export const useSwapBestTrade = () => {
     const review = { inputCurrency: { ...inputCurrency }, outputCurrency: { ...outputCurrency }, inputAmount,
       outputAmount: toAmountUI(quote.outAmount, outputCurrency.decimals), inputAmountUsd, outputAmountUsd, chainId, account };
     toasts.onPreparing();
-    trackFunnel({ name: "submit_requested", module: "SWAP" });
     const progress = {
       review,
       wrapTxHash: resume && state.confirmedWrappedInputAddress ? state.wrapTxHash : undefined,
