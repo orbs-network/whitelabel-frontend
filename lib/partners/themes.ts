@@ -55,9 +55,20 @@ export function getThemeStyles(styles: PartnerStyles, theme: "light" | "dark"): 
   };
 }
 
-export function getPartnerThemeCss(styles: PartnerStyles): string {
+export function getPartnerThemeCss(styles: PartnerStyles, layout?: "reference" | "perps"): string {
   return (["light", "dark"] as const).map((theme) => {
     const variables = getPartnerStyleVariables(getThemeStyles(styles, theme));
-    return `html.${theme}{color-scheme:${theme};${Object.entries(variables).map(([key, value]) => `${key}:${value}`).join(";")}}`;
+    const scope = layout ? `[data-layout="${layout}"]` : "";
+    return `html.${theme}${scope}{color-scheme:${theme};${Object.entries(variables).map(([key, value]) => `${key}:${value}`).join(";")}}`;
   }).join("\n");
+}
+
+export function getProductStyles(shared: PartnerStyles, theme: NonNullable<PartnerStyles["themeOverrides"]>): PartnerStyles {
+  if (!Object.keys(theme.light ?? {}).length && !Object.keys(theme.dark ?? {}).length) return shared;
+  function merge(mode: "light" | "dark") {
+    const base = shared.themeOverrides?.[mode];
+    const override = theme[mode];
+    return { ...base, ...override, colors: { ...base?.colors, ...override?.colors } };
+  }
+  return { ...shared, themeOverrides: { light: merge("light"), dark: merge("dark") } };
 }

@@ -21,10 +21,7 @@ test("a returning Portal launch keeps its deployment ID while the builder and tr
   const original = process.env;
   t.after(() => { process.env = original; });
   process.env = { APP_NAME: "Example", APP_ID: "exampleApp", NEXT_DEX_ID: "example1", NEXT_PARTNER: "launch", NEXT_PUBLIC_DEVELOPER_TOOLS: "false" };
-  const { getAppConfig } = load("lib/partners/config.ts", {
-    "./orbs": load("lib/partners/orbs.ts", { "./orbs-colors": load("lib/partners/orbs-colors.ts", {}) }),
-    "./palette": load("lib/partners/palette.ts", {}),
-  });
+  const getAppConfig = loadConfig();
   const { resolvePublicEnvironment } = load("features/perps/config/partners/environment.ts", {});
   const identity = load("lib/partners/spot.ts", {});
   const api = load("lib/spot/api.ts", {});
@@ -51,5 +48,28 @@ test("a returning Portal launch keeps its deployment ID while the builder and tr
     assert.deepEqual(await cache.fetchQuery(spotClientQueryOptions(partner, 56)), { partner: "launch", chainId: 56, platform: id });
     await cache.fetchQuery(spotOrdersQueryOptions(partner, "0x0000000000000000000000000000000000000001", cache));
     assert.deepEqual(history.at(-1), { exchange: "launch", platform: id });
+  }
+});
+
+function loadConfig() {
+  return load("lib/partners/config.ts", {
+    "./orbs": load("lib/partners/orbs.ts", { "./orbs-colors": load("lib/partners/orbs-colors.ts", {}) }),
+    "./palette": load("lib/partners/palette.ts", {}),
+  }).getAppConfig;
+}
+
+test("Spot and Perps inherit shared styles and can customize either mode independently", () => {
+  const { getProductStyles, getThemeStyles } = load("lib/partners/themes.ts", { "./styles": {} });
+  const { spotTheme } = load("lib/partners/spot-theme.ts", {});
+  const { perpsTheme } = load("lib/partners/perps-theme.ts", {});
+  const shared = loadConfig()().styles;
+  for (const [theme, other] of [[spotTheme, perpsTheme], [perpsTheme, spotTheme]]) {
+    const before = getProductStyles(shared, other);
+    const original = getProductStyles(shared, theme);
+    const custom = getProductStyles(shared, { ...theme, dark: { colors: { primary: "#ac3399" } } });
+    assert.deepEqual(getThemeStyles(custom, "light").colors, getThemeStyles(original, "light").colors);
+    const dark = getThemeStyles(original, "dark");
+    assert.deepEqual(getThemeStyles(custom, "dark").colors, { ...dark.colors, primary: "#ac3399" });
+    assert.deepEqual(getProductStyles(shared, other), before);
   }
 });

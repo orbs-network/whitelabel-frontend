@@ -1,10 +1,12 @@
+import { perpsTheme } from "@/lib/partners/perps-theme";
+import { spotTheme } from "@/lib/partners/spot-theme";
 import { TradingShell } from "@/components/trading-shell";
 import { getConfiguredSpotPlatform } from "@/lib/partners/spot";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "@/lib/providers";
 import "@rainbow-me/rainbowkit/styles.css";
-import { getDefaultTheme, getPartnerThemeCss, getThemeStyles } from "@/lib/partners/themes";
+import { getDefaultTheme, getPartnerThemeCss, getProductStyles, getThemeStyles } from "@/lib/partners/themes";
 import type { PartnerBrand } from "@/lib/partners/types";
 import { getAppConfig } from "@/lib/partners/config";
 
@@ -73,20 +75,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const partner = getAppConfig();
+  const spotStyles = getProductStyles(partner.styles, spotTheme);
+  const perpsStyles = getProductStyles(partner.styles, perpsTheme);
+  const themeCss = spotStyles === perpsStyles ? getPartnerThemeCss(partner.styles)
+    : [getPartnerThemeCss(spotStyles, "reference"), getPartnerThemeCss(perpsStyles, "perps")].join("\n");
   const spotPlatform = getConfiguredSpotPlatform();
   const spotPartner = process.env.NEXT_PARTNER?.trim();
   return (
     <html lang="en" data-partner={partner.id} data-layout="reference"
       data-spot-partner={spotPartner}
       data-spot-platform={spotPlatform}
-      data-custom-theme={process.env.APP_PRIMARY_COLOR || process.env.APP_THEME_LIGHT || process.env.APP_THEME_DARK ? "true" : undefined} className={partner.defaultTheme ?? getDefaultTheme(partner.styles)} suppressHydrationWarning>
+      data-custom-theme={spotStyles !== partner.styles || process.env.APP_PRIMARY_COLOR || process.env.APP_THEME_LIGHT || process.env.APP_THEME_DARK ? "true" : undefined} className={partner.defaultTheme ?? getDefaultTheme(partner.styles)} suppressHydrationWarning>
       <head>
         {partner.styles.fontFamily.includes("Orbs Montserrat") && <link rel="preload" href="/fonts/orbs-montserrat-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />}
-        <style dangerouslySetInnerHTML={{ __html: getPartnerThemeCss(partner.styles) }} />
+        <style dangerouslySetInnerHTML={{ __html: themeCss }} />
         <script dangerouslySetInnerHTML={{ __html: `try{const t=localStorage.getItem("orbs-color-theme");if(t==="light"||t==="dark")document.documentElement.className=t;}catch{}` }} />
       </head>
       <body className="antialiased">
-        <Providers partnerBrand={partner.brand} partnerStyles={partner.styles}>
+        <Providers partnerBrand={partner.brand} spotStyles={spotStyles} perpsStyles={perpsStyles}>
           <TradingShell brand={partner.brand}>{children}</TradingShell>
         </Providers>
       </body>

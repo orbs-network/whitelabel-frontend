@@ -111,11 +111,11 @@ validates the duration against the order schedule. Swap ignores this parameter.
 ## Set up a fork with an agent
 
 Skills in the shared [agent-skills repository](https://github.com/orbs-network/agent-skills) guide an agent through branding, configuration, and
-verification: [spot-dex-launch](https://github.com/orbs-network/agent-skills/blob/master/skills/spot-dex-launch/SKILL.md)
-and [spot-theme](https://github.com/orbs-network/agent-skills/blob/master/skills/spot-theme/SKILL.md). In an agent chat opened
+verification: [whitelabel-launch](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-launch/SKILL.md)
+and [whitelabel-theme](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-theme/SKILL.md). In an agent chat opened
 on your fork, you can start with a prompt such as:
 
-> Use spot-dex-launch to brand this app as Acme Swap. Use my logo at
+> Use whitelabel-launch to brand this app as Acme Swap. Use my logo at
 > `./acme-logo.svg`, a dark theme, and `#3b82f6` as the primary color.
 > Choose sensible defaults for missing visual details and show me the local
 > preview.
@@ -128,7 +128,7 @@ For diagnostics only, run `SPOT_BRAND_PREVIEW=true yarn dev` to review the confi
 
 Supply your actual Spot partner identifier and partner-owned WalletConnect configuration
 when available. RPC configuration is optional. Never paste private keys or seed phrases into
-an agent prompt. For a later appearance-only change, ask for `spot-theme`.
+an agent prompt. For a later appearance-only change, ask for `whitelabel-theme`.
 Configure deployment for your own fork and hosting project.
 
 ## The SDK flow

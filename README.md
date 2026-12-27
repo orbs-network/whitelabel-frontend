@@ -47,6 +47,24 @@ and every 15 seconds otherwise. Trade and order history refresh every 10 seconds
 while mounted. Signed-in users receive fill notifications from new trade IDs.
 No Perps WebSocket relay or origin configuration is needed.
 
+## Branding and updates
+
+Use [whitelabel-launch](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-launch/SKILL.md)
+for a new site and [whitelabel-update](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-update/SKILL.md)
+for template updates. To add [Spot](https://github.com/orbs-network/agent-skills/blob/master/skills/add-spot/SKILL.md)
+or [Perps](https://github.com/orbs-network/agent-skills/blob/master/skills/add-perps/SKILL.md),
+reuse the checkout, ID and URL. Ask whether the new product should reuse the existing
+theme or have its own palette. Keep the site name, logo and mode switch shared.
+Rebuild and redeploy to the same URL, then verify both products there.
+
+Spot and Perps share the same light and dark defaults. Use `APP_PRIMARY_COLOR`
+for a shared palette. To customize one product, edit its theme in
+[`spot-theme.ts`](lib/partners/spot-theme.ts) or [`perps-theme.ts`](lib/partners/perps-theme.ts).
+Each file can override individual styles in either mode, for example
+`dark: { colors: { primary: "#ac3399" } }`. Unspecified values inherit the
+shared theme. Use six-digit hex colors for Perps chart tokens.
+See [branding](SWAP.md) for shared settings.
+
 ## Shared UI
 
 Spot and Perps use the controls in `components/ui`. Use `Dialog` and

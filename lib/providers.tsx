@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { normalizeLanguage } from "@/features/perps/i18n";
 import { darkTheme, lightTheme, RainbowKitProvider } from "@rainbow-me/rainbowkit";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { useTheme } from "./theme";
 import dynamic from "next/dynamic";
 import { WagmiProvider } from "wagmi";
@@ -40,10 +41,11 @@ function Fallback() {
   return <AppLoading />;
 }
 
-export function Providers({ children, partnerBrand, partnerStyles }: {
+export function Providers({ children, partnerBrand, spotStyles, perpsStyles }: {
   children: React.ReactNode;
   partnerBrand: PartnerBrand;
-  partnerStyles: PartnerStyles;
+  spotStyles: PartnerStyles;
+  perpsStyles: PartnerStyles;
 }) {
   const { i18n } = useTranslation();
   const config = useWagmiConfig({ partnerBrand });
@@ -52,6 +54,7 @@ export function Providers({ children, partnerBrand, partnerStyles }: {
   const [queryClient] = useState(createQueryClient);
   const { theme } = useTheme();
   const isMobile = useIsMobile("(max-width: 767px)");
+  const partnerStyles = useSelectedLayoutSegment() === "(perps)" ? perpsStyles : spotStyles;
   const walletTheme = useMemo(() => {
     const colors = getThemeStyles(partnerStyles, theme).colors;
     return (theme === "dark" ? darkTheme : lightTheme)({ accentColor: colors.primary, accentColorForeground: colors.primaryForeground });
@@ -59,7 +62,7 @@ export function Providers({ children, partnerBrand, partnerStyles }: {
   useEffect(() => {
     const background = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);
-  }, [theme]);
+  }, [theme, partnerStyles]);
   return (
     <WagmiProvider config={config} reconnectOnMount={reconnect}>
       <QueryClientProvider client={queryClient}>

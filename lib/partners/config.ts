@@ -44,8 +44,12 @@ export function getAppConfig(): PartnerConfig {
   const defaultTheme = process.env.APP_DEFAULT_THEME || "light";
   if (defaultTheme !== "light" && defaultTheme !== "dark") throw new Error("APP_DEFAULT_THEME must be light or dark");
   const palette = process.env.APP_PRIMARY_COLOR ? createBrandPalette(process.env.APP_PRIMARY_COLOR) : undefined;
+  function merge(mode: "light" | "dark", shared: ThemeOverride) {
+    const base = orbsPartner.styles.themeOverrides?.[mode];
+    const generated = palette?.[mode];
+    return { ...base, ...generated, ...shared, colors: { ...base?.colors, ...generated?.colors, ...shared.colors } };
+  }
   const base = orbsPartner.styles;
-  const darkBase = base.themeOverrides?.dark;
   const brandName = process.env.APP_NAME || orbsPartner.brand.name;
   const isCustomBrand = !!process.env.APP_NAME || !!process.env.APP_ID;
   return {
@@ -71,8 +75,8 @@ export function getAppConfig(): PartnerConfig {
     styles: {
       ...base,
       themeOverrides: {
-        light: { ...palette?.light, ...light, colors: { ...palette?.light.colors, ...light.colors } },
-        dark: { ...darkBase, ...palette?.dark, ...dark, colors: { ...darkBase?.colors, ...palette?.dark.colors, ...dark.colors } },
+        light: merge("light", light),
+        dark: merge("dark", dark),
       },
     },
     defaultTheme,
