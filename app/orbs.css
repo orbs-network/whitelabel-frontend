@@ -22,6 +22,28 @@ html[data-layout="reference"] {
 
 html.dark[data-layout="reference"] { --orbs-overlay: rgb(0 0 0 / 64%); }
 
+/* Orbs.com primary accents, scoped to actions so tabs and links stay neutral. */
+html[data-layout="reference"]:where([data-partner="orbs"]:not([data-custom-theme])) {
+  --orbs-primary-gradient: #3346f2;
+  --orbs-primary-gradient-hover: #1a2379;
+  --orbs-action-foreground: #fff;
+
+  &.dark {
+    --orbs-primary-gradient: #7a89e9;
+    --orbs-primary-gradient-hover: #95a1ed;
+    --orbs-action-foreground: #121214;
+  }
+
+  & .connect-wallet {
+    --wallet-hover-background: var(--orbs-primary-gradient-hover);
+    background: var(--orbs-primary-gradient);
+    color: var(--orbs-action-foreground);
+    transition: background-color .15s;
+  }
+
+  & .connect-wallet:enabled:hover { opacity: 1; }
+}
+
 html[data-layout="reference"] body {
   font-family: var(--font-inter);
   font-variant-numeric: tabular-nums;

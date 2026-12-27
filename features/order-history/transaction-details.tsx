@@ -8,12 +8,11 @@ import { ArrowRightIcon, ChevronDownIcon } from "lucide-react";
 import { DetailRow } from "@/components/ui/detail-row";
 import { useTranslations } from "@/lib/use-translations";
 import { toAmountUI } from "@/lib/spot/token-utils";
-import { getExplorerUrl, makeEllipsisAddress } from "@/lib/utils";
+import { makeEllipsisAddress } from "@/lib/utils";
 import { useOrderDisplay } from "./use-order-display";
 import { formatActivityNumber, formatDetailDate, formatDuration, getOrderTypeLabel, isZeroValue } from "./format";
 import { OrderStatusLabel } from "./order-status-label";
 import { DirectOrderCancelAction } from "./order-actions";
-import { CopyableIdentifier } from "./order-overview";
 import { TradeActivity } from "./trade-activity";
 import { CurrencyLogo } from "@/components/ui/currency-logo";
 import { NetworkLabel } from "@/components/network-label";
@@ -51,8 +50,6 @@ export function OrderTransactionDetails({ order }: { order: Order }) {
     return paid ? `${formatReceiptAmount(paid)} ${outputSymbol} (${rate}%)` : `${rate}%`;
   };
   const single = !multiple && details.fills.length === 1;
-  const hash = single ? details.fills[0].txHash || order.txHash : undefined;
-  const explorer = getExplorerUrl(order.chainId, hash);
   const showInput = !swap || !BN(order.srcAmount).eq(order.srcAmountFilled);
   const hasPrice = !isZeroValue(details.executionPrice.ui);
 
@@ -122,14 +119,8 @@ export function OrderTransactionDetails({ order }: { order: Order }) {
       <summary>{t("Trade activity")}<span className={styles.meta}>
         {single ? t("1 trade") : t("{count} trades", { count: multiple ? `${details.fills.length} / ${details.totalTrades}` : 0 })}
       </span><ChevronDownIcon aria-hidden /></summary>
-      {single ? <div className={styles.rows}>
-        {hash ? <DetailRow label={t("Transaction")} value={explorer
-          ? <a href={explorer} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{makeEllipsisAddress(hash)}</a>
-          : <CopyableIdentifier value={hash} label="transaction hash" />} />
-          : <p className="py-2 text-xs">{t("Transaction hash unavailable.")}</p>}
-      </div> : <TradeActivity details={details} />}
+      <TradeActivity details={details} />
     </details>
-    <div className={styles.orderId}><span>ID</span><CopyableIdentifier value={order.id} label="order ID" /></div>
     <div className={styles.cancel}><DirectOrderCancelAction order={order} className="min-h-11 w-full" /></div>
   </div>;
 }

@@ -279,10 +279,10 @@ const SWAP_SIGN_CODE = `// Requote the same spend only before signing. Never wea
 const reviewedMinimum = quote.minimumAmountOut;
 const needsRefresh = !isQuoteFresh(quote, 60_000);
 if (needsRefresh) quote = await client.getQuote({ ...request, user: account, signal: input.signal });
-function assertSigningQuote(candidate: SwapQuote, expectedSlippage: number) {
+function assertSigningQuote(candidate: SwapQuote) {
   const next = candidate.request;
   if (next.inAmount !== request.inAmount || next.chainId !== request.chainId ||
-      next.partner !== request.partner || next.slippage !== expectedSlippage ||
+      next.partner !== request.partner || next.slippage !== request.slippage ||
       next.user.toLowerCase() !== (needsRefresh ? account : request.user).toLowerCase() ||
       next.inToken.toLowerCase() !== request.inToken.toLowerCase() ||
       next.outToken.toLowerCase() !== request.outToken.toLowerCase() ||
@@ -295,15 +295,15 @@ function assertSigningQuote(candidate: SwapQuote, expectedSlippage: number) {
     throw new SwapQuoteReapprovalRequired(reviewedMinimum, candidate);
   }
 }
-assertSigningQuote(quote, request.slippage);
+assertSigningQuote(quote);
 assertQuoteValue(quote);
-const prepared = await client.prepareSwap({ quote: { ...quote, request: { ...quote.request, slippage: 5 } }, account, signal: input.signal });
+const prepared = await client.prepareSwap({ quote, account, signal: input.signal });
 await assertContext();
 // Preparation and wallet-context checks can take long enough to age the exact quote.
 if (prepared.quote.receivedAt !== quote.receivedAt || !isQuoteFresh(prepared.quote, 60_000)) {
   throw new Error("The prepared quote expired. Review a fresh quote before signing.");
 }
-assertSigningQuote(prepared.quote, 5);
+assertSigningQuote(prepared.quote);
 const { signerAddress, typedData } = prepared.signingRequest;
 if (prepared.quote.minimumAmountOut !== quote.minimumAmountOut ||
     prepared.order.witness.input.amount !== request.inAmount ||

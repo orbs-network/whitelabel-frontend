@@ -11,6 +11,9 @@ html[data-layout="reference"] {
 html[data-layout="reference"] button {
   --orbs-hover-background: var(--orbs-control-hover);
 }
+html[data-layout="reference"] button.connect-wallet {
+  --orbs-hover-background: var(--wallet-hover-background, var(--foreground));
+}
 html[data-layout="reference"] :is([data-submit-button],
   [data-slot="button"][data-variant="default"]
 ) {

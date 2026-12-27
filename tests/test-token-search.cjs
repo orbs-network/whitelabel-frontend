@@ -42,6 +42,8 @@ test("CoinGecko logos prefer large for selected tokens and standard for list row
   assert.deepEqual(getTokenLogoSources({ logoUrl, size: "standard" }), [standard, logoUrl]);
   assert.deepEqual(getTokenLogoSources({ logoUrl: large }), [large]);
   const baseAssets = "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/base/assets";
+  const [arbitrumWeth] = getTokenLogoSources({ currency: { chainId: 42161, address: "0x82af49447d8a07e3bd95bd0d56f35241523fbab1" } });
+  assert.equal(getTokenLogoScale(arbitrumWeth), 1.5);
   assert.equal(getTokenLogoScale(`${baseAssets}/0x4200000000000000000000000000000000000006/logo.png`), 1.5);
   assert.equal(getTokenLogoScale(`${baseAssets}/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913/logo.png`), 1);
   assert.equal(getTokenLogoScale("https://assets.coingecko.com/coins/images/39713/standard/WETH.PNG"), 1.5);

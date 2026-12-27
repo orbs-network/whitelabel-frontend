@@ -1,5 +1,7 @@
 @theme inline {
-  --color-base: rgb(var(--perps-base));
+  /* Keep text-base a font size without assigning it the Perps background color. */
+  --background-color-base: rgb(var(--perps-base));
+  --border-color-base: rgb(var(--perps-base));
   --color-surface: rgb(var(--perps-surface));
   --color-raised: rgb(var(--perps-raised));
   --color-hover: rgb(var(--perps-hover));

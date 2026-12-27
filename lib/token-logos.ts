@@ -25,6 +25,7 @@ export function normalizeTokenLogoUrl(value: unknown): string | undefined {
 /** Compensate for padding baked into these WETH assets without changing artwork. */
 export function getTokenLogoScale(src?: string): number {
   return src && (
+    src === "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x82aF49447D8a07e3bd95BD0d56f35241523fBab1/logo.png" ||
     src === "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/base/assets/0x4200000000000000000000000000000000000006/logo.png" ||
     /^https:\/\/tokens-data\.1inch\.io\/images\/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\.png(?:\?|$)/i.test(src) ||
     /^https:\/\/assets\.coingecko\.com\/coins\/images\/39713\/(?:thumb|small|standard|large)\/WETH\.PNG(?:\?|$)/i.test(src)

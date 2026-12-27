@@ -198,7 +198,7 @@ const SwapSettings = ({ titleId, isPopover }: { titleId: string; isPopover: bool
             setSlippage(DEFAULT_SLIPPAGE, "auto");
           }}
           className={cn(
-            "h-full cursor-pointer rounded-full px-2 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+            "h-full cursor-pointer !rounded-full px-2 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
             isAuto
               ? "bg-primary/15 text-primary"
               : "bg-foreground/5 text-foreground ring-1 ring-inset ring-foreground/20 hover:text-primary hover:ring-primary/60",

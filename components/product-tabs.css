@@ -227,7 +227,7 @@ html[data-layout="perps"] .trading-header, html[data-layout="perps"] .trading-fo
 .trading-header .perps-network { background: transparent; }
 .trading-shell .trading-header [data-wallet-account-trigger] {
   max-width: 138px;
-  padding-inline: 12px 10px;
+  padding-inline-end: 10px;
   font-size: 13px;
   background: var(--card);
 }
@@ -242,7 +242,7 @@ html[data-layout="perps"] .trading-header, html[data-layout="perps"] .trading-fo
 @media (max-width: 640px) {
   .trading-header .perps-network .truncate { display: none; }
   .trading-header .perps-network { gap: 3px; padding-inline: 6px; }
-  .trading-shell .trading-header [data-wallet-account-trigger] { max-width: 104px; padding-inline: 7px; gap: 4px; font-size: 12px; }
+  .trading-shell .trading-header [data-wallet-account-trigger] { max-width: 104px; padding-inline: 6px 7px; gap: 4px; font-size: 12px; }
   .trading-header [data-wallet-avatar] { display: none; }
   .trading-actions { gap: 3px; }
   .trading-header .theme-switch { width: 30px; }

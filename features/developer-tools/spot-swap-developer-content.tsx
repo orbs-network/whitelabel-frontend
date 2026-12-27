@@ -2,7 +2,7 @@
 
 import { createRecoverableSubmit, SubmissionUnconfirmedError } from "@/lib/spot/submission-recovery";
 import { confirmWalletRead } from "@/lib/spot/confirm-wallet-read";
-import { swapQuoteForSigning, assertPreparedSwapFresh, assertSignedSwapDeadline, getSwapSigningQuote, needsSwapQuoteReapproval, PreparedSwapQuoteExpiredError } from "@/lib/swap/quote-review";
+import { assertPreparedSwapFresh, assertSignedSwapDeadline, getSwapSigningQuote, needsSwapQuoteReapproval, PreparedSwapQuoteExpiredError, toBestTradeQuote } from "@/lib/swap/quote-review";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Order, PreparedSwap } from "@orbs-network/spot-ui";
@@ -119,7 +119,7 @@ function getPresentation({ data, step }: { data: JsonContainer; step: SpotSwapFl
     check: "Read the input token allowance for client.spenderAddress. Native input uses its wrapped ERC-20 token.",
     wrap: "Deposit the exact native input into its wrapped ERC-20 contract and wait for a successful receipt before continuing.",
     approve: "Approve maximum uint256 allowance for client.spenderAddress, confirm the transaction, and verify allowance with bounded retries.",
-    sign: "The app refreshes quotes older than 60 seconds before signing. prepareSwap preserves the quoted minimum, sets signed slippage to 5% (500 bps), and sets a three-minute order expiration. The connected account signs this original signingRequest unchanged. The quote itself contains no signing payload.",
+    sign: "The app refreshes quotes older than 60 seconds before signing. prepareSwap uses the selected quote’s minimum and slippage and sets a three-minute order expiration. The connected account signs this original signingRequest unchanged. The quote itself contains no signing payload.",
     swap: "Submit the exact prepared order and original signature once. submitSwap returns an accepted order; host polling through client.getOrder confirms the completed fill.",
     success: "Host status polling returned a completed order. Its fills contain the actual settlement transaction hashes and amounts.",
   };
@@ -249,9 +249,9 @@ export function SpotSwapDeveloperContent({ trigger, mode }: { mode: DeveloperExe
           else if (step === "check") { setApprovalRequired(true); advanceToStep(sourceIsNative ? "wrap" : "approve"); }
           else if (step === "wrap") advanceToStep("approve");
           else if (step === "approve") {
-            const preview = await client.prepareSwap({ quote: swapQuoteForSigning(selected.originalQuote), account: account ?? selected.originalQuote.request.user });
+            const preview = await client.prepareSwap({ quote: selected.originalQuote, account: account ?? selected.originalQuote.request.user });
             setPrepared(preview);
-            setExecutionQuote(selected);
+            setExecutionQuote(toBestTradeQuote(preview.quote, selected.inToken, client.apiUrl));
             advanceToStep("sign");
           } else if (step === "sign") { setSignature(DEMO_SIGNATURE); advanceToStep("swap"); }
           else if (step === "swap") advanceToStep("success");
@@ -320,7 +320,7 @@ export function SpotSwapDeveloperContent({ trigger, mode }: { mode: DeveloperExe
         };
         const advanceToSigning = async () => {
           // The inspector can preview the payload before the separate sign action.
-          const preview = await client.prepareSwap({ quote: swapQuoteForSigning(selected.originalQuote), account, signal });
+          const preview = await client.prepareSwap({ quote: selected.originalQuote, account, signal });
           await assertContext();
           setPrepared(preview);
           advanceToStep("sign");
@@ -377,7 +377,7 @@ export function SpotSwapDeveloperContent({ trigger, mode }: { mode: DeveloperExe
           }
           const valueError = getQuoteValueError(signingQuote, inputCurrency?.decimals, quoteUsd.inputTokenUsdPrice);
           if (valueError) throw new Error(valueError);
-          const nextPrepared = await client.prepareSwap({ quote: swapQuoteForSigning(signingQuote.originalQuote), account, signal });
+          const nextPrepared = await client.prepareSwap({ quote: signingQuote.originalQuote, account, signal });
           await assertContext();
           assertPreparedSwapFresh(nextPrepared, signingQuote);
           setExecutionQuote(signingQuote);

@@ -16,13 +16,6 @@ export function toBestTradeQuote(quote: SwapQuote, sourceToken = quote.request.i
   };
 }
 
-const SWAP_SIGNING_SLIPPAGE_PERCENT = 5;
-
-// The SDK converts request.slippage to witness.slippage independently of minimumAmountOut.
-export function swapQuoteForSigning(quote: SwapQuote): SwapQuote {
-  return { ...quote, request: { ...quote.request, slippage: SWAP_SIGNING_SLIPPAGE_PERCENT } };
-}
-
 /** Choose the fixed-input quote once, immediately before requesting a signature. */
 export async function getSwapSigningQuote(client: SpotClient, reviewed: BestTradeQuote, { signal, confirmedUpdate = false }: { signal?: AbortSignal; confirmedUpdate?: boolean } = {}): Promise<BestTradeQuote> {
   signal?.throwIfAborted();
@@ -67,10 +60,11 @@ export function assertPreparedSwapFresh(
   }
   const previous = reviewed.request;
   const next = actual.request;
+  const slippageBps = Math.round(previous.slippage * 100);
   if (next.inAmount !== previous.inAmount || next.chainId !== previous.chainId ||
-      next.partner !== previous.partner || next.slippage !== SWAP_SIGNING_SLIPPAGE_PERCENT ||
-      Number(prepared.order.witness.slippage) !== SWAP_SIGNING_SLIPPAGE_PERCENT * 100 ||
-      Number(prepared.signingRequest.typedData.message.witness.slippage) !== SWAP_SIGNING_SLIPPAGE_PERCENT * 100 ||
+      next.partner !== previous.partner || next.slippage !== previous.slippage ||
+      Number(prepared.order.witness.slippage) !== slippageBps ||
+      Number(prepared.signingRequest.typedData.message.witness.slippage) !== slippageBps ||
       next.user.toLowerCase() !== previous.user.toLowerCase() ||
       next.inToken.toLowerCase() !== previous.inToken.toLowerCase() ||
       next.outToken.toLowerCase() !== previous.outToken.toLowerCase() ||

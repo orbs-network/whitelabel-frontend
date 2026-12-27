@@ -1,6 +1,6 @@
 import type { SubmitWithRecovery } from "../spot/submission-recovery.ts";
 import { confirmWalletRead } from "../spot/confirm-wallet-read.ts";
-import { swapQuoteForSigning, assertPreparedSwapFresh, assertSignedSwapDeadline, getSwapSigningQuote, needsSwapQuoteReapproval } from "./quote-review.ts";
+import { assertPreparedSwapFresh, assertSignedSwapDeadline, getSwapSigningQuote, needsSwapQuoteReapproval } from "./quote-review.ts";
 import {
   type Order,
   type OrderSigningRequest,
@@ -224,7 +224,7 @@ export function createSwapExecutor({
       if (needsSwapQuoteReapproval(reviewedQuote, signingQuote)) {
         throw new SwapQuoteReapprovalRequiredError(reviewedQuote.minAmountOut, signingQuote);
       }
-      const prepared = await client.prepareSwap({ quote: swapQuoteForSigning(signingQuote.originalQuote), account: intent.account, signal });
+      const prepared = await client.prepareSwap({ quote: signingQuote.originalQuote, account: intent.account, signal });
       await assertWallet();
       input.onStep("SWAP", index);
       checkActive();

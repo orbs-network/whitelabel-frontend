@@ -131,7 +131,7 @@ Configure deployment for your own fork and hosting project.
 The swap form accepts an input amount or a receive target. Output entry calls
 `client.getQuote({ inToken, outToken, outAmount, user, slippage })` for the same pair.
 Review the returned `quote.request.inAmount` as the fixed spend before wallet actions.
-Both quote directions use the selected slippage percentage, which defaults to 0.75% in Auto mode. The swap panel signs `witness.slippage` at 5% (500 bps) while preserving the reviewed minimum.
+Both quote directions use the selected slippage percentage, which defaults to 0.75% in Auto mode.
 Token prices are cached separately for USD displays and minimum-value checks.
 Review displays the percentage captured in the quote.
 Preparation signs that percentage in basis points and preserves the quote's minimum unchanged.
@@ -146,7 +146,7 @@ The host confirms wrapping and allowance, then prepares, signs, and submits:
 const signingQuote = Date.now() - quote.receivedAt > 60_000
   ? await client.getQuote({ ...quote.request, signal })
   : quote;
-const prepared = await client.prepareSwap({ quote: { ...signingQuote, request: { ...signingQuote.request, slippage: 5 } }, account, signal });
+const prepared = await client.prepareSwap({ quote: signingQuote, account, signal });
 const { signerAddress, typedData } = prepared.signingRequest;
 const signature = await walletClient.signTypedData({ ...typedData, account: signerAddress });
 const accepted = await client.submitSwap(prepared.order, signature);

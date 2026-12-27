@@ -3,9 +3,7 @@
   padding: 0 24px 20px;
 }
 .orderCard { margin-top: 6px; padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--secondary); }
-.metadata, .orderId { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--detail-label); }
-.orderId { justify-content: space-between; margin-top: 12px; }
-.orderId :global([data-copy-identifier]) { color: var(--foreground); }
+.metadata { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--detail-label); }
 .tokenPair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding-block: 16px; }
 .arrow { width: 18px; height: 18px; color: var(--detail-label); }
 .asset { min-width: 0; display: grid; justify-items: start; gap: 5px; font-size: 13px; color: var(--detail-label); overflow-wrap: anywhere; }
@@ -17,8 +15,8 @@
 .orderCard > :global([data-history-fill-progress]) { margin-bottom: 12px; }
 .orderCard > .tokenPair:last-child { padding-bottom: 0; }
 :global(html[data-layout="reference"]) .body .rows :global([data-detail-row]) > :first-child { color: var(--detail-label); }
-.rows { display: flex; flex-direction: column; gap: 6px; }
-:global(html[data-layout="reference"] [data-order-preview]) .rows :global([data-detail-row]) { grid-template-columns: fit-content(48%) minmax(0, 1fr); align-items: center; min-height: 28px; gap: 12px; font-size: 12px; line-height: 1.5; }
+.rows { display: flex; flex-direction: column; gap: 2px; }
+:global(html[data-layout="reference"] [data-order-preview]) .rows :global([data-detail-row]) { grid-template-columns: fit-content(48%) minmax(0, 1fr); align-items: center; min-height: 26px; gap: 12px; font-size: 12px; line-height: 1.5; }
 :global(html[data-layout="reference"] [data-order-preview]) .rows :global([data-detail-row]) > :last-child { text-align: right; justify-content: flex-end; font-weight: 400; overflow-wrap: anywhere; }
 .disclosure { min-width: 0; margin-top: 12px; padding: 0 16px; border: 1px solid var(--border); border-radius: 18px; background: transparent; }
 .disclosure[open] { padding-bottom: 8px; }
@@ -42,5 +40,5 @@
   .asset strong :global([data-slot="avatar"]) { width: 22px; height: 22px; }
 }
 @media (max-width: 639px) {
-  :global(html[data-layout="reference"] [data-order-preview]) .rows :global([data-detail-row]) { min-height: 34px; }
+  :global(html[data-layout="reference"] [data-order-preview]) .rows :global([data-detail-row]) { min-height: 30px; }
 }
