@@ -1,23 +1,17 @@
 import { Button } from "@/components/ui/button";
-import { failureReason } from "@/features/perps/lib/failureReason";
 import { useCallback, useMemo, useState } from "react";
 import BN from "perps-bignumber";
 import type { Position } from "@/features/perps/types";
 import { LimitCloseModal } from "./LimitCloseModal";
 import { MarketCloseModal } from "./MarketCloseModal";
 import { ReversePositionModal } from "./ReversePositionModal";
-import {
-  getSubmitOrderErrorTitle,
-  useSubmitOrder,
-} from "@/features/perps/hooks/mutations/useSubmitOrder";
+import { useMarketClosePosition } from "@/features/perps/hooks/mutations/useMarketClosePosition";
+import { marketIDFromPosition } from "@/features/perps/utils/venueMarkets";
 import { useReversePosition } from "@/features/perps/hooks/mutations/useClosePosition";
 import { useUserPreferencesStore } from "@/features/perps/stores/userPreferencesStore";
 import { useMarket } from "@/features/perps/hooks/useMarkets";
 import { resolveCloseParams } from "./utils";
 import { cn } from "@/features/perps/lib/utils";
-import { toast } from "sonner";
-import { useOnOrdersChangeCallback } from "@/features/perps/hooks/mutations/useOnOrdersChangeCallback";
-import { useSubmitOrderSuccessTitle } from "@/features/perps/hooks/useFormatFillMessage";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
 
 export { TpSlModal } from "./TpSlModal";
@@ -47,13 +41,9 @@ export function ClosePositionModals({
   const skipCloseConfirm = useUserPreferencesStore(
     (s) => s.skipClosePositionConfirm,
   );
-  const { mutateAsync: submitOrder, isPending } = useSubmitOrder();
+  const { closePosition, isPending } = useMarketClosePosition(position);
   const { mutateAsync: reversePosition, isPending: isReversing } =
     useReversePosition();
-  const getSubmitOrderSuccessTitle = useSubmitOrderSuccessTitle(
-    position.symbol,
-  );
-  const { mutateAsync: refetchOrders } = useOnOrdersChangeCallback();
   const market = useMarket(position.symbol);
   const qtyPrecision = market?.quantityPrecision ?? 8;
 
@@ -62,38 +52,23 @@ export function ClosePositionModals({
       const { quantity } = resolveCloseParams(absQuantity, 100, qtyPrecision);
       const input = {
         symbol: position.symbol,
+        market: marketIDFromPosition(position),
         orderType: "MARKET" as const,
         side: isLong ? ("SELL" as const) : ("BUY" as const),
         quantity,
         closePosition: true,
       };
-      const toastId = toast.loading(t("Order submitted"));
-      try {
-        const response = await submitOrder({ input });
-        await refetchOrders();
-        toast.success(getSubmitOrderSuccessTitle(response, input), {
-          id: toastId,
-          duration: 4000,
-        });
-      } catch (error) {
-        toast.error(getSubmitOrderErrorTitle(input, t), {
-          description: failureReason(error),
-          id: toastId,
-          duration: 6000,
-        });
-      }
+      await closePosition(input, t("Order submitted"));
     } else {
       setMode("market");
     }
   }, [
     absQuantity,
-    getSubmitOrderSuccessTitle,
+    closePosition,
     isLong,
-    position.symbol,
+    position,
     qtyPrecision,
-    refetchOrders,
     skipCloseConfirm,
-    submitOrder,
     t,
   ]);
   const handleReverse = useCallback(async () => {

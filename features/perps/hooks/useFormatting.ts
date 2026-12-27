@@ -57,10 +57,12 @@ export function useFormatSymbolAmount() {
       amount?: number | string | bigint,
       symbol?: string,
       scaled?: "quantity" | "price" | "domainPrice",
+      // The venue's own size decimals (Hyperliquid szDecimals), when known.
+      venueQuantityPrecision?: number,
     ) => {
       const precision = resolveFormatSymbolPrecision(
         scaled,
-        quantityPrecision(symbol),
+        venueQuantityPrecision ?? quantityPrecision(symbol),
         pricePrecision(symbol),
       );
       return formatNumber(amount, { decimalScale: precision, scaled });

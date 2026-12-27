@@ -1,3 +1,11 @@
+import type { MarketID } from "../../types";
+import { getVenueKlines } from "../../api/multivenue";
+import { freshVenueObservation } from "../venuePriceStream";
+import { getBinanceVenueStreamConfig } from "../binance/venueStream";
+import {
+  getHyperliquidStreamUrl, HYPERLIQUID_STREAM_QUIET_MS,
+  hyperliquidCandleBar, subscribeHyperliquid,
+} from "../hyperliquid/stream";
 import type { ChartCandle, ChartPeriod } from "./model";
 import { BINANCE_CONFIG, type PriceSource } from "@/features/perps/config/constants";
 import type { MarketInfo } from "@/features/perps/api/markets";
@@ -143,6 +151,7 @@ function errorMessage(error: unknown): string {
  * continue using their existing exact-price APIs independently of this adapter.
  */
 export class MarketChartDatafeed {
+  private latestHistory = -Infinity;
   private generation = 0;
   private activeKey: string | null = null;
   private destroyed = false;
@@ -158,6 +167,8 @@ export class MarketChartDatafeed {
     priceSource: PriceSource,
     markets: MarketInfo[],
     onError?: (message: string | null) => void,
+    private readonly market?: MarketID,
+    private readonly streamNetwork?: string,
   ) {
     this.priceSource = priceSource;
     this.markets = markets;
@@ -276,25 +287,31 @@ export class MarketChartDatafeed {
     let bars: ChartCandle[];
     try {
       let rawBars: ChartCandle[];
-      try {
-        const response = await fetch(url.toString(), {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const rows: unknown = await response.json();
-        if (!Array.isArray(rows)) throw new Error("Invalid candle response");
-        rawBars = rows
-          .filter(Array.isArray)
-          .map((row) => binanceBar(row as BinanceKline));
-      } catch {
-        if (!this.isCurrent(key, generation) || controller.signal.aborted)
-          return;
-        rawBars = (await fetchHedgerKlines(params, controller.signal)).map(
-          hedgerBar,
-        );
+      if (this.market) {
+        const rows = await getVenueKlines(this.market, { interval, endTime, limit: HISTORY_LIMIT }, controller.signal);
+        rawBars = rows.map(hedgerBar);
+      } else {
+        try {
+          const response = await fetch(url.toString(), {
+            signal: controller.signal,
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const rows: unknown = await response.json();
+          if (!Array.isArray(rows)) throw new Error("Invalid candle response");
+          rawBars = rows
+            .filter(Array.isArray)
+            .map((row) => binanceBar(row as BinanceKline));
+        } catch {
+          if (!this.isCurrent(key, generation) || controller.signal.aborted)
+            return;
+          rawBars = (await fetchHedgerKlines(params, controller.signal)).map(
+            hedgerBar,
+          );
+        }
       }
       if (!this.isCurrent(key, generation)) return;
       bars = normalizeBars(rawBars, before);
+      if (type === "init") this.latestHistory = bars.at(-1)?.timestamp ?? -Infinity;
     } catch (error) {
       if (!this.isCurrent(key, generation) || controller.signal.aborted) return;
       this.reportError("history", errorMessage(error));
@@ -322,6 +339,11 @@ export class MarketChartDatafeed {
     this.subscriptions.get(key)?.();
     const interval = periodToBinanceInterval(period);
     if (!interval) return;
+
+    if (this.market) {
+      this.subscribeVenue(this.market, interval, key, generation, callback);
+      return;
+    }
 
     let stopped = false;
     let socketOpened = false;
@@ -431,5 +453,86 @@ export class MarketChartDatafeed {
       stopFallback();
       unsubscribe();
     });
+  }
+
+  private subscribeVenue(
+    market: MarketID, interval: string, key: string, generation: number,
+    callback: (bar: ChartCandle) => void,
+  ) {
+    const controller = new AbortController();
+    let pending = false;
+    let latest = this.latestHistory;
+    const deliver = (bar: ChartCandle) => {
+      if (!this.isCurrent(key, generation) || !validBar(bar) || bar.timestamp < latest) return false;
+      latest = bar.timestamp;
+      this.reportError("live", null);
+      callback(bar);
+      return true;
+    };
+    let streamTickAt = -Infinity;
+    let streamVersion = 0;
+    let lastEventTime = -Infinity;
+    const onStreamBar = (bar: ChartCandle, observedAt: number) => {
+      if (controller.signal.aborted || !deliver(bar)) return false;
+      streamTickAt = observedAt;
+      streamVersion++;
+      return true;
+    };
+    let stopStream: (() => void) | undefined;
+    const network = this.streamNetwork;
+    if (network && market.venue === "HYPERLIQUID") {
+      const url = getHyperliquidStreamUrl(network);
+      if (url) stopStream = subscribeHyperliquid(url, { type: "candle", coin: market.venueSymbol, interval }, candle => {
+        const bar = hyperliquidCandleBar(candle, market.venueSymbol, interval);
+        // Hyperliquid provides the candle's interval bounds, without a native event timestamp.
+        if (bar) onStreamBar({ ...bar, timestamp: bar.time }, Date.now());
+      });
+    } else if (network && market.venue === "BINANCE") {
+      const config = getBinanceVenueStreamConfig(network);
+      if (config) {
+        const url = `${config.futuresMarketWsUrl}/${market.venueSymbol.toLowerCase()}@kline_${interval}`;
+        stopStream = binanceWs.subscribe(url, {
+          onMessage(data) {
+            const msg = data as { e: string; E: number; s: string; k: {
+              s: string; i: string; t: number; o: string; h: string; l: string; c: string; v: string; q?: string;
+            } };
+            const receivedAt = Date.now();
+            if (msg?.e !== "kline" || msg.s !== market.venueSymbol || msg.k?.s !== market.venueSymbol ||
+              msg.k.i !== interval || msg.E <= lastEventTime ||
+              !freshVenueObservation(msg.E, receivedAt, HYPERLIQUID_STREAM_QUIET_MS)) return;
+            const { t, o, h, l, c, v, q } = msg.k;
+            const bar = binanceBar([t, o, h, l, c, v, undefined, q]);
+            if (bar.timestamp > msg.E) return;
+            if (onStreamBar(bar, Math.min(msg.E, receivedAt))) lastEventTime = msg.E;
+          },
+        });
+      }
+    }
+    const poll = async () => {
+      if (pending || controller.signal.aborted ||
+        Date.now() - streamTickAt < HYPERLIQUID_STREAM_QUIET_MS ||
+        (typeof document !== "undefined" && document.visibilityState === "hidden")) return;
+      pending = true;
+      const versionAtRequest = streamVersion;
+      try {
+        const candles = await getVenueKlines(market, {interval, limit:2}, controller.signal);
+        if (controller.signal.aborted || versionAtRequest !== streamVersion) return;
+        for (const candle of candles) {
+          deliver(hedgerBar(candle));
+        }
+      } catch (error) {
+        if (!controller.signal.aborted && versionAtRequest === streamVersion) this.reportError("live", errorMessage(error));
+      } finally { pending = false; }
+    };
+    const timer = setInterval(() => void poll(), 5_000);
+    const resume = () => { void poll(); };
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", resume);
+    this.subscriptions.set(key, () => {
+      controller.abort();
+      stopStream?.();
+      clearInterval(timer);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", resume);
+    });
+    void poll();
   }
 }

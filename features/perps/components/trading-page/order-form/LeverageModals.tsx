@@ -1,28 +1,35 @@
 import { LeverageModal } from "../../LeverageModal";
 import { useIsMobile } from "@/features/perps/hooks/useIsMobile";
 import { useAccountSymbolLeverage } from "@/features/perps/hooks/useUserAccount";
-import { SkeletonContainer } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonContainer } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useTradeSymbol } from "@/features/perps/hooks/useSelectTradeSymbol";
 import { ChevronDown } from "lucide-react";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
+import { useOrderFormStore } from "@/features/perps/stores/orderFormStore";
+import { useMultiVenueCapabilities } from "@/features/perps/hooks/useMultiVenueCapabilities";
 
 export function DesktopLeverageModal() {
   const { t } = useTranslation();
   const {symbol} = useTradeSymbol();
-  const { leverage, isLoading } = useAccountSymbolLeverage(symbol);
+  const venue = useOrderFormStore((state) => state.venue);
+  const multiVenue = useMultiVenueCapabilities(symbol);
+  const selectedMarket = multiVenue.markets.find((entry) => entry.market.venue === venue)?.market;
+  const { leverage, isLoading } = useAccountSymbolLeverage(symbol, venue);
 
   const isMobile = useIsMobile();
 
   if (isMobile) return null;
-
   return (
     <div className="flex items-center justify-between mb-3 mt-2">
       <span className="text-[13px] text-content-secondary">{t("Leverage")}</span>
-      <SkeletonContainer isLoading={isLoading}>
+      {!multiVenue.isFetched || multiVenue.isError || (multiVenue.enabled && !selectedMarket) ? (
+        <Skeleton className="h-8 w-[78px]" aria-label={t("Loading")} />
+      ) : <SkeletonContainer isLoading={isLoading}>
         <LeverageModal
           leverage={leverage}
           symbol={symbol}
+          market={selectedMarket}
           label={`${symbol} Leverage`}
           trigger={
             <Button
@@ -36,20 +43,29 @@ export function DesktopLeverageModal() {
             </Button>
           }
         />
-      </SkeletonContainer>
+      </SkeletonContainer>}
     </div>
   );
 }
 
 export const MobileLeverageModal = () => {
+  const { t } = useTranslation();
   const {symbol} = useTradeSymbol();
-  const { leverage, isLoading } = useAccountSymbolLeverage(symbol);
+  const venue = useOrderFormStore((state) => state.venue);
+  const multiVenue = useMultiVenueCapabilities(symbol);
+  const selectedMarket = multiVenue.markets.find((entry) => entry.market.venue === venue)?.market;
+  const { leverage, isLoading } = useAccountSymbolLeverage(symbol, venue);
+
+  if (!multiVenue.isFetched || multiVenue.isError || (multiVenue.enabled && !selectedMarket)) {
+    return <span className="text-[12px] text-content-muted">{t("Choose Venue")}</span>;
+  }
 
   return (
     <SkeletonContainer isLoading={isLoading}>
       <LeverageModal
         leverage={leverage}
         symbol={symbol}
+        market={selectedMarket}
         label={`${symbol} Leverage`}
         trigger={
           <Button unstyled

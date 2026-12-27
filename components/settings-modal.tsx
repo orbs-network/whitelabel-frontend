@@ -198,7 +198,7 @@ const SwapSettings = ({ titleId, isPopover }: { titleId: string; isPopover: bool
             setSlippage(DEFAULT_SLIPPAGE, "auto");
           }}
           className={cn(
-            "h-full cursor-pointer rounded-full px-2 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+            "h-full cursor-pointer !rounded-full px-2 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
             isAuto
               ? "bg-primary/15 text-primary"
               : "bg-foreground/5 text-foreground ring-1 ring-inset ring-foreground/20 hover:text-primary hover:ring-primary/60",
@@ -412,7 +412,7 @@ export const SettingsModal = ({
           showCloseButton={false}
           aria-labelledby={titleId}
           aria-describedby={undefined}
-          className={cn("w-[calc(100vw-1.5rem)] gap-0 overflow-hidden rounded-[22px] border-border/80 bg-card p-0", isSpotTab ? "max-w-[512px]" : "max-w-[312px]")}
+          className={cn("w-[calc(100vw-1.5rem)] gap-0 overflow-hidden border-border/80 bg-card p-0", isSpotTab ? "max-w-[512px]" : "max-w-[312px]")}
         >
           {content}
         </DialogContent>

@@ -82,12 +82,12 @@ function DialogContent({
         "grid gap-3 overscroll-contain border border-border/80 bg-card text-card-foreground outline-none",
         isDrawer
           ? "p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
-          : "fixed z-50 max-h-[88dvh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto rounded-[24px] p-5",
+          : "fixed z-50 max-h-[88dvh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto rounded-[var(--modal-radius)] p-5",
         !isDrawer &&
           presentation === "center" &&
           "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 dialog-center-motion",
         className,
-        isDrawer && "!w-screen !max-w-none !max-h-[90dvh] overflow-y-auto! rounded-t-[24px]! rounded-b-none",
+        isDrawer && "!w-screen !max-w-none !max-h-[90dvh] overflow-y-auto! rounded-t-[var(--modal-radius)]! rounded-b-none",
       )}
       onOpenAutoFocus={(event) => {
         event.preventDefault()

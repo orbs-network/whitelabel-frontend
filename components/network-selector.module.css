@@ -6,7 +6,7 @@
   flex-direction: column;
   overflow: hidden;
   padding: 0;
-  border-radius: 24px;
+  border-radius: var(--modal-radius);
 }
 .search { position: relative; flex-shrink: 0; padding: 8px 8px 6px; }
 .search input { height: 48px; border-radius: 16px; font-size: 14px; }
@@ -27,7 +27,7 @@
   justify-content: space-between;
   gap: 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--control-radius);
   padding: 10px;
   background: transparent;
   color: var(--foreground);

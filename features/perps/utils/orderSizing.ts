@@ -8,7 +8,7 @@ import {
 } from './formatting';
 import type { SystemConfig } from '@/features/perps/api/tee';
 import { calculatePendingOrderInitialMargin } from '@/features/perps/lib/margin';
-import type { Order, OrderSide, Position, PriceData } from '@/features/perps/types';
+import type { Order, OrderSide, Position, PriceData, Venue } from '@/features/perps/types';
 
 const BPS_SCALE = BN(10_000);
 const DOMAIN_PRICE_SCALE = BN('1000000000000000000');
@@ -23,6 +23,10 @@ export interface OrderSizingMMBracket {
 
 export interface OrderSizingAccountState {
   symbol?: string;
+  // Selected execution venue. The preview order is tagged with it so it nets
+  // against venue-keyed pending orders and positions, and the form leverage
+  // override is injected under the venue-scoped preference key as well.
+  venue?: Venue;
   positions?: Position[];
   pendingOrders?: Order[];
   prices?: Record<string, PriceData>;
@@ -182,6 +186,24 @@ export function calculateEstimatedOrderReserve(
   return exposureIM.plus(loss).plus(fee);
 }
 
+// The form leverage must win over any stored preference for the market being
+// sized. `resolvePositionLeverage` prefers `VENUE:SYMBOL` keys, so the
+// override is injected under both the bare symbol and the venue-scoped key.
+function sizingLeveragePreferences(
+  options: OrderCostSizingInput,
+  symbol: string,
+  leverage: number,
+): Record<string, number> {
+  const preferences: Record<string, number> = {
+    ...(options.leveragePreferences ?? {}),
+    [symbol]: leverage,
+  };
+  if (options.venue) {
+    preferences[`${options.venue}:${symbol}`] = leverage;
+  }
+  return preferences;
+}
+
 function hasAccountOrderIMInputs(options: OrderCostSizingInput): boolean {
   return Boolean(
     options.symbol ||
@@ -222,6 +244,7 @@ function calculateOrderIMDelta(
   const syntheticOrder: Order = {
     orderId: "__sizing_preview__",
     symbol,
+    venue: options.venue,
     orderType: options.orderType ?? "MARKET",
     side: options.side ?? "BUY",
     quantity: scaledQuantity,
@@ -239,10 +262,7 @@ function calculateOrderIMDelta(
     selectedOrderPrice,
     options.markPrice,
   );
-  const leveragePreferences = {
-    ...(options.leveragePreferences ?? {}),
-    [symbol]: leverage,
-  };
+  const leveragePreferences = sizingLeveragePreferences(options, symbol, leverage);
   const positions = options.positions ?? [];
   const pendingOrders = options.pendingOrders ?? [];
   const feeRateBps = options.feeRateBps;
@@ -288,10 +308,7 @@ function calculateExistingOrderIMForSizing(
     selectedOrderPrice,
     options.markPrice,
   );
-  const leveragePreferences = {
-    ...(options.leveragePreferences ?? {}),
-    [symbol]: leverage,
-  };
+  const leveragePreferences = sizingLeveragePreferences(options, symbol, leverage);
   const currentOrderIM = calculatePendingOrderInitialMargin(
     options.positions ?? [],
     options.pendingOrders ?? [],
@@ -651,8 +668,11 @@ export function getReduceOnlyMaxQuantity(
   positions: Position[],
   symbol: string,
   side: OrderSide,
+  venue?: Position["venue"],
 ): bigint {
-  const position = positions.find((item) => item.symbol === symbol);
+  const position = positions.find(
+    (item) => item.symbol === symbol && (!venue || item.venue === venue),
+  );
   if (!position || position.quantity === 0n) return 0n;
   if (position.quantity > 0n && side === "SELL") return position.quantity;
   if (position.quantity < 0n && side === "BUY") {
@@ -1040,4 +1060,38 @@ export function deriveSizeValueFromMarginPercent({
     BN(size.quantity),
     Math.min(Math.max(input.quantityPrecision, 0), 8),
   );
+}
+
+// The smallest size the venue accepts at this price: the minimum order value
+// rounded UP to the size step, and at least the minimum quantity. Undefined
+// when the venue minimum or the price is unknown.
+export function minimumOrderQuantity({
+  minNotional,
+  minQty,
+  stepSize,
+  quantityPrecision,
+  price,
+}: {
+  minNotional?: string;
+  minQty?: string;
+  stepSize?: string | number;
+  quantityPrecision: number;
+  price: string | number;
+}): BN | undefined {
+  const min = positiveBN(minNotional);
+  const px = positiveBN(price);
+  if (min.lte(0) || px.lte(0)) return undefined;
+  const configured = positiveBN(stepSize);
+  const step = configured.gt(0) ? configured : BN(10).pow(-Math.max(quantityPrecision, 0));
+  const byValue = min.div(px).div(step).integerValue(BN.ROUND_CEIL).multipliedBy(step);
+  return BN.max(byValue, positiveBN(minQty));
+}
+
+// The minimum size in the size field's unit, as the field shows it.
+export function formatMinimumOrderSize(quantity: BN, price: string | number, sizeUnit: SizeUnit, quantityPrecision: number): string {
+  if (sizeUnit === 'usd') {
+    // Round the USD value up so that typing it back never falls below the minimum.
+    return formatSizeValue(quantity.multipliedBy(price).decimalPlaces(2, BN.ROUND_CEIL), 2);
+  }
+  return formatSizeValue(quantity, Math.min(Math.max(quantityPrecision, 0), 8));
 }

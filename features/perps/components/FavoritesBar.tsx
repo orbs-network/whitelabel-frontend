@@ -4,19 +4,23 @@ import { Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { useFavoritesStore } from "../stores/favoritesStore";
 import { formatDisplayPrice, formatNumber } from "../utils/formatting";
 import { useMarket } from "@/features/perps/hooks/useMarkets";
-import { usePrice } from "@/features/perps/hooks/useBinancePrices";
+import { useVenuePrice } from "@/features/perps/hooks/useVenuePrices";
+import { venueLabel } from "@/features/perps/hooks/useTradingMarkets";
 import Surface from "@/components/ui/surface";
 import { useSelectTradeSymbol } from "@/features/perps/hooks/useSelectTradeSymbol";
 
 type DisplayMode = "pct" | "price";
 
-const FavoriteChip = memo(function FavoriteChip({ symbol, mode }: { symbol: string; mode: DisplayMode }) {
+const FavoriteChip = memo(function FavoriteChip({ symbol: key, mode }: { symbol: string; mode: DisplayMode }) {
+  const [symbol, rawVenue] = key.split(":");
+  const venue = rawVenue === "BINANCE" || rawVenue === "HYPERLIQUID" ? rawVenue : undefined;
   const selectTradeSymbol = useSelectTradeSymbol();
   const market = useMarket(symbol);
   const baseAsset = market?.baseAsset ?? "";
   const quoteAsset = market?.quoteAsset ?? "";
-  const priceData = usePrice(symbol);
-  const { priceChangePercent, price } = priceData ?? {};
+  const priceData = useVenuePrice(symbol, venue);
+  const price = priceData?.price;
+  const priceChangePercent = venue ? priceData?.venueStatistics?.priceChangePercent : priceData?.priceChangePercent;
   const displayBaseAsset = symbol.endsWith("USDT")
     ? symbol.slice(0, -4)
     : baseAsset || symbol;
@@ -33,10 +37,10 @@ const FavoriteChip = memo(function FavoriteChip({ symbol, mode }: { symbol: stri
 
   return (
     <Button unstyled
-      onClick={() => selectTradeSymbol(symbol)}
+      onClick={() => venue ? selectTradeSymbol(symbol, venue) : selectTradeSymbol(symbol)}
       className="flex items-center gap-1.5 px-3 py-1 whitespace-nowrap text-[13px] hover:bg-hover/50 rounded transition-colors shrink-0"
     >
-      <span className="text-content font-medium">{symbolLabel}</span>
+      <span className="text-content font-medium">{venue ? `${symbol} · ${venueLabel(venue)}` : symbolLabel}</span>
       {price && (
         <span className={` text-[11px] ${isPositive ? "text-up" : "text-down"}`}>
           {mode === "price"

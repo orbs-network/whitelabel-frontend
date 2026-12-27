@@ -60,8 +60,11 @@ export function assertPreparedSwapFresh(
   }
   const previous = reviewed.request;
   const next = actual.request;
+  const slippageBps = Math.round(previous.slippage * 100);
   if (next.inAmount !== previous.inAmount || next.chainId !== previous.chainId ||
       next.partner !== previous.partner || next.slippage !== previous.slippage ||
+      Number(prepared.order.witness.slippage) !== slippageBps ||
+      Number(prepared.signingRequest.typedData.message.witness.slippage) !== slippageBps ||
       next.user.toLowerCase() !== previous.user.toLowerCase() ||
       next.inToken.toLowerCase() !== previous.inToken.toLowerCase() ||
       next.outToken.toLowerCase() !== previous.outToken.toLowerCase() ||

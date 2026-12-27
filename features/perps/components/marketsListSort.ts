@@ -1,7 +1,7 @@
 import type { PriceData } from "@/features/perps/types";
 import { safeUpperCase } from "@/features/perps/lib/utils";
 
-export type AssetSortKey = "preferred" | "asset" | "price" | "change" | "volume";
+export type AssetSortKey = "preferred" | "asset" | "price" | "change" | "volume" | "funding" | "openInterest";
 export type SortDirection = "asc" | "desc";
 export type AssetSortState = {
   key: AssetSortKey;
@@ -24,6 +24,8 @@ export const DEFAULT_ASSET_SORT_DIRECTIONS: Record<AssetSortKey, SortDirection> 
   price: "desc",
   change: "desc",
   volume: "desc",
+  funding: "desc",
+  openInterest: "desc",
 };
 
 function getSortNumber(
@@ -34,6 +36,19 @@ function getSortNumber(
   const priceData = prices[symbol];
   if (key === "price") return priceData?.price;
   if (key === "change") return priceData?.priceChangePercent;
+  if (key === "funding") {
+    const rate = priceData?.fundingRate;
+    const interval = priceData?.fundingIntervalHours;
+    if (rate === undefined || !Number.isFinite(rate) || interval === undefined || !Number.isFinite(interval) || interval <= 0) {
+      return undefined;
+    }
+    const hourlyRate = rate / interval;
+    return Number.isFinite(hourlyRate) ? hourlyRate : undefined;
+  }
+  if (key === "openInterest") {
+    const notional = priceData?.venueStatistics?.openInterestNotional;
+    return notional !== undefined && Number.isFinite(notional) && notional >= 0 ? notional : undefined;
+  }
   return priceData?.volume24h;
 }
 

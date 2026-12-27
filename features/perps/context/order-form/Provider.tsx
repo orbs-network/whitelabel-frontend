@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { OrderFormContext } from "./Context";
 import BN from "perps-bignumber";
 import { useOrderFormStore } from "../../stores/orderFormStore";
-import { usePrice, usePrices } from "@/features/perps/hooks/useBinancePrices";
+import { useVenuePrice, useVenuePricesFor } from "@/features/perps/hooks/useVenuePrices";
 import {
   useAccountSymbolLeverage,
   useUserAccount,
@@ -27,36 +27,36 @@ import {
   calculateOrderSizeFromInput,
   getReduceOnlyMaxQuantity,
 } from "@/features/perps/utils/orderSizing";
-import type { MarginInfo } from "@/features/perps/types";
+import type { MarginInfo, PriceData } from "@/features/perps/types";
+import { useMultiVenueCapabilities } from "@/features/perps/hooks/useMultiVenueCapabilities";
 import { useSymbolConfig } from "@/features/perps/hooks/useSymbolConfig";
 import { useTeeConfig } from "@/features/perps/hooks/useTeeConfig";
 import { useTradeSymbol } from "@/features/perps/hooks/useSelectTradeSymbol";
 
-const EMPTY_PRICES = {};
+import { useVenueSizeRules } from "@/features/perps/hooks/useVenueSizeRules";
+
+const EMPTY_PRICES: Record<string, PriceData> = {};
 
 function useFormMarginInfo() {
-  const { marginPercent, uiOrderType, price, side, reduceOnly, sizeValue, sizeUnit, sizeSource } =
+  const { marginPercent, uiOrderType, price, side, venue, reduceOnly, sizeValue, sizeUnit, sizeSource } =
     useOrderFormStore();
   const { symbol } = useTradeSymbol();
   const liveRisk = useLiveAccountRisk();
   const { data: userAccount } = useUserAccount();
   const { data: teeConfig } = useTeeConfig();
-  const calculationSymbols = useMemo(
-    () => [
-      symbol,
-      ...(userAccount?.positions.map((position) => position.symbol) ?? []),
-      ...(userAccount?.orders.map((order) => order.symbol) ?? []),
-    ],
-    [symbol, userAccount?.positions, userAccount?.orders],
-  );
-  const { data: calculationPrices = EMPTY_PRICES } =
-    usePrices(calculationSymbols);
-  const symbolConfig = useSymbolConfig(symbol);
-  const { leverage } = useAccountSymbolLeverage(symbol);
+  // Only this market, positions and open orders: other markets' ticks do not
+  // re-render the order form.
+  const { data: calculationPrices = EMPTY_PRICES } = useVenuePricesFor(
+    [{ symbol, venue }, ...(userAccount?.positions ?? []), ...(userAccount?.orders ?? [])]);
+  const multiVenue = useMultiVenueCapabilities(symbol);
+  const symbolConfig = useSymbolConfig(symbol, multiVenue.enabled ? venue : undefined);
+  const { leverage } = useAccountSymbolLeverage(symbol, venue);
   const market = useMarket(symbol);
-  const priceData = usePrice(symbol);
+  const sizeRules = useVenueSizeRules(symbol, venue);
+  const priceData = useVenuePrice(symbol, venue);
   const currentPrice = priceData?.markPrice ?? priceData?.price ?? 0;
-  const riskPreview = useRiskPreview(symbol, !reduceOnly);
+  const riskPreviewQuery = useRiskPreview(symbol, !reduceOnly, venue, userAccount?.stateRoot);
+  const riskPreviewData = riskPreviewQuery.data;
 
   return useMemo(() => {
     const rawAvailableBalance = fromScaledPrice(liveRisk.availableBalance);
@@ -69,6 +69,7 @@ function useFormMarginInfo() {
       leveragePreferences: userAccount?.leveragePreferences ?? {},
       teeConfig,
       leverageOverride: leverage,
+      venue: venue ?? undefined,
     });
     const availableBalance = fromScaledPrice(sideAwareAvailableBalance);
     const useStandaloneReserveBudget =
@@ -78,6 +79,7 @@ function useFormMarginInfo() {
       userAccount?.positions ?? [],
       symbol,
       side,
+      venue ?? undefined,
     );
     const effectiveReduceOnly = reduceOnly;
     const limitPrice = BN(price || 0);
@@ -99,17 +101,17 @@ function useFormMarginInfo() {
       : BN(0);
     const orderSizingBrackets =
       symbolConfig?.mmBrackets ??
-      riskPreview.data?.mmBrackets?.map((bracket) => ({
+      riskPreviewData?.mmBrackets?.map((bracket) => ({
         maxNotional: fromScaledPrice(bracket.maxNotional),
         mmrBps: bracket.mmrBps,
       })) ??
       [];
-    const feeRateBps = riskPreview.data?.feeRateBps ?? liveRisk.feeRateBps;
+    const feeRateBps = riskPreviewData?.feeRateBps ?? liveRisk.feeRateBps;
 
     // --- Margin info ---
     const avail = BN(availableBalance);
     const selectedAvailableBalance = avail.multipliedBy(marginPercent).div(100);
-    const quantityPrecision = market?.quantityPrecision ?? 8;
+    const quantityPrecision = sizeRules.quantityPrecision ?? 8;
 
     let marginInfo: MarginInfo;
 
@@ -152,8 +154,9 @@ function useFormMarginInfo() {
         side,
         markPrice: currentPrice,
         mmBrackets: orderSizingBrackets,
-        stepSize: symbolConfig?.stepSize,
+        stepSize: sizeRules.stepSize,
         symbol,
+        venue: venue ?? undefined,
         positions: userAccount?.positions ?? [],
         pendingOrders: userAccount?.orders ?? [],
         prices: calculationPrices,
@@ -206,14 +209,14 @@ function useFormMarginInfo() {
       leverage > 0 &&
       !effectiveReduceOnly &&
       selectedOrderPrice.gt(0) &&
-      riskPreview.data
+      riskPreviewData
     ) {
       const orderQuantity = toScaledQuantity(
         marginInfo.derivedQuantity,
         quantityPrecision,
       );
       liquidationEstimate = calculateLiquidationEstimateFromPreview({
-        preview: riskPreview.data,
+        preview: riskPreviewData,
         side,
         orderQuantity,
         orderPrice: selectedOrderPrice.toFixed(),
@@ -229,7 +232,9 @@ function useFormMarginInfo() {
       selectedOrderPrice: selectedOrderPrice.toFixed(),
       feeRateBps,
       orderSizingBrackets,
-      orderSizingStepSize: symbolConfig?.stepSize,
+      orderSizingStepSize: sizeRules.stepSize,
+      orderSizingQuantityPrecision: quantityPrecision,
+      orderSizingMinNotional: sizeRules.minNotional,
       orderSizingPrices: calculationPrices,
       orderSizingTeeConfig: teeConfig,
       currentPrice,
@@ -247,9 +252,11 @@ function useFormMarginInfo() {
     price,
     currentPrice,
     symbolConfig?.mmBrackets,
-    symbolConfig?.stepSize,
+    sizeRules.stepSize,
+    sizeRules.quantityPrecision,
+    sizeRules.minNotional,
     symbolConfig?.tickSize,
-    riskPreview.data,
+    riskPreviewData,
     calculationPrices,
     teeConfig,
     userAccount?.orders,
@@ -258,10 +265,10 @@ function useFormMarginInfo() {
     sizeValue,
     sizeUnit,
     sizeSource,
-    market?.quantityPrecision,
     market?.pricePrecision,
     leverage,
     side,
+    venue,
   ]);
 }
 

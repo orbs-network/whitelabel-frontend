@@ -1,4 +1,5 @@
 import apiClient from "./client";
+import type { Venue } from "../types";
 
 export interface FeeTierConfig {
   tierLevel: number;
@@ -12,6 +13,12 @@ export interface MMBracket {
   mmrBps: number;
   cum: string;
   maxLeverage: number;
+}
+
+export interface VenueUserRisk {
+  maxLeverage: number;
+  defaultLeverage: number;
+  mmBrackets: MMBracket[];
 }
 
 export interface SymbolConfig {
@@ -48,6 +55,18 @@ export interface SystemConfig {
         maxOrderNotional: string;
       }
     >;
+  };
+  multiVenue?: {
+    markets: Record<string, {
+      userRisk: Record<Venue, VenueUserRisk>;
+      canonicalSymbol: string;
+      binanceVenueSymbol: string;
+      hyperliquidVenueSymbol: string;
+      allocation: { hyperliquidPct: number };
+      riskRatioLimits: { binancePct: number; hyperliquidPct: number };
+      binanceOpenEnabled: boolean;
+      hyperliquidOpenEnabled: boolean;
+    }>;
   };
 }
 

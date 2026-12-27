@@ -1,3 +1,5 @@
+import type { MarketID } from "../types";
+import { ORDER_V2_TYPES, BRACKET_ORDER_V2_TYPES, CANCEL_ORDER_V2_TYPES, LEVERAGE_V2_TYPES, WEBSOCKET_AUTH_TYPES } from "../config/eip712";
 import { signTypedData } from 'wagmi/actions';
 import type { Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
@@ -46,6 +48,30 @@ function getSessionAccount(sessionKey: Hex) {
   return privateKeyToAccount(sessionKey);
 }
 
+export interface SignWebSocketAuthParams {
+  sessionKey: Hex;
+  chainId: number;
+  user: `0x${string}`;
+  timestamp: bigint;
+}
+
+export async function signWebSocketAuth({ sessionKey, chainId, user, timestamp }: SignWebSocketAuthParams): Promise<string> {
+  const account = getSessionAccount(sessionKey);
+  const domain = createEIP712Domain(chainId);
+  const partnerChainKeyHash = createPartnerChainKeyHash(chainId);
+
+  return account.signTypedData({
+    domain,
+    types: WEBSOCKET_AUTH_TYPES,
+    primaryType: 'WebSocketAuth',
+    message: {
+      partnerChainKeyHash,
+      user,
+      timestamp,
+    },
+  });
+}
+
 export interface SignOrderParams {
   sessionKey: Hex;
   chainId: number;
@@ -88,6 +114,87 @@ export async function signOrder({ sessionKey, chainId, ...params }: SignOrderPar
   });
 
   return signature;
+}
+
+export interface SignOrderV2Params extends Omit<SignOrderParams, 'symbol'> {
+  market: MarketID;
+  clientOrderId: string;
+}
+
+// signOrderV2 is deliberately separate from the live symbol-only signer so a
+// partial deployment cannot silently produce signatures accepted by the wrong
+// schema.
+export async function signOrderV2({ sessionKey, chainId, market, ...params }: SignOrderV2Params): Promise<string> {
+  const account = getSessionAccount(sessionKey);
+  const domain = createEIP712Domain(chainId);
+  const partnerChainKeyHash = createPartnerChainKeyHash(chainId);
+  return account.signTypedData({
+    domain,
+    types: ORDER_V2_TYPES,
+    primaryType: 'OrderV2',
+    message: {
+      partnerChainKeyHash,
+      user: params.user,
+      clientOrderId: params.clientOrderId,
+      venue: market.venue,
+      symbol: market.symbol,
+      venueSymbol: market.venueSymbol,
+      orderType: params.orderType,
+      side: params.side,
+      quantity: params.quantity,
+      price: params.price,
+      stopPrice: params.stopPrice,
+      reduceOnly: params.reduceOnly,
+      closePosition: params.closePosition,
+      timeInForce: params.timeInForce,
+      timestamp: params.timestamp,
+    },
+  });
+}
+
+export interface SignBracketOrderV2Params extends SignOrderV2Params {
+  takeProfitType?: string;
+  takeProfitStopPrice?: bigint;
+  takeProfitPrice?: bigint;
+  takeProfitTimeInForce?: string;
+  stopLossType?: string;
+  stopLossStopPrice?: bigint;
+  stopLossPrice?: bigint;
+  stopLossTimeInForce?: string;
+}
+
+export async function signBracketOrderV2({ sessionKey, chainId, market, ...params }: SignBracketOrderV2Params): Promise<string> {
+  const account = getSessionAccount(sessionKey);
+  return account.signTypedData({
+    domain: createEIP712Domain(chainId),
+    types: BRACKET_ORDER_V2_TYPES,
+    primaryType: 'BracketOrderV2',
+    message: {
+      partnerChainKeyHash: createPartnerChainKeyHash(chainId),
+      user: params.user,
+      clientOrderId: params.clientOrderId,
+      venue: market.venue,
+      symbol: market.symbol,
+      venueSymbol: market.venueSymbol,
+      orderType: params.orderType,
+      side: params.side,
+      quantity: params.quantity,
+      price: params.price,
+      stopPrice: params.stopPrice,
+      reduceOnly: params.reduceOnly,
+      closePosition: params.closePosition,
+      timeInForce: params.timeInForce,
+      timestamp: params.timestamp,
+      takeProfitType: params.takeProfitType ?? '',
+      takeProfitStopPrice: params.takeProfitStopPrice ?? 0n,
+      takeProfitPrice: params.takeProfitPrice ?? 0n,
+      takeProfitTimeInForce: params.takeProfitTimeInForce ?? '',
+      stopLossType: params.stopLossType ?? '',
+      stopLossStopPrice: params.stopLossStopPrice ?? 0n,
+      stopLossPrice: params.stopLossPrice ?? 0n,
+      stopLossTimeInForce: params.stopLossTimeInForce ?? '',
+    },
+  });
 }
 
 export interface SignBracketOrderParams {
@@ -170,6 +277,45 @@ export async function signCancel({ sessionKey, chainId, user, orderId, timestamp
   });
 
   return signature;
+}
+
+export interface SignCancelOrderV2Params {
+  sessionKey: Hex;
+  chainId: number;
+  user: `0x${string}`;
+  orderId: string;
+  clientOrderId: string;
+  market: MarketID;
+  timestamp: bigint;
+}
+
+export async function signCancelOrderV2({
+  sessionKey,
+  chainId,
+  user,
+  orderId,
+  clientOrderId,
+  market,
+  timestamp,
+}: SignCancelOrderV2Params): Promise<string> {
+  const account = getSessionAccount(sessionKey);
+  const domain = createEIP712Domain(chainId);
+  const partnerChainKeyHash = createPartnerChainKeyHash(chainId);
+  return account.signTypedData({
+    domain,
+    types: CANCEL_ORDER_V2_TYPES,
+    primaryType: 'CancelOrderV2',
+    message: {
+      partnerChainKeyHash,
+      user,
+      orderId,
+      clientOrderId,
+      venue: market.venue,
+      symbol: market.symbol,
+      venueSymbol: market.venueSymbol,
+      timestamp,
+    },
+  });
 }
 
 export interface SignWithdrawalParams {
@@ -270,6 +416,30 @@ export async function signLeverage({ sessionKey, chainId, user, symbol, leverage
   });
 
   return signature;
+}
+
+export interface SignLeverageV2Params extends Omit<SignLeverageParams, 'symbol'> {
+  market: MarketID;
+}
+
+export async function signLeverageV2({ sessionKey, chainId, user, market, leverage, timestamp }: SignLeverageV2Params): Promise<string> {
+  const account = getSessionAccount(sessionKey);
+  const domain = createEIP712Domain(chainId);
+  const partnerChainKeyHash = createPartnerChainKeyHash(chainId);
+  return account.signTypedData({
+    domain,
+    types: LEVERAGE_V2_TYPES,
+    primaryType: 'LeverageV2',
+    message: {
+      partnerChainKeyHash,
+      user,
+      venue: market.venue,
+      symbol: market.symbol,
+      venueSymbol: market.venueSymbol,
+      leverage,
+      timestamp,
+    },
+  });
 }
 
 export interface ReferralCodeTypedDataParams {

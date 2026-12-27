@@ -1,3 +1,5 @@
+import { marketIDFromOrder } from "../../../utils/venueMarkets";
+import type { Venue } from "../../../types";
 import type { ChartPeriod, TradingChartController } from "@/features/perps/lib/chart/model";
 import {
   useCallback,
@@ -41,6 +43,7 @@ interface UseChartOrderInteractionsOptions {
   period: ChartPeriod;
   symbol: string;
   priceSource: PriceSource;
+  venue: Venue | null;
   containerRef: RefObject<HTMLDivElement | null>;
   currentMarketPriceRef: MutableRefObject<number>;
   pendingOrders: Order[];
@@ -56,6 +59,7 @@ export function useChartOrderInteractions({
   period,
   symbol,
   priceSource,
+  venue,
   containerRef,
   currentMarketPriceRef,
   pendingOrders,
@@ -67,7 +71,7 @@ export function useChartOrderInteractions({
 }: UseChartOrderInteractionsOptions) {
   const enabledRef = useRef(enabled);
   const symbolRef = useRef(symbol);
-  const tradingContext = `${priceSource}:${symbol}`;
+  const tradingContext = `${priceSource}:${venue}:${symbol}`;
   const tradingContextRef = useRef(tradingContext);
   const session = `${tradingContext}:${period.type}:${period.span}`;
   const sessionRef = useRef(session);
@@ -423,6 +427,7 @@ export function useChartOrderInteractions({
 
       const input: CreateOrderInput = {
         symbol: order.symbol,
+        market: marketIDFromOrder(order),
         orderType: order.orderType,
         side: order.side,
         quantity: order.quantity,
@@ -431,7 +436,7 @@ export function useChartOrderInteractions({
         reduceOnly: order.reduceOnly,
         closePosition: order.closePosition,
         timeInForce: order.timeInForce,
-        replacement: { orderId },
+        replacement: { orderId, clientOrderId: order.clientOrderId, market: marketIDFromOrder(order) },
       };
 
       setUpdatingOrderIds((currentIds) => {

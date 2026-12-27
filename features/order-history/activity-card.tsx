@@ -43,7 +43,7 @@ export function ActivityCard({ row, pending, onSelect }: {
     <div role="listitem" className="pb-3">
       <Button unstyled type="button" data-activity-card disabled={pending}
         onClick={() => onSelect(order.historyKey, order.chainId)}
-        className="group flex w-full flex-col gap-3 rounded-[18px] border border-border bg-card p-3 text-left text-sm transition-colors enabled:hover:border-primary/20 focus-visible:!outline-offset-[-3px] sm:p-4">
+        className="group isolate flex w-full flex-col gap-3 rounded-[18px] border border-border bg-card p-3 text-left text-sm transition-colors enabled:hover:border-primary/20 focus-visible:!outline-offset-[-3px] sm:p-4">
         <span className="flex w-full items-center justify-between gap-2">
           <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
             {t(getOrderTypeLabel(order.type))}

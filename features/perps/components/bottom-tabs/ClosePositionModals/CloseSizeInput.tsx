@@ -2,7 +2,7 @@ import { useState } from "react";
 import BN from "perps-bignumber";
 import { SizeInput, type SizeUnit } from "@/features/perps/components/size-input";
 import { fromScaledQuantity } from "@/features/perps/utils/formatting";
-import { deriveCloseSizeValue } from "./utils";
+import { deriveCloseSizeValue, typedCloseQuantity } from "./utils";
 import { useMarket } from "@/features/perps/hooks/useMarkets";
 
 export function CloseSizeInput({
@@ -15,7 +15,12 @@ export function CloseSizeInput({
   absQuantity: BN;
   markPrice: number;
   baseAsset: string;
-  onValueChange: (rawValue: string, percent: number) => void;
+  /**
+   * `typedQuantity` is set only when the user typed the size: it is the exact
+   * 1e8-scaled quantity to order. It is undefined when the size came from the
+   * percent control, and the percent then decides the size.
+   */
+  onValueChange: (rawValue: string, percent: number, typedQuantity?: bigint) => void;
   hideInput?: boolean;
 }) {
   const precision = useMarket(baseAsset)?.quantityPrecision;
@@ -41,7 +46,11 @@ export function CloseSizeInput({
       : BN(inputValue);
     const pct = inputQty.div(maxQtyNum).multipliedBy(100).toNumber();
     setPercent(pct);
-    onValueChange(rawValue, pct);
+    onValueChange(
+      rawValue,
+      pct,
+      typedCloseQuantity(rawValue, sizeUnit, markPrice, precision),
+    );
   };
 
   const handlePercentChange = (pct: number) => {

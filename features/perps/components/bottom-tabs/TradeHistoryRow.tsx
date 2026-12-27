@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { venueLabel } from "@/features/perps/hooks/useTradingMarkets";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
 import { TableCell } from "@/components/ui/table";
 import {
@@ -59,6 +60,8 @@ export function MobileTradeCard({
         <MarketAmount
           amount={quantity}
           symbol={trade.symbol}
+          venue={trade.venue}
+          venueSymbol={trade.venueSymbol}
           scaled="quantity"
           suffix={` ${getDisplaySymbol(trade.symbol)}`}
         />
@@ -74,9 +77,12 @@ export function MobileTradeCard({
       value: (
         <SymbolSelectorButton
           symbol={trade.symbol}
+          venue={trade.venue}
           isClose={direction.label.startsWith("Close")}
           className="text-[12px] font-bold leading-[15px]"
-        />
+        >
+          {getDisplaySymbol(trade.symbol)}{trade.venue ? ` · ${venueLabel(trade.venue)}` : ""}
+        </SymbolSelectorButton>
       ),
     },
     {
@@ -154,9 +160,12 @@ export function TradeHistoryCells({ trade }: TradeHistoryRowProps) {
       <TableCell>
         <SymbolSelectorButton
           symbol={trade.symbol}
+          venue={trade.venue}
           isClose={direction.label.startsWith("Close")}
           className="font-semibold text-[12px]"
-        />
+        >
+          {getDisplaySymbol(trade.symbol)}{trade.venue ? ` · ${venueLabel(trade.venue)}` : ""}
+        </SymbolSelectorButton>
       </TableCell>
 
       <TableCell className={TRADE_CELL_CLASS}>
@@ -171,7 +180,7 @@ export function TradeHistoryCells({ trade }: TradeHistoryRowProps) {
         {quantity
           ? (
               <>
-                <MarketAmount amount={quantity} symbol={trade.symbol} scaled="quantity" /> {getDisplaySymbol(trade.symbol)}
+                <MarketAmount amount={quantity} symbol={trade.symbol} venue={trade.venue} venueSymbol={trade.venueSymbol} scaled="quantity" /> {getDisplaySymbol(trade.symbol)}
               </>
             )
           : "-"}

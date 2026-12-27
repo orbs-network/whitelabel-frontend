@@ -5,12 +5,10 @@ import { ExternalLink, Pencil } from "lucide-react";
 import { TableCell } from "@/components/ui/table";
 import { ClosePositionModals, TpSlModal } from "./ClosePositionModals";
 import {
-  domainPriceToBigInt,
   formatNumber,
   formatTimestamp,
 } from "@/features/perps/utils/formatting";
 import type { Position } from "@/features/perps/types";
-import type { Order } from "@/features/perps/types";
 import { usePosition } from "@/features/perps/hooks/usePosition";
 import { cn } from "@/features/perps/lib/utils";
 import { SymbolSelectorButton } from "./SymbolSelectorButton";
@@ -19,6 +17,8 @@ import { HIDDEN_PNL_TEXT } from "@/features/perps/lib/pnlPrivacy";
 import { useUserPreferencesStore } from "@/features/perps/stores/userPreferencesStore";
 import { PositionShareModal } from "./PositionShareModal";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
+import { formatPositionDisplayExit, type PositionExitDisplayLeg } from "@/features/perps/lib/positionExitOrders";
+import { SymbolAdjustmentBadge } from "@/features/perps/components/SymbolAdjustment";
 import {
   MobileCardShell,
   MobileCollapsedSummary,
@@ -39,16 +39,11 @@ const DESKTOP_MUTED_CELL_CLASS = cn(
   "text-content",
 );
 
-function formatExitOrderLabel(
-  order: Order | undefined,
-  symbol: string,
-  t: (value: string) => string,
-) {
-  if (!order) return t("None");
-  const rawPrice = order.stopPrice > 0n ? order.stopPrice : order.price;
-  const price = domainPriceToBigInt(rawPrice);
-  if (price <= 0n) return t("Active");
-  return <MarketAmount amount={price} symbol={symbol} scaled="domainPrice" prefix="$" />;
+function PositionExitValues({ exits }: {
+  exits: { takeProfit: PositionExitDisplayLeg; stopLoss: PositionExitDisplayLeg };
+}) {
+  const { t } = useTranslation();
+  return <span className="whitespace-nowrap tabular-nums">{formatPositionDisplayExit(exits.takeProfit, t("Multiple"), t("partial"))} / {formatPositionDisplayExit(exits.stopLoss, t("Multiple"), t("partial"))}</span>;
 }
 
 function formatMarginLabel(marginDisplay: string) {
@@ -75,17 +70,9 @@ export function MobilePositionCard({
     markPrice,
     takeProfitOrder,
     stopLossOrder,
+    displayExitOrders,
+    adjustment,
   } = usePosition(position);
-  const takeProfitLabel = formatExitOrderLabel(
-    takeProfitOrder,
-    position.symbol,
-    t,
-  );
-  const stopLossLabel = formatExitOrderLabel(
-    stopLossOrder,
-    position.symbol,
-    t,
-  );
   const pnlColorClass = hidePnl
     ? "text-content-muted"
     : pnl
@@ -100,6 +87,8 @@ export function MobilePositionCard({
     <MarketAmount
       amount={absQuantity}
       symbol={position.symbol}
+      venue={position.venue}
+      venueSymbol={position.venueSymbol}
       scaled="quantity"
       suffix={` ${symbolShort}`}
     />
@@ -112,16 +101,20 @@ export function MobilePositionCard({
     {
       label: t("Coin"),
       value: (
+        <span className="inline-flex min-w-0 items-center gap-1">
         <SymbolSelectorButton
           symbol={position.symbol}
+          venue={position.venue}
           className={cn(
             "text-[12px] font-bold leading-[15px]",
             isLong ? "text-up" : "text-down",
           )}
           isClose={!isLong}
         >
-          {symbolShort}
+          {symbolShort}{position.venue ? ` · ${position.venue === "HYPERLIQUID" ? "HL" : "BINANCE"}` : ""}
         </SymbolSelectorButton>
+        <SymbolAdjustmentBadge adjustment={adjustment} />
+        </span>
       ),
     },
     {
@@ -193,7 +186,7 @@ export function MobilePositionCard({
     },
     {
       label: t("Liq. Price"),
-      value: position.liquidationPrice ? (
+      value: markPrice && position.liquidationPrice ? (
         <MarketAmount
           amount={position.liquidationPrice}
           symbol={position.symbol}
@@ -207,7 +200,7 @@ export function MobilePositionCard({
     },
     {
       label: t("Position Value"),
-      value: `${formatNumber(positionValue, { decimalScale: 2 })} ${getCollateralSymbol()}`,
+      value: !markPrice ? "-" : `${formatNumber(positionValue, { decimalScale: 2 })} ${getCollateralSymbol()}`,
     },
     {
       label: t("Margin"),
@@ -217,9 +210,7 @@ export function MobilePositionCard({
       label: t("TP/SL"),
       value: (
         <>
-          <span>{takeProfitOrder ? takeProfitLabel : "--"}</span>
-          <span className="px-1 text-content-muted">/</span>
-          <span>{stopLossOrder ? stopLossLabel : "--"}</span>
+          <PositionExitValues exits={displayExitOrders} />
           {!readOnly ? (
             <Button unstyled
               type="button"
@@ -298,17 +289,9 @@ export function PositionCells({
     markPrice,
     takeProfitOrder,
     stopLossOrder,
+    displayExitOrders,
+    adjustment,
   } = usePosition(position);
-  const takeProfitLabel = formatExitOrderLabel(
-    takeProfitOrder,
-    position.symbol,
-    t,
-  );
-  const stopLossLabel = formatExitOrderLabel(
-    stopLossOrder,
-    position.symbol,
-    t,
-  );
   const pnlColorClass = hidePnl
     ? "text-content-muted"
     : pnl
@@ -334,6 +317,7 @@ export function PositionCells({
         <div className="relative flex min-w-0 items-center gap-1.5">
           <SymbolSelectorButton
             symbol={position.symbol}
+            venue={position.venue}
             className="text-[12px] font-semibold"
             isClose={!isLong}
           >
@@ -342,6 +326,12 @@ export function PositionCells({
           <span className="text-[11px] font-semibold text-content-secondary">
             {leverage}x
           </span>
+          {position.venue && (
+            <span className="text-[10px] font-semibold text-content-muted">
+              {position.venue === "HYPERLIQUID" ? "HL" : "BINANCE"}
+            </span>
+          )}
+          <SymbolAdjustmentBadge adjustment={adjustment} />
         </div>
       </TableCell>
 
@@ -351,11 +341,11 @@ export function PositionCells({
           isLong ? "text-up" : "text-down",
         )}
       >
-        <MarketAmount amount={absQuantity} symbol={position.symbol} scaled="quantity" /> {symbolShort}
+        <MarketAmount amount={absQuantity} symbol={position.symbol} venue={position.venue} venueSymbol={position.venueSymbol} scaled="quantity" /> {symbolShort}
       </TableCell>
 
       <TableCell className={cn(DESKTOP_CELL_CLASS)}>
-        {formatNumber(positionValue, { decimalScale: 2 })} {getCollateralSymbol()}
+        {markPrice ? `${formatNumber(positionValue, { decimalScale: 2 })} ${getCollateralSymbol()}` : "-"}
       </TableCell>
 
       <TableCell className={DESKTOP_CELL_CLASS}>
@@ -395,7 +385,7 @@ export function PositionCells({
       </TableCell>
 
       <TableCell className={DESKTOP_MUTED_CELL_CLASS}>
-        {position.liquidationPrice
+        {markPrice && position.liquidationPrice
           ? <MarketAmount amount={position.liquidationPrice} symbol={position.symbol} scaled="domainPrice" />
           : "-"}
       </TableCell>
@@ -418,19 +408,7 @@ export function PositionCells({
 
       <TableCell className="px-2 py-0 text-left align-middle whitespace-nowrap">
         <div className="flex min-w-[116px] items-center justify-start gap-2">
-          <span className="whitespace-nowrap text-[12px] font-semibold">
-            <span
-              className='text-content'
-            >
-              {takeProfitOrder ? takeProfitLabel : "--"}
-            </span>
-            <span className="px-1 text-content-muted">/</span>
-            <span
-              className='text-content'
-            >
-              {stopLossOrder ? stopLossLabel : "--"}
-            </span>
-          </span>
+          <PositionExitValues exits={displayExitOrders} />
           {!readOnly ? (
             <Button unstyled
               aria-label={t("Edit TP/SL")}

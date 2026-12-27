@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { CurrencyLogo } from "./currency-logo";
 import { getExplorerUrl } from "@/lib/utils";
-import { formatAmount } from "@/lib/token-display";
+import { formatAmount, tradeAmountDecimals } from "@/lib/token-display";
 import styles from "./trade-toast-details.module.css";
 
 export type ToastAsset = {
@@ -21,7 +21,7 @@ function AssetRow({ asset }: { asset: ToastAsset }) {
     <CurrencyLogo currency={currency} symbol={token.symbol} name={token.name} logoUrl={token.logoUrl}
       className="size-[18px] shrink-0" fallbackClassName="text-[8px]" />
     <span className={styles.value} translate="no">
-      {asset.amount && <span className={`${styles.amount} tabular-nums`} aria-label={asset.amount} data-raw-amount={asset.amount}>{formatAmount(asset.amount) || asset.amount} </span>}
+      {asset.amount && <span className={`${styles.amount} tabular-nums`} aria-label={asset.amount} data-raw-amount={asset.amount}>{formatAmount(asset.amount, tradeAmountDecimals(asset.amount)) || asset.amount} </span>}
       <span>{asset.token.symbol ?? "Token"}</span>
     </span>
   </span>;

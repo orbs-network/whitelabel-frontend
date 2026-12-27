@@ -1,10 +1,11 @@
-import { batchFailureReason, failureReason } from "@/features/perps/lib/failureReason";
-import { cancelOrder } from "../../api/orders";
+import { batchFailureReason, failureReason } from "../../lib/failureReason";
+import { cancelOrder, cancelOrderV2 } from "../../api/orders";
 import { generateRequestId } from "../../api/client";
 import { useAuthSession } from "../useAuthSession";
 import { toast } from "sonner";
-import { signCancel } from "../../utils/signing";
+import { signCancel, signCancelOrderV2 } from "../../utils/signing";
 import { useMutation } from "@tanstack/react-query";
+
 import { useActiveAddress } from "@/features/perps/hooks/useActiveAddress";
 import { useOnOrdersChangeCallback } from "./useOnOrdersChangeCallback";
 import { useUserAccount } from "../useUserAccount";
@@ -18,6 +19,7 @@ export function useCancelOrder() {
   const address = useActiveAddress();
   const sessionKey = useAuthSession().sessionKey;
   const { mutateAsync: refetchOrders } = useOnOrdersChangeCallback();
+  const { data: userAccount } = useUserAccount();
   const chainId = useSupportedChainId();
 
   return useMutation({
@@ -38,11 +40,45 @@ export function useCancelOrder() {
         throw new Error(t("Wallet chain is still loading"));
       }
 
+      const order = userAccount?.orders.find((item) => item.orderId === orderId);
+
       const toastId = silent ? undefined : toast.loading(t("Cancel order"));
       const serverRequestId = generateRequestId();
 
       try {
         const timestamp = BigInt(Date.now());
+        // A cache miss is not a legacy order. Falling through would sign a
+        // venue-less legacy cancel (and BigInt() happily swallows a hex
+        // protocol id), silently cancelling nothing or the wrong thing.
+        if (!order) {
+          throw new Error(
+            t("Order could not be found; refresh and try again"),
+          );
+        }
+        if (order.venue) {
+          if (!order.clientOrderId || !order.venueSymbol) {
+            throw new Error("Multi-venue order identity is incomplete");
+          }
+          const market = {
+            venue: order.venue,
+            symbol: order.symbol,
+            venueSymbol: order.venueSymbol,
+          };
+          const signature = await signCancelOrderV2({
+            sessionKey, chainId, user: address, orderId: order.orderId,
+            clientOrderId: order.clientOrderId, market, timestamp,
+          });
+
+          const response = await cancelOrderV2({
+            requestId: serverRequestId, user: address, orderId: order.orderId,
+            clientOrderId: order.clientOrderId, market,
+            timestamp: Number(timestamp), signature,
+          });
+          if (refetchOnSuccess) await refetchOrders();
+
+          if (!silent) toast.success(t("Order cancelled"), { id: toastId, duration: 3000 });
+          return response;
+        }
         const signature = await signCancel({
           sessionKey,
           chainId,
@@ -50,6 +86,9 @@ export function useCancelOrder() {
           orderId: BigInt(orderId),
           timestamp,
         });
+
+
+
         const response = await cancelOrder({
           requestId: serverRequestId,
           orderId,

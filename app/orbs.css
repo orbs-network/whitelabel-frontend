@@ -22,6 +22,28 @@ html[data-layout="reference"] {
 
 html.dark[data-layout="reference"] { --orbs-overlay: rgb(0 0 0 / 64%); }
 
+/* Orbs.com primary accents, scoped to actions so tabs and links stay neutral. */
+html[data-layout="reference"]:where([data-partner="orbs"]:not([data-custom-theme])) {
+  --orbs-primary-gradient: #3346f2;
+  --orbs-primary-gradient-hover: #1a2379;
+  --orbs-action-foreground: #fff;
+
+  &.dark {
+    --orbs-primary-gradient: #7a89e9;
+    --orbs-primary-gradient-hover: #95a1ed;
+    --orbs-action-foreground: #121214;
+  }
+
+  & .connect-wallet {
+    --wallet-hover-background: var(--orbs-primary-gradient-hover);
+    background: var(--orbs-primary-gradient);
+    color: var(--orbs-action-foreground);
+    transition: background-color .15s;
+  }
+
+  & .connect-wallet:enabled:hover { opacity: 1; }
+}
+
 html[data-layout="reference"] body {
   font-family: var(--font-inter);
   font-variant-numeric: tabular-nums;
@@ -154,7 +176,7 @@ html[data-layout="reference"] :is(
   [data-slot="popover-content"], [data-slot="select-content"],
   [data-slot="tooltip-content"]
 ) {
-  border-radius: 24px;
+  border-radius: var(--modal-radius);
   border-color: var(--border);
   background: var(--orbs-surface);
   color: var(--foreground);
@@ -513,13 +535,13 @@ html[data-layout="reference"] [data-order-details-modal] {
   padding: 0;
   gap: 0;
   border: 1px solid var(--border);
-  border-radius: 28px;
+  border-radius: var(--modal-radius);
   background: var(--card);
   color: var(--foreground);
   box-shadow: 0 24px 80px rgb(0 0 0 / 18%);
 }
 @media (max-width: 767px) {
-  html[data-layout="reference"] [data-order-details-modal] { width: calc(100vw - 24px); max-height: 88dvh; border-radius: 24px; }
+  html[data-layout="reference"] [data-order-details-modal] { width: calc(100vw - 24px); max-height: 88dvh; border-radius: var(--modal-radius); }
   html[data-layout="reference"] [data-order-details-modal] [data-order-details-header] { padding: 16px; gap: 10px; }
   html[data-layout="reference"] [data-order-details-modal] [data-order-details-header] h2 { font-size: 20px; }
 }
@@ -810,13 +832,13 @@ html[data-layout="reference"] [data-currency-card] [data-token-selector-trigger]
 html[data-layout="reference"] [data-currency-amount-row] input::placeholder { opacity: 0.5; }
 html[data-layout="reference"] [data-currency-amount-row]:focus-within { border-radius: 8px; }
 html[data-layout="reference"] [data-nav-pill] { border-radius: 14px; }
-html[data-layout="reference"] [data-slot="drawer-content"][data-vaul-drawer-direction="bottom"] { border-radius: 24px 24px 0 0; }
+html[data-layout="reference"] [data-slot="drawer-content"][data-vaul-drawer-direction="bottom"] { border-radius: var(--modal-radius) var(--modal-radius) 0 0; }
 
 /* RainbowKit owns its wallet dialogs; keep their mobile sheets consistent too. */
 @media (max-width: 767px) {
   html[data-layout="reference"] [data-rk] [role="dialog"] { inset: 0; width: 100%; height: 100dvh; align-items: flex-end; padding: 0; }
   html[data-layout="reference"] [data-rk] [role="document"] { width: 100%; max-width: none; }
-  html[data-layout="reference"] [data-rk] [role="document"] > div > div { box-sizing: border-box; top: 0; margin-top: 0; padding-bottom: env(safe-area-inset-bottom); width: 100%; min-width: 0; max-width: 100%; max-height: 90dvh; overflow-y: auto; border-radius: 24px 24px 0 0; }
+  html[data-layout="reference"] [data-rk] [role="document"] > div > div { box-sizing: border-box; top: 0; margin-top: 0; padding-bottom: env(safe-area-inset-bottom); width: 100%; min-width: 0; max-width: 100%; max-height: 90dvh; overflow-y: auto; border-radius: var(--modal-radius) var(--modal-radius) 0 0; }
 }
 @media (max-width: 379px) {
   html[data-layout="reference"] #main-content:has([data-form-root]) { padding-inline: 12px; }
@@ -827,7 +849,7 @@ html[data-layout="reference"] [data-slot="drawer-content"][data-vaul-drawer-dire
 /* Active orders stay visible beside the trading workflow and in navigation. */
 html[data-layout="reference"] [data-history-view-tabs] { width: 192px; flex-shrink: 0; }
 html[data-layout="reference"] [data-history-view-tabs] [role="tab"] { font-size: 13px; }
-html[data-layout="reference"] [data-order-cancel-trigger] { min-height: 36px; padding-inline: 12px; border-radius: 999px; border-color: color-mix(in srgb, var(--primary) 16%, var(--border)); background: var(--orbs-tab-background); color: var(--foreground); font-size: 12px; font-weight: 600; white-space: nowrap; }
+html[data-layout="reference"] [data-order-cancel-trigger] { min-height: 36px; padding-inline: 12px; border-radius: var(--control-radius); border-color: color-mix(in srgb, var(--primary) 16%, var(--border)); background: var(--orbs-tab-background); color: var(--foreground); font-size: 12px; font-weight: 600; white-space: nowrap; }
 html[data-layout="reference"] [data-activity-row] button[data-order-cancel-trigger]:not(:disabled) { cursor: pointer; }
 html[data-layout="reference"] [data-history-fill-progress] { min-width: 0; }
 html[data-layout="reference"] [data-history-scope] { max-width: 480px; line-height: 1.5; }
@@ -901,7 +923,7 @@ html[data-layout="reference"] [data-mobile-navigation-menu] { display: none; }
 }
 
 /* Compact transaction previews with a stacked amount summary. */
-html[data-layout="reference"] [data-order-preview] { width: min(420px, calc(100vw - 24px)); border-radius: 20px; }
+html[data-layout="reference"] [data-order-preview] { width: min(420px, calc(100vw - 24px)); border-radius: var(--modal-radius); }
 html[data-layout="reference"] [data-order-details-modal][data-order-preview] { width: min(520px, calc(100vw - 24px)); }
 html[data-layout="reference"] [data-order-preview] [data-order-details-header] { margin-inline: 24px; padding: 12px 0 8px; align-items: center; border-bottom: 0; }
 html[data-layout="reference"] [data-order-preview] [data-order-details-header] h2 { font-size: 16px; }
@@ -917,7 +939,7 @@ html[data-layout="reference"] [data-order-preview][data-vaul-drawer-direction="b
   max-height: 90dvh;
   margin-top: 0;
   border-bottom: 0;
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--modal-radius) var(--modal-radius) 0 0;
 }
 html[data-layout="reference"] [data-order-preview][data-vaul-drawer-direction="bottom"] [data-order-details-header] { padding-top: 12px; }
 
@@ -996,7 +1018,6 @@ html[data-layout="reference"] [data-spot-order-navigation] :is(a, [data-order-ta
 html[data-layout="reference"] [data-spot-order-navigation] :is(a, [data-order-tab-placeholder]) {
   min-height: 34px;
   padding: 6px 14px;
-  border-radius: 14px;
   font-size: 12px;
 }
 @media (min-width: 768px) {

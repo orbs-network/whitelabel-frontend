@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { usePrices } from "@/features/perps/hooks/useBinancePrices";
+import { useVenuePricesFor, hasAllMarketPrices } from "@/features/perps/hooks/useVenuePrices";
 import { useUserAccount } from "@/features/perps/hooks/useUserAccount";
 import {
   calculateAvailableBalance,
@@ -14,41 +14,59 @@ import {
 } from "@/features/perps/lib/margin";
 import { useTeeConfig } from "./useTeeConfig";
 
+import { useUnpricedSymbols } from "./useSymbolAdjustment";
+import { isSymbolUnpriced, withoutUnpricedPrices } from "@/features/perps/lib/symbolAdjustment";
+
 const EMPTY_PRICES = {};
 
 export function useLiveAccountRisk() {
   const { data: userAccount, isLoading: isUserAccountLoading } = useUserAccount();
   const priceSymbols = useMemo(
     () => [
-      ...(userAccount?.positions.map((position) => position.symbol) ?? []),
-      ...(userAccount?.orders.map((order) => order.symbol) ?? []),
+      ...(userAccount?.positions ?? []),
+      ...(userAccount?.orders ?? []),
     ],
     [userAccount?.positions, userAccount?.orders],
   );
-  const { data: prices = EMPTY_PRICES } = usePrices(priceSymbols);
+  const { data: livePrices = EMPTY_PRICES } = useVenuePricesFor(priceSymbols);
   const { data: teeConfig } = useTeeConfig();
+  const unpriced = useUnpricedSymbols();
 
   return useMemo(() => {
-    const balance = userAccount?.accountSummary?.balance ?? 0n;
-    const positions = userAccount?.positions ?? [];
-    const orders = userAccount?.orders ?? [];
-    const leveragePreferences = userAccount?.leveragePreferences ?? {};
+    // T-012: a market without a usable price (stale feed, or a contract size
+    // adjustment in progress: post-split Binance price against pre-split
+    // quantities) is dropped from the live prices, and the price-dependent
+    // account figures are flagged unavailable instead of computed without it.
+    const account = userAccount;
+    const prices = withoutUnpricedPrices(livePrices, unpriced);
+    const unpricedSymbols = [...new Set(
+      priceSymbols
+        .map((entry) => entry.symbol)
+        .filter((symbol) => isSymbolUnpriced(unpriced, symbol)),
+    )];
+    const isPriceUnavailable = unpricedSymbols.length > 0 || !hasAllMarketPrices(priceSymbols, prices);
+    const balance = account?.accountSummary?.balance ?? 0n;
+    const positions = account?.positions ?? [];
+    const orders = account?.orders ?? [];
+    const leveragePreferences = account?.leveragePreferences ?? {};
     // These values are price-sensitive, so calculate them in the browser from
     // static account state plus live mark prices instead of waiting for polling.
-    const unrealizedPnL = calculateTotalUnrealizedPnL(positions, prices);
-    const feeRateBps = resolveFeeRateBps(teeConfig, userAccount?.feeTier ?? 0);
+    const pricesComplete = !isPriceUnavailable;
+    const summary = account?.accountSummary;
+    const unrealizedPnL = pricesComplete ? calculateTotalUnrealizedPnL(positions, prices) : summary?.unrealizedPnL ?? 0n;
+    const feeRateBps = resolveFeeRateBps(teeConfig, account?.feeTier ?? 0);
     const displayFeeRateBps = feeRateBps ?? DEFAULT_TRADING_FEE_RATE_BPS;
-    const netUnrealizedPnL = calculateTotalNetUnrealizedPnL(
+    const netUnrealizedPnL = pricesComplete ? calculateTotalNetUnrealizedPnL(
       positions,
       prices,
       displayFeeRateBps,
-    );
+    ) : unrealizedPnL;
     const hasFeeRateBps = feeRateBps !== undefined;
 
     // Used margin is total initial margin: open-position IM plus pending-order
     // Order IM, where Order IM includes worst-case exposure, open loss, and
     // pending fees. This keeps the account summary live when prices move.
-    const marginUsed = hasFeeRateBps
+    const marginUsed = hasFeeRateBps && pricesComplete
       ? calculateTotalInitialMargin(
           positions,
           orders,
@@ -57,16 +75,18 @@ export function useLiveAccountRisk() {
           teeConfig,
           feeRateBps,
         )
-      : userAccount?.accountSummary?.marginUsed ?? 0n;
-    const maintenanceMargin = calculateTotalMaintenanceMargin(positions, prices);
-    const marginBalance = calculateMarginBalance(balance, unrealizedPnL);
-    const availableBalance = hasFeeRateBps
+      : account?.accountSummary?.marginUsed ?? 0n;
+    const maintenanceMargin = pricesComplete ? calculateTotalMaintenanceMargin(positions, prices) : summary?.maintenanceMargin ?? 0n;
+    const marginBalance = pricesComplete ? calculateMarginBalance(balance, unrealizedPnL) : summary?.marginBalance ?? balance + unrealizedPnL;
+    // With a market unpriced, the TEE's own answer (or 0 when the hedger had
+    // none) is used, never a figure computed without that market.
+    const availableBalance = hasFeeRateBps && pricesComplete
       ? calculateAvailableBalance(
           balance,
           unrealizedPnL,
           marginUsed,
         )
-      : userAccount?.accountSummary?.availableBalance ?? 0n;
+      : account?.accountSummary?.availableBalance ?? 0n;
     const marginRatio = calculateMarginRatio(maintenanceMargin, marginBalance);
 
     return {
@@ -80,7 +100,10 @@ export function useLiveAccountRisk() {
       unrealizedPnL,
       feeRateBps,
       hasFeeRateBps,
+      isPriceUnavailable,
+      unpricedSymbols,
+      priceUnavailableMessage: userAccount?.priceUnavailableMessage || (unpricedSymbols.length ? undefined : "Latest mark price unavailable"),
       isLoading: isUserAccountLoading,
     };
-  }, [prices, userAccount, teeConfig, isUserAccountLoading]);
+  }, [livePrices, unpriced, priceSymbols, userAccount, teeConfig, isUserAccountLoading]);
 }

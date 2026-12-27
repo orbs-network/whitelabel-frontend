@@ -16,7 +16,7 @@ export function CopyableIdentifier({ value, label }: { value: string; label: str
   return <Tooltip action>
     <TooltipTrigger asChild>
       <Button unstyled type="button" data-copy-identifier aria-label={`Copy ${label}`} onClick={() => copy(value)} className={styles.copyId}>
-        <span className={styles.identifier}>{makeEllipsisAddress(value, { start: 8, end: 6 })}</span>
+        <span className={styles.identifier}>{value.length <= 14 ? value : makeEllipsisAddress(value, { start: 8, end: 6 })}</span>
         <CopyIcon aria-hidden="true" className="size-3.5 shrink-0" />
       </Button>
     </TooltipTrigger>

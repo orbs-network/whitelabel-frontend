@@ -5,7 +5,9 @@ import { BarChart3 } from "lucide-react";
 import { TableHead, TableRow } from "@/components/ui/table";
 import { useUserAccount } from "@/features/perps/hooks/useUserAccount";
 import { usePortfolioAddress } from "@/features/perps/hooks/usePortfolioAddress";
-import { useAllPrices } from "@/features/perps/hooks/useBinancePrices";
+import { useVenuePricesFor } from "@/features/perps/hooks/useVenuePrices";
+import { useUnpricedSymbols } from "@/features/perps/hooks/useSymbolAdjustment";
+import { withoutUnpricedPrices } from "@/features/perps/lib/symbolAdjustment";
 import { useTeeConfig } from "@/features/perps/hooks/useTeeConfig";
 import { calculatePositionPnL, getDisplaySymbol } from "@/features/perps/lib/utils";
 import type { Order, Position, PriceData } from "@/features/perps/types";
@@ -30,14 +32,11 @@ import {
 } from "./useSortableRows";
 import { CloseAllPositionsModal } from "./ClosePositionModals/CloseAllPositionsModal";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
-import { isLiveFullPositionExitOrder } from "@/features/perps/lib/positionExitOrders";
-import { selectPositionExitOrders } from "@/features/perps/lib/positionExitOrders";
+import { formatPositionDisplayExit, selectPositionDisplayExitOrders } from "@/features/perps/lib/positionExitOrders";
 import { HIDDEN_PNL_TEXT } from "@/features/perps/lib/pnlPrivacy";
 import { useUserPreferencesStore } from "@/features/perps/stores/userPreferencesStore";
 import {
-  domainPriceToBigInt,
   formatNumber,
-  formatPnL,
   toDomainPrice,
 } from "@/features/perps/utils/formatting";
 import { formatFunding } from "./utils";
@@ -57,6 +56,7 @@ type PositionSortColumn =
   | "tpSl";
 
 const EMPTY_POSITIONS: Position[] = [];
+const EMPTY_PRICES: Record<string, PriceData> = {};
 const DEFAULT_POSITION_SORT_DIRECTIONS: Record<
   PositionSortColumn,
   SortDirection
@@ -141,7 +141,7 @@ function getPositionValue(
 ) {
   return calculatePositionNotional(
     position,
-    resolvePositionPrice(prices, position.symbol),
+    resolvePositionPrice(prices, position.symbol, position.venue),
   );
 }
 
@@ -149,7 +149,7 @@ function getScaledMarkPrice(
   position: Position,
   prices: Record<string, PriceData>,
 ) {
-  const markPrice = resolvePositionPrice(prices, position.symbol);
+  const markPrice = resolvePositionPrice(prices, position.symbol, position.venue);
   if (markPrice && markPrice > 0) {
     return toDomainPrice(markPrice);
   }
@@ -162,27 +162,19 @@ function getPositionPnlValue(
   leverage: number,
   feeRateBps: number,
 ) {
-  const markPrice = resolvePositionPrice(prices, position.symbol);
+  const markPrice = resolvePositionPrice(prices, position.symbol, position.venue);
   if (!markPrice) return position.unrealizedPnL ?? 0n;
   return calculatePositionPnL(position, markPrice, feeRateBps, leverage).value;
 }
 
 function getActiveExitOrderCount(position: Position, orders: Order[]) {
-  return orders.filter((order) =>
-    isLiveFullPositionExitOrder(order, position.symbol),
-  ).length;
+  const exits = selectPositionDisplayExitOrders(orders, position);
+  return exits.takeProfit.count + exits.stopLoss.count;
 }
 
 function formatPositionPrice(value?: bigint) {
   if (!value || value <= 0n) return "-";
   return formatNumber(value, { decimalScale: 8, scaled: "domainPrice" });
-}
-
-function formatPositionExitOrder(order?: Order) {
-  if (!order) return "--";
-  const rawPrice = order.stopPrice > 0n ? order.stopPrice : order.price;
-  const price = domainPriceToBigInt(rawPrice);
-  return price > 0n ? formatPositionPrice(price) : "Active";
 }
 
 function CloseAllHeader({
@@ -211,10 +203,16 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
   const { t } = useTranslation();
   const address = usePortfolioAddress();
   const { data: userAccount, isLoading: isUserAccountLoading } = useUserAccount();
-  const { data: prices = {} } = useAllPrices();
+  const positions = userAccount?.positions ?? EMPTY_POSITIONS;
+  const { data: livePrices = EMPTY_PRICES } = useVenuePricesFor(positions);
+  // T-012: unpriced markets (split in progress) never feed PnL or values.
+  const unpriced = useUnpricedSymbols();
+  const prices = useMemo(
+    () => withoutUnpricedPrices(livePrices, unpriced),
+    [livePrices, unpriced],
+  );
   const { data: teeConfig } = useTeeConfig();
   const hidePnl = useUserPreferencesStore((state) => state.hidePnl);
-  const positions = userAccount?.positions ?? EMPTY_POSITIONS;
   const hasOpenPositions = positions.length > 0;
   const {
     sort,
@@ -237,12 +235,14 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
         userAccount?.leveragePreferences,
         undefined,
         teeConfig,
+        left.venue,
       );
       const rightLeverage = resolvePositionLeverage(
         right.symbol,
         userAccount?.leveragePreferences,
         undefined,
         teeConfig,
+        right.venue,
       );
 
       switch (column) {
@@ -285,12 +285,12 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
             calculatePositionInitialMargin(
               left,
               leftLeverage,
-              resolvePositionPrice(prices, left.symbol),
+              resolvePositionPrice(prices, left.symbol, left.venue),
             ),
             calculatePositionInitialMargin(
               right,
               rightLeverage,
-              resolvePositionPrice(prices, right.symbol),
+              resolvePositionPrice(prices, right.symbol, right.venue),
             ),
           );
         case "funding":
@@ -330,7 +330,8 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
         },
         {
           header: t("Coin"),
-          value: (position: Position) => getDisplaySymbol(position.symbol),
+          value: (position: Position) =>
+            `${getDisplaySymbol(position.symbol)}${position.venue ? ` · ${position.venue}` : ""}`,
         },
         {
           header: t("Direction"),
@@ -344,6 +345,7 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
               userAccount?.leveragePreferences,
               undefined,
               teeConfig,
+              position.venue,
             )}x`,
         },
         {
@@ -357,7 +359,7 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
         {
           header: t("Position Value"),
           value: (position: Position) =>
-            `${formatNumber(getPositionValue(position, prices), {
+            !resolvePositionPrice(prices, position.symbol, position.venue) ? "-" : `${formatNumber(getPositionValue(position, prices), {
               decimalScale: 2,
               scaled: "price",
             })} ${getCollateralSymbol()}`,
@@ -369,7 +371,7 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
         {
           header: t("Mark Price"),
           value: (position: Position) =>
-            formatPositionPrice(getScaledMarkPrice(position, prices)),
+            resolvePositionPrice(prices, position.symbol, position.venue) ? formatPositionPrice(getScaledMarkPrice(position, prices)) : "-",
         },
         {
           header: t("PNL (ROE %)"),
@@ -380,12 +382,13 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
               userAccount?.leveragePreferences,
               undefined,
               teeConfig,
+              position.venue,
             );
             const feeRateBps =
               resolveFeeRateBps(teeConfig, userAccount?.feeTier ?? 0) ??
               DEFAULT_TRADING_FEE_RATE_BPS;
-            const markPrice = resolvePositionPrice(prices, position.symbol);
-            if (!markPrice) return formatPnL(position.unrealizedPnL ?? 0n).value;
+            const markPrice = resolvePositionPrice(prices, position.symbol, position.venue);
+            if (!markPrice) return "-";
             const pnl = calculatePositionPnL(
               position,
               markPrice,
@@ -398,22 +401,24 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
         {
           header: t("Liq. Price"),
           value: (position: Position) =>
-            formatPositionPrice(position.liquidationPrice),
+            resolvePositionPrice(prices, position.symbol, position.venue) ? formatPositionPrice(position.liquidationPrice) : "-",
         },
         {
           header: t("Margin"),
           value: (position: Position) => {
+            if (!resolvePositionPrice(prices, position.symbol, position.venue)) return "-";
             const leverage = resolvePositionLeverage(
               position.symbol,
               userAccount?.leveragePreferences,
               undefined,
               teeConfig,
+              position.venue,
             );
             return `$${formatNumber(
               calculatePositionInitialMargin(
                 position,
                 leverage,
-                resolvePositionPrice(prices, position.symbol),
+                resolvePositionPrice(prices, position.symbol, position.venue),
               ),
               { decimalScale: 2, scaled: "price" },
             )}`;
@@ -427,11 +432,8 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
         {
           header: t("TP/SL"),
           value: (position: Position) => {
-            const { takeProfitOrder, stopLossOrder } = selectPositionExitOrders(
-              userAccount?.orders,
-              position.symbol,
-            );
-            return `${formatPositionExitOrder(takeProfitOrder)} / ${formatPositionExitOrder(stopLossOrder)}`;
+            const exits = selectPositionDisplayExitOrders(userAccount?.orders, position);
+            return `${formatPositionDisplayExit(exits.takeProfit, t("Multiple"), t("partial"))} / ${formatPositionDisplayExit(exits.stopLoss, t("Multiple"), t("partial"))}`;
           },
         },
       ],
@@ -459,7 +461,7 @@ export function PositionsTable({ readOnly = false }: { readOnly?: boolean }) {
       data={sortedPositions}
       csvExport={csvExport}
       computeItemKey={(_, position) =>
-        `${position.symbol}-${position.quantity >= 0n ? "LONG" : "SHORT"}-${position.openTimestamp}`
+        `${position.venue ?? "LEGACY"}-${position.symbol}-${position.quantity >= 0n ? "LONG" : "SHORT"}-${position.openTimestamp}`
       }
       estimatedRowHeight={30}
       rowClassName="border-y border-edge/60 bg-surface/50 hover:bg-hover/30"

@@ -5,6 +5,7 @@ import {
   toDomainTickPrice,
   toScaledQuantity,
 } from "@/features/perps/utils/formatting";
+import { marketIDFromOrder } from "@/features/perps/utils/venueMarkets";
 
 export type EditOrderMode = "size" | "price";
 
@@ -30,9 +31,11 @@ export function buildEditOrderInput({
   const attachedFixedSizeEdit =
     isSizeMode && isAttachedFixedSizeTpSlOrder(order);
   const limitOrderEdit = order.orderType === "LIMIT";
+  const market = marketIDFromOrder(order);
 
   return {
     symbol: order.symbol,
+    market,
     orderType: order.orderType,
     side: order.side,
     quantity: isSizeMode
@@ -49,8 +52,12 @@ export function buildEditOrderInput({
     closePosition: fixedSizeCloseEdit ? false : order.closePosition,
     timeInForce: order.timeInForce,
     replacement:
-      attachedFixedSizeEdit || limitOrderEdit
-        ? { orderId: order.orderId }
+      (attachedFixedSizeEdit && !order.venue) || limitOrderEdit
+        ? {
+            orderId: order.orderId,
+            clientOrderId: order.clientOrderId,
+            market,
+          }
         : undefined,
   };
 }

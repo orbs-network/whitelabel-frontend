@@ -7,15 +7,20 @@ import {
   resolveFeeRateBps,
 } from "@/features/perps/lib/margin";
 import { getDisplaySymbol, calculatePositionPnL, compareSymbols } from "@/features/perps/lib/utils";
-import { usePrice } from "./useBinancePrices";
+import { isPriceStale } from "@/features/perps/utils/priceFreshness";
+import { useVenuePrice } from "./useVenuePrices";
 import { useTeeConfig } from "./useTeeConfig";
 import { useAccountSymbolLeverage, useUserAccount } from "./useUserAccount";
 import type { Position } from "@/features/perps/types";
 import { useMemo } from "react";
 import {
   selectPositionExitOrders,
+  selectPositionDisplayExitOrders,
 } from "@/features/perps/lib/positionExitOrders";
 import { useTradeSymbol } from "./useSelectTradeSymbol";
+import { useOrderFormStore } from "@/features/perps/stores/orderFormStore";
+import { useMarketAdjustment, useUnpricedSymbols } from "./useSymbolAdjustment";
+import { isSymbolUnpriced } from "@/features/perps/lib/symbolAdjustment";
 
 const EMPTY_RESULT = {
   markPrice: undefined as number | undefined,
@@ -29,7 +34,10 @@ const EMPTY_RESULT = {
   marginDisplay: "$0.00",
   raw: undefined,
   takeProfitOrder: undefined,
-  stopLossOrder: undefined
+  stopLossOrder: undefined,
+  displayExitOrders: { takeProfit: { count: 0, partial: false }, stopLoss: { count: 0, partial: false } } as ReturnType<typeof selectPositionDisplayExitOrders>,
+  isPriceUnavailable: false,
+  adjustment: undefined as ReturnType<typeof useMarketAdjustment>,
 };
 
 export function usePosition(position: Position | undefined | null) {
@@ -37,9 +45,16 @@ export function usePosition(position: Position | undefined | null) {
   const orders = userAccount?.orders;
   const feeTier = userAccount?.feeTier;
 
-  const priceData = usePrice(position?.symbol);
+  const livePriceData = useVenuePrice(position?.symbol, position?.venue);
+  // T-012: no live price for a market without a usable one (stale feed, or a
+  // split in progress: post-split price against pre-split quantity).
+  const unpriced = useUnpricedSymbols();
+  const isPriceUnavailable = !!position && (isSymbolUnpriced(unpriced, position.symbol) || isPriceStale(livePriceData));
+  const priceData = isPriceUnavailable ? undefined : livePriceData;
+  const adjustment = useMarketAdjustment(position?.symbol);
   const leverageOverride = useAccountSymbolLeverage(
     position?.symbol ?? "",
+    position?.venue,
   ).leverage;
 
   const { data: teeConfig } = useTeeConfig();
@@ -59,6 +74,7 @@ export function usePosition(position: Position | undefined | null) {
       undefined,
       leverageOverride,
       teeConfig,
+      position.venue,
     );
     const feeRateBps =
       resolveFeeRateBps(teeConfig, feeTier) ?? DEFAULT_TRADING_FEE_RATE_BPS;
@@ -73,13 +89,15 @@ export function usePosition(position: Position | undefined | null) {
       leverage,
       markPrice,
     );
-    const marginDisplay = formatScaled(initialMargin);
+    const marginDisplay = markPrice ? formatScaled(initialMargin) : "-";
     const { takeProfitOrder, stopLossOrder } = selectPositionExitOrders(
       orders,
       position.symbol,
+      position.venue,
     );
 
     return {
+      displayExitOrders: selectPositionDisplayExitOrders(orders, position),
       markPrice,
       isLong,
       absQuantity,
@@ -91,9 +109,13 @@ export function usePosition(position: Position | undefined | null) {
       marginDisplay,
       takeProfitOrder,
       stopLossOrder,
-      raw: position
+      raw: position,
+      isPriceUnavailable,
+      adjustment,
     };
   }, [
+    adjustment,
+    isPriceUnavailable,
     feeTier,
     leverageOverride,
     orders,
@@ -107,12 +129,16 @@ export function usePosition(position: Position | undefined | null) {
 export const useCurrentPosition = () => {
   const userAccount = useUserAccount().data;
   const { symbol } = useTradeSymbol();
+  const venue = useOrderFormStore((state) => state.venue);
   const rawPosition = useMemo(
     () =>
       userAccount?.positions.find(
-        (p) => compareSymbols(p.symbol, symbol) && p.quantity !== 0n,
+        (p) =>
+          compareSymbols(p.symbol, symbol) &&
+          (!venue || p.venue === venue) &&
+          p.quantity !== 0n,
       ) ?? null,
-    [symbol, userAccount?.positions],
+    [symbol, userAccount?.positions, venue],
   );
 
   return usePosition(rawPosition);

@@ -7,7 +7,8 @@ import { useState } from "react";
 import { OrderStatus } from "@orbs-network/spot-ui";
 import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, Clock3Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getExplorerUrl } from "@/lib/utils";
+import { CopyableIdentifier } from "./order-overview";
+import { getExplorerUrl, makeEllipsisAddress } from "@/lib/utils";
 import { formatOrderAmount, formatDetailDate, type DerivedHistoryOrder } from "./format";
 import styles from "./order-page.module.css";
 
@@ -24,15 +25,12 @@ export function TradeActivity({ details }: { details: DerivedHistoryOrder }) {
     {fills.length ? <ol className={styles.fills} aria-label="Completed trades">
       {fills.map((fill, index) => {
         const number = start + index + 1;
-        const explorerUrl = fill.txHash ? getExplorerUrl(details.original.chainId, fill.txHash) : undefined;
+        const hash = fill.txHash || (details.fills.length === 1 && details.totalTrades <= 1 ? details.original.txHash : undefined);
+        const explorerUrl = getExplorerUrl(details.original.chainId, hash);
         return <li key={`${fill.txHash}-${fill.timestamp}-${number}`} className={styles.fill}>
           <div className={styles.fillContent}>
             <div className={styles.fillHeading}>
-              <h3>{t("Trade {number}", { number })}
-                {fill.txHash && (explorerUrl
-                  ? <a href={explorerUrl} target="_blank" rel="noopener noreferrer" className={styles.transactionLink} aria-label={`View transaction for trade ${number} (opens in a new tab)`}><span>{t("Tx hash")}</span><ExternalLinkIcon aria-hidden="true" className="size-3.5 shrink-0" /></a>
-                  : <span className={styles.identifier}>{t("Tx hash")}</span>)}
-              </h3>
+              <h3>{t("Trade {number}", { number })}</h3>
               <p className={styles.caption}>{formatDetailDate(fill.timestamp)}</p>
             </div>
             <dl data-fill-amounts className={styles.fillAmounts}>
@@ -41,7 +39,13 @@ export function TradeActivity({ details }: { details: DerivedHistoryOrder }) {
             </dl>
             <dl data-fill-rate className={styles.fillRate}>
               <dt>{t("Execution rate")}</dt>
-              <dd>{<OrderRate value={fill.executionRate} inputSymbol={details.inputToken?.symbol} outputSymbol={details.outputToken?.symbol} />}</dd>
+              <dd><OrderRate value={fill.executionRate} inputSymbol={details.inputToken?.symbol} outputSymbol={details.outputToken?.symbol} /></dd>
+              <dt>{t("Transaction")}</dt>
+              <dd>{!hash ? t("Transaction hash unavailable.") : explorerUrl
+                ? <a href={explorerUrl} target="_blank" rel="noopener noreferrer" className={styles.transactionLink} title={hash}>
+                    {makeEllipsisAddress(hash)}<ExternalLinkIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                  </a>
+                : <CopyableIdentifier value={hash} label="transaction hash" />}</dd>
             </dl>
           </div>
         </li>;

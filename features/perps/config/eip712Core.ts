@@ -26,6 +26,14 @@ export const LOGIN_TYPES = {
   ],
 } as const;
 
+export const WEBSOCKET_AUTH_TYPES = {
+  WebSocketAuth: [
+    { name: 'partnerChainKeyHash', type: 'bytes32' },
+    { name: 'user', type: 'address' },
+    { name: 'timestamp', type: 'uint256' },
+  ],
+} as const;
+
 export const ORDER_TYPES = {
   Order: [
     { name: 'partnerChainKeyHash', type: 'bytes32' },
@@ -39,6 +47,67 @@ export const ORDER_TYPES = {
     { name: 'reduceOnly', type: 'bool' },
     { name: 'closePosition', type: 'bool' },
     { name: 'timeInForce', type: 'string' },
+    { name: 'timestamp', type: 'uint256' },
+  ],
+} as const;
+
+export const ORDER_V2_TYPES = {
+  OrderV2: [
+    { name: 'partnerChainKeyHash', type: 'bytes32' },
+    { name: 'user', type: 'address' },
+    { name: 'clientOrderId', type: 'string' },
+    { name: 'venue', type: 'string' },
+    { name: 'symbol', type: 'string' },
+    { name: 'venueSymbol', type: 'string' },
+    { name: 'orderType', type: 'string' },
+    { name: 'side', type: 'string' },
+    { name: 'quantity', type: 'uint256' },
+    { name: 'price', type: 'uint256' },
+    { name: 'stopPrice', type: 'uint256' },
+    { name: 'reduceOnly', type: 'bool' },
+    { name: 'closePosition', type: 'bool' },
+    { name: 'timeInForce', type: 'string' },
+    { name: 'timestamp', type: 'uint256' },
+  ],
+} as const;
+
+export const BRACKET_ORDER_V2_TYPES = {
+  BracketOrderV2: [
+    { name: 'partnerChainKeyHash', type: 'bytes32' },
+    { name: 'user', type: 'address' },
+    { name: 'clientOrderId', type: 'string' },
+    { name: 'venue', type: 'string' },
+    { name: 'symbol', type: 'string' },
+    { name: 'venueSymbol', type: 'string' },
+    { name: 'orderType', type: 'string' },
+    { name: 'side', type: 'string' },
+    { name: 'quantity', type: 'uint256' },
+    { name: 'price', type: 'uint256' },
+    { name: 'stopPrice', type: 'uint256' },
+    { name: 'reduceOnly', type: 'bool' },
+    { name: 'closePosition', type: 'bool' },
+    { name: 'timeInForce', type: 'string' },
+    { name: 'timestamp', type: 'uint256' },
+    { name: 'takeProfitType', type: 'string' },
+    { name: 'takeProfitStopPrice', type: 'uint256' },
+    { name: 'takeProfitPrice', type: 'uint256' },
+    { name: 'takeProfitTimeInForce', type: 'string' },
+    { name: 'stopLossType', type: 'string' },
+    { name: 'stopLossStopPrice', type: 'uint256' },
+    { name: 'stopLossPrice', type: 'uint256' },
+    { name: 'stopLossTimeInForce', type: 'string' },
+  ],
+} as const;
+
+export const CANCEL_ORDER_V2_TYPES = {
+  CancelOrderV2: [
+    { name: 'partnerChainKeyHash', type: 'bytes32' },
+    { name: 'user', type: 'address' },
+    { name: 'orderId', type: 'string' },
+    { name: 'clientOrderId', type: 'string' },
+    { name: 'venue', type: 'string' },
+    { name: 'symbol', type: 'string' },
+    { name: 'venueSymbol', type: 'string' },
     { name: 'timestamp', type: 'uint256' },
   ],
 } as const;
@@ -91,6 +160,18 @@ export const LEVERAGE_TYPES = {
     { name: 'partnerChainKeyHash', type: 'bytes32' },
     { name: 'user', type: 'address' },
     { name: 'symbol', type: 'string' },
+    { name: 'leverage', type: 'uint256' },
+    { name: 'timestamp', type: 'uint256' },
+  ],
+} as const;
+
+export const LEVERAGE_V2_TYPES = {
+  LeverageV2: [
+    { name: 'partnerChainKeyHash', type: 'bytes32' },
+    { name: 'user', type: 'address' },
+    { name: 'venue', type: 'string' },
+    { name: 'symbol', type: 'string' },
+    { name: 'venueSymbol', type: 'string' },
     { name: 'leverage', type: 'uint256' },
     { name: 'timestamp', type: 'uint256' },
   ],

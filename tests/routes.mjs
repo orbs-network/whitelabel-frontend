@@ -30,3 +30,11 @@ for (const path of ["/explorer", "/explorer/123"]) {
     assert.equal(response.status, 404);
   });
 }
+
+for (const path of ["/api/v2/order", "/api/v2/unlisted"]) {
+  test(`Perps proxy rejects GET ${path} locally`, async () => {
+    const response = await fetch(new URL(path, origin), { redirect: "manual" });
+    assert.equal(response.status, 404);
+    assert.equal(await response.text(), "");
+  });
+}

@@ -16,12 +16,17 @@ const TP_ORDER_TYPES = new Set([
 
 const SL_ORDER_TYPES = new Set(["STOP", "STOP_MARKET", "STOP_LOSS_LIMIT"]);
 
-function getAssociatedTpSlOrders(position: Position, orders: Order[]) {
-  const closeSide = position.quantity > 0n ? "SELL" : "BUY";
+/**
+ * The active TP/SL triggers (close-position or reduce-only) on the position's
+ * exact venue market, on either side. The side is deliberately not matched:
+ * after a reverse, the old position's triggers sit on the side that would
+ * close the old direction, and they must go with the position all the same.
+ */
+export function getPositionTpSlOrders(position: Position, orders: Order[]) {
   return orders.filter(
     (order) =>
       order.symbol === position.symbol &&
-      order.side === closeSide &&
+      (!position.venue || order.venue === position.venue) &&
       ACTIVE_CLOSE_ORDER_STATUSES.has(order.status) &&
       (order.reduceOnly || order.closePosition) &&
       (TP_ORDER_TYPES.has(order.orderType) ||
@@ -33,10 +38,12 @@ function getFullCloseLimitOrdersToReplace(
   orders: Order[],
   symbol: string,
   side: Order["side"],
+  venue?: Position["venue"],
 ) {
   return orders.filter(
     (order) =>
       order.symbol === symbol &&
+      (!venue || order.venue === venue) &&
       order.side === side &&
       order.orderType === "LIMIT" &&
       order.closePosition &&
@@ -53,13 +60,14 @@ export function getCloseAllOrdersToCancel(
 
   for (const position of positions) {
     const closeSide = position.quantity > 0n ? "SELL" : "BUY";
-    const associatedOrders = getAssociatedTpSlOrders(position, orders);
+    const associatedOrders = getPositionTpSlOrders(position, orders);
     if (method === "limit-mid") {
       associatedOrders.push(
         ...getFullCloseLimitOrdersToReplace(
           orders,
           position.symbol,
           closeSide,
+          position.venue,
         ),
       );
     }
@@ -75,4 +83,30 @@ export function countRejectedSettledResults(
   results: PromiseSettledResult<unknown>[],
 ) {
   return results.filter((result) => result.status === "rejected").length;
+}
+
+export interface CancelOrdersResult {
+  failed: number;
+  /** The first cancel failure, for the user-facing reason. */
+  firstError?: unknown;
+}
+
+/** Cancels the orders in parallel, silently, and reports how many failed. */
+export async function cancelOrdersSettled(
+  orders: Order[],
+  cancelOrder: (input: {
+    orderId: string;
+    silent: boolean;
+    refetchOnSuccess: boolean;
+  }) => Promise<unknown>,
+): Promise<CancelOrdersResult> {
+  const results = await Promise.allSettled(
+    orders.map((order) =>
+      cancelOrder({ orderId: order.orderId, silent: true, refetchOnSuccess: false }),
+    ),
+  );
+  const rejected = results.filter(
+    (result): result is PromiseRejectedResult => result.status === "rejected",
+  );
+  return { failed: rejected.length, firstError: rejected[0]?.reason };
 }

@@ -7,7 +7,7 @@ import { LightweightChartController } from '@/features/perps/lib/chart/engine';
 import type { ChartPeriod, TradingChartController } from '@/features/perps/lib/chart/model';
 import { chartDrawingStorageKey, DEFAULT_CHART_APPEARANCE, useChartPreferencesStore } from '@/features/perps/stores/chartPreferencesStore';
 import { buildChartTradeMarkers } from '@/features/perps/lib/chartTradeMarkers';
-import type { TradeItem } from '@/features/perps/types';
+import type { TradeItem, MarketID } from '@/features/perps/types';
 import i18n from '@/features/perps/i18n';
 import { periodToResolution } from '../tradeMarkers';
 
@@ -18,6 +18,8 @@ interface Options {
   preferenceScope: string;
   markets: MarketInfo[];
   priceSource: PriceSource;
+  venueMarket?: MarketID;
+  streamNetwork?: string;
   period: ChartPeriod;
   locale: string;
   theme: ThemeColors;
@@ -25,13 +27,14 @@ interface Options {
   showBuysSellsOnChart: boolean;
 }
 
-export function useLightweightChart({ containerRef, chartRef, symbol, preferenceScope, markets, priceSource, period, locale, theme, trades, showBuysSellsOnChart }: Options) {
+export function useLightweightChart({ containerRef, chartRef, symbol, preferenceScope, markets, priceSource, venueMarket, streamNetwork, period, locale, theme, trades, showBuysSellsOnChart }: Options) {
   const [chart, setChart] = useState<LightweightChartController | null>(null);
   const [overlayRenderNonce, setOverlayRenderNonce] = useState(0);
   const [retryNonce, setRetryNonce] = useState(0);
   const [initializedSession, setInitializedSession] = useState<object | null>(null);
   const [failure, setFailure] = useState<{ session: object; message: string } | null>(null);
-  const sessionKey = `${preferenceScope}:${priceSource}:${symbol}:${period.type}:${period.span}:${retryNonce}`;
+  const identity = venueMarket ? JSON.stringify([venueMarket.venue, venueMarket.venueSymbol, symbol]) : symbol;
+  const sessionKey = `${preferenceScope}:${priceSource}:${identity}:${streamNetwork}:${period.type}:${period.span}:${retryNonce}`;
   const sessionCleanup = useRef<(() => void) | null>(null);
   const inputs = useRef({ theme, locale, markets });
   useEffect(() => { inputs.current = { theme, locale, markets }; }, [theme, locale, markets]);
@@ -106,12 +109,12 @@ export function useLightweightChart({ containerRef, chartRef, symbol, preference
     let paginationFrame: number | null = null;
     const feed = new MarketChartDatafeed(priceSource, inputs.current.markets, message => {
       if (active) setFailure(message ? { session: requestedSession, message } : null);
-    });
+    }, venueMarket, streamNetwork);
     const resolvedSymbol = feed.resolveSymbol(symbol);
     if (!resolvedSymbol) { feed.destroy(); return; }
     const loader = feed.createDataLoader();
     const requestedPeriod = { span: period.span, type: period.type };
-    const drawingKey = chartDrawingStorageKey(preferenceScope, symbol, requestedPeriod);
+    const drawingKey = chartDrawingStorageKey(preferenceScope, identity, requestedPeriod);
     chart.cancelDrawing();
     chart.clearDrawings();
     chart.restoreDrawings(useChartPreferencesStore.getState().drawings[drawingKey] ?? []);
@@ -180,7 +183,7 @@ export function useLightweightChart({ containerRef, chartRef, symbol, preference
     };
     sessionCleanup.current = cleanup;
     return cleanup;
-  }, [chart, chartRef, symbol, preferenceScope, priceSource, period.span, period.type, requestedSession, precision, marketFound]);
+  }, [chart, chartRef, symbol, preferenceScope, priceSource, identity, venueMarket, streamNetwork, period.span, period.type, requestedSession, precision, marketFound]);
 
   useEffect(() => { if (chart && chartRef.current === chart) chart.applyTheme(theme, locale); }, [chart, chartRef, theme, locale]);
   useEffect(() => {

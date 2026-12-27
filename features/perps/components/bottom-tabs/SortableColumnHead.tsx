@@ -14,6 +14,7 @@ interface SortableColumnHeadProps<Column extends string> {
   nextDirection: SortDirection;
   onSort: (column: Column) => void;
   className?: string;
+  buttonClassName?: string;
   tooltip?: string;
   sortLabel?: string;
   iconSize?: number;
@@ -27,6 +28,7 @@ export function SortableColumnHead<Column extends string>({
   nextDirection,
   onSort,
   className,
+  buttonClassName,
   tooltip,
   sortLabel = label.toLowerCase(),
   iconSize = 14,
@@ -52,6 +54,7 @@ export function SortableColumnHead<Column extends string>({
           onClick={() => onSort(column)}
           className={cn(
             "group inline-flex h-[30px] items-center gap-1 text-left text-[12px] text-content-secondary focus-visible:outline-none",
+            buttonClassName,
           )}
           aria-label={`${t("Sort")} ${t(sortLabel)} ${t(nextDirection === "desc" ? "descending" : "ascending")}`}
         >

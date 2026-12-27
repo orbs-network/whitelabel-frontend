@@ -53,7 +53,7 @@ export function OrderTypeTabs() {
         <Select value={uiOrderType} onValueChange={onSelect}>
           <SelectTrigger
             aria-label={t("Order type")}
-            className="min-w-0 flex-1"
+            className="min-w-0 flex-1 max-[359px]:px-1.5"
           >
             <SelectValue>{t(ORDER_TYPE_LABELS[uiOrderType])}</SelectValue>
           </SelectTrigger>

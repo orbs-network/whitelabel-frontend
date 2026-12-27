@@ -1,3 +1,6 @@
+import { useMultiVenueCapabilities } from "../hooks/useMultiVenueCapabilities";
+import { useVenueStreamNetwork } from "../hooks/useVenueStreamNetwork";
+import { useTeeConfig } from "../hooks/useTeeConfig";
 import { Button } from "@/components/ui/button";
 import { useRef, useMemo, useEffect } from "react";
 import type { TradingChartController } from "@/features/perps/lib/chart/model";
@@ -44,10 +47,21 @@ export function TradingChart() {
 
   const { symbol, market: selectedMarket } = useTradeSymbol();
   const priceSource = DEFAULT_PRICE_SOURCE;
+  const venue = useOrderFormStore(state => state.venue);
+  const capabilities = useMultiVenueCapabilities(symbol);
+  const { data: config } = useTeeConfig();
+  const venueMarket = capabilities.markets.find(item => item.market.venue === venue)?.market;
+  const streamNetwork = useVenueStreamNetwork(venueMarket);
+  const marketReady = capabilities.isFetched && !capabilities.isError &&
+    (config?.multiVenue || capabilities.enabled ? Boolean(venueMarket) : !venue);
+
   const { data: markets = EMPTY_MARKETS, isUnavailable } = useMarkets();
   const { data: userAccount } = useUserAccount();
   const isMobile = useIsMobile();
   const { data: trades } = useTradeHistory();
+  const marketTrades = useMemo(() => venueMarket
+    ? trades?.filter(trade => trade.venue === venueMarket.venue && trade.venueSymbol === venueMarket.venueSymbol)
+    : trades, [trades, venueMarket]);
   const showBuysSellsOnChart = useUserPreferencesStore(
     (state) => state.showBuysSellsOnChart,
   );
@@ -69,9 +83,10 @@ export function TradingChart() {
       userAccount?.orders.filter(
         (order) =>
           compareSymbols(order.symbol, symbol) &&
+          (!venueMarket || (order.venue === venueMarket.venue && order.venueSymbol === venueMarket.venueSymbol)) &&
           ACTIVE_ORDER_STATUSES.has(order.status),
       ) ?? [],
-    [symbol, userAccount?.orders],
+    [symbol, userAccount?.orders, venueMarket],
   );
 
   // Order form live preview prices
@@ -86,12 +101,14 @@ export function TradingChart() {
       chartRef,
       symbol,
       preferenceScope,
-      markets,
+      markets: marketReady ? markets : EMPTY_MARKETS,
+      venueMarket,
+      streamNetwork,
       priceSource,
       period,
       locale,
       theme,
-      trades: trades ?? EMPTY_TRADES,
+      trades: marketTrades ?? EMPTY_TRADES,
       showBuysSellsOnChart,
     });
 
@@ -118,6 +135,7 @@ export function TradingChart() {
     enabled: isChartReady,
     period,
     symbol,
+    venue,
     priceSource,
     containerRef,
     currentMarketPriceRef,

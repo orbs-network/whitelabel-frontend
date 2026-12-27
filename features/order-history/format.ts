@@ -1,4 +1,4 @@
-import { formatDisplayAmount } from "@/lib/token-display";
+import { formatDisplayAmount, tradeAmountDecimals } from "@/lib/token-display";
 import { OrderFilter, OrderStatus, OrderVariant, TimeUnit, type Order } from "@orbs-network/spot-ui";
 
 import { formatDateTime } from "@/lib/date";
@@ -10,7 +10,7 @@ import type { describeOrder } from "@/lib/spot/history";
 export function formatActivityNumber(value: string) {
   const number = BN(value);
   if (!number.isFinite()) return "—";
-  return formatDisplayAmount(value);
+  return formatDisplayAmount(value, { decimalScale: tradeAmountDecimals(value) });
 }
 
 export type HistoryFilter = OrderFilter | "history";

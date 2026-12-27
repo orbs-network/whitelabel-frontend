@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { NetworkLabel } from "@/components/network-label";
 import { Spinner } from "@/components/ui/spinner";
 import { useWalletConnectModal } from "@/features/wallet-connection/provider";
+import { CopyableIdentifier } from "./order-overview";
 import { OrderTransactionDetails } from "./transaction-details";
 import { HistoryPresentation } from "./presentation";
 
@@ -64,6 +65,11 @@ export function OrderDetailsModal({
         <header data-order-details-header>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <DialogTitle ref={heading} tabIndex={-1} className="min-w-0">{t("Details")}</DialogTitle>
+            {order && supportedChain && canRead && (
+              <span className="inline-flex min-w-0 items-center gap-1 text-xs font-normal text-muted-foreground">
+                ID <CopyableIdentifier value={order.id} label="order ID" />
+              </span>
+            )}
             {!order && supportedChain && <span className="min-w-0 text-xs font-normal text-muted-foreground"><NetworkLabel chainId={preview.chainId} /></span>}
           </div>
           <div className="flex shrink-0 items-center gap-2">

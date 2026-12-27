@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import BN from "perps-bignumber";
 import { useOrderFormStore } from "../../../stores/orderFormStore";
 import { useFormMarginInfo } from "@/features/perps/hooks/order-form/useFormMarginInfo";
 import { useAccountSymbolLeverage, useUserAccount } from "@/features/perps/hooks/useUserAccount";
@@ -7,11 +8,13 @@ import {
   calculateReduceOnlyPercentFromSize,
   deriveReduceOnlySizeValue,
   deriveSizeValueFromMarginPercent,
+  formatMinimumOrderSize,
   getReduceOnlyMaxQuantity,
+  minimumOrderQuantity,
 } from "@/features/perps/utils/orderSizing";
 import { SizeInput } from "@/features/perps/components/size-input";
-import { useMarket } from "@/features/perps/hooks/useMarkets";
 import { useTradeSymbol } from "@/features/perps/hooks/useSelectTradeSymbol";
+import { venueLabel } from "@/features/perps/hooks/useTradingMarkets";
 
 export function OrderSizeInput() {
   const {
@@ -24,10 +27,12 @@ export function OrderSizeInput() {
     reduceOnly,
     uiOrderType,
     side,
+    venue,
     sizeSource,
+    marketResetKey,
   } = useOrderFormStore();
   const { symbol } = useTradeSymbol();
-  const { leverage } = useAccountSymbolLeverage(symbol);
+  const { leverage } = useAccountSymbolLeverage(symbol, venue);
   const { data: userAccount } = useUserAccount();
   const {
     availableBalance,
@@ -38,15 +43,17 @@ export function OrderSizeInput() {
     feeRateBps,
     orderSizingBrackets,
     orderSizingStepSize,
+    orderSizingQuantityPrecision: precision,
+    orderSizingMinNotional,
     orderSizingPrices,
     orderSizingTeeConfig,
+    marginInfo,
   } = useFormMarginInfo();
-  const precision = useMarket(symbol)?.quantityPrecision ?? 0;
 
   const baseAsset = useMemo(() => symbol.replace("USDT", ""), [symbol]);
   const reduceOnlyMaxQuantity = useMemo(
-    () => getReduceOnlyMaxQuantity(userAccount?.positions ?? [], symbol, side),
-    [userAccount?.positions, symbol, side],
+    () => getReduceOnlyMaxQuantity(userAccount?.positions ?? [], symbol, side, venue ?? undefined),
+    [userAccount?.positions, symbol, side, venue],
   );
   const hasReduceOnlyMax = reduceOnly && reduceOnlyMaxQuantity > 0n;
 
@@ -59,6 +66,7 @@ export function OrderSizeInput() {
       mmBrackets: orderSizingBrackets,
       stepSize: orderSizingStepSize,
       symbol,
+      venue: venue ?? undefined,
       positions: userAccount?.positions ?? [],
       pendingOrders: userAccount?.orders ?? [],
       prices: orderSizingPrices,
@@ -73,6 +81,7 @@ export function OrderSizeInput() {
       orderSizingBrackets,
       orderSizingStepSize,
       symbol,
+      venue,
       userAccount?.positions,
       userAccount?.orders,
       userAccount?.leveragePreferences,
@@ -183,7 +192,21 @@ export function OrderSizeInput() {
     sizeValue: string;
   } | null>(null);
   const reduceOnlySizeEditedRef = useRef(false);
+  const marketResetKeyRef = useRef(marketResetKey);
+  // The market changed and the store already emptied the draft (MV-15). An
+  // effect of a render made before that reset still holds the old market's
+  // size and would write it back, so the effects below skip such renders, and
+  // nothing remembered for the old market (the size kept while Reduce Only
+  // was ticked) may come back on this one (MV-20).
   useEffect(() => {
+    if (marketResetKeyRef.current === marketResetKey) return;
+    marketResetKeyRef.current = marketResetKey;
+    prevSizeRepriceKeyRef.current = null;
+    previousNormalSizeRef.current = null;
+    reduceOnlySizeEditedRef.current = false;
+  }, [marketResetKey]);
+  useEffect(() => {
+    if (useOrderFormStore.getState().marketResetKey !== marketResetKey) return;
     const previousKey = prevSizeRepriceKeyRef.current;
     prevSizeRepriceKeyRef.current = sizeRepriceKey;
     const sizingContextChanged =
@@ -223,6 +246,7 @@ export function OrderSizeInput() {
     deriveMarginPercentFromInput,
     deriveValueFromMarginPercent,
     marginPercent,
+    marketResetKey,
     reduceOnly,
     setSizeFromInput,
     setSizeFromSlider,
@@ -232,6 +256,7 @@ export function OrderSizeInput() {
   ]);
 
   useEffect(() => {
+    if (useOrderFormStore.getState().marketResetKey !== marketResetKey) return;
     const wasReduceOnly = prevReduceOnlyRef.current;
     prevReduceOnlyRef.current = reduceOnly;
 
@@ -311,6 +336,7 @@ export function OrderSizeInput() {
     deriveMarginPercentFromInput,
     hasReduceOnlyMax,
     marginPercent,
+    marketResetKey,
     reduceOnly,
     reduceOnlyMaxQuantity,
     setSizeFromInput,
@@ -397,7 +423,22 @@ export function OrderSizeInput() {
     ],
   );
 
+  const minimumHint = useMemo(() => {
+    if (reduceOnly || !venue || venue === "BINANCE" || !orderSizingMinNotional || sizeValue.trim() === "") return undefined;
+    const notional = BN(marginInfo.notionalValue || 0);
+    if (notional.isFinite() && notional.gte(orderSizingMinNotional)) return undefined;
+    const minimum = minimumOrderQuantity({
+      minNotional: orderSizingMinNotional,
+      stepSize: orderSizingStepSize,
+      quantityPrecision: precision,
+      price: selectedOrderPrice,
+    });
+    const minSize = minimum ? ` (${formatMinimumOrderSize(minimum, selectedOrderPrice, "asset", precision)} ${baseAsset})` : "";
+    return `Minimum order on ${venueLabel(venue)}: $${BN(orderSizingMinNotional).toFormat()}${minSize}`;
+  }, [baseAsset, marginInfo.notionalValue, orderSizingMinNotional, orderSizingStepSize, precision, reduceOnly, selectedOrderPrice, sizeValue, venue]);
+
   return (
+    <>
     <SizeInput
       decimalScale={precision}
       value={sizeValue}
@@ -408,7 +449,11 @@ export function OrderSizeInput() {
       sizeUnit={sizeUnit}
       onSizeUnitChange={handleUnitChange}
       counterpartPrice={selectedOrderPrice}
-      className="mb-2"
+      className={minimumHint ? "mb-1" : "mb-2"}
     />
+    {minimumHint && (
+      <p role="note" className="mb-2 whitespace-normal break-words text-xs text-warning">{minimumHint}</p>
+    )}
+    </>
   );
 }

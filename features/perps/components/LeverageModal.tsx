@@ -17,18 +17,21 @@ import { MIN_LEVERAGE } from "../config/constants";
 import { useUpdatePositionLeverage } from "@/features/perps/hooks/mutations/useUpdatePositionLeverage";
 import { useSymbolConfig } from "@/features/perps/hooks/useSymbolConfig";
 import { getDisplaySymbol } from "@/features/perps/lib/utils";
+import type { MarketID } from "@/features/perps/types";
 
 interface LeverageModalProps {
   leverage: number;
   label?: string;
   trigger?: React.ReactNode;
   symbol?: string | null;
+  market?: MarketID;
 }
 
 export function LeverageModal({
   leverage,
   trigger,
   symbol,
+  market,
 }: LeverageModalProps) {
   const { t } = useTranslation();
   const [internalLev, setInternalLev] = useState(leverage);
@@ -36,7 +39,7 @@ export function LeverageModal({
   const { mutate: changeLeverageForSymbol, isPending } =
     useUpdatePositionLeverage();
 
-  const { maxLeverage } = useSymbolConfig(symbol ?? "");
+  const { maxLeverage } = useSymbolConfig(symbol ?? "", market?.venue);
 
 
   const handleChange = (v: number) => {
@@ -57,17 +60,17 @@ export function LeverageModal({
         <DialogHeader>
           <DialogTitle>{t("Adjust Leverage")}</DialogTitle>
           <DialogDescription>
-            <span className="block text-[13px] text-center mt-2 w-full">
+            <p className="text-[13px] text-center mt-2 w-full" >
               {t("Control the leverage used for")} {getDisplaySymbol(symbol || "")}{" "}
               {t("positions. The maximum leverage is")} <strong>{maxLeverage}{t("x.")}</strong>
-            </span>
-            <span className="block text-[13px] text-center mt-2 w-full">
+            </p>
+            <p className="text-[13px] text-center mt-2 w-full" >
               {t("Max position size decreases the higher your leverage.")}
-            </span>
+            </p>
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="p-4 space-y-7">
           <div className="flex items-center gap-2">
             <Slider
               min={MIN_LEVERAGE}
@@ -96,10 +99,12 @@ export function LeverageModal({
               type="button"
               variant="default"
               isLoading={isPending}
+              disabled={!maxLeverage || internalLev < MIN_LEVERAGE || internalLev > maxLeverage}
               className="w-full"
               onClick={() =>
                 changeLeverageForSymbol({
                   symbol,
+                  market,
                   leverage: internalLev,
                   onSuccess: () => setOpen(false),
                 })

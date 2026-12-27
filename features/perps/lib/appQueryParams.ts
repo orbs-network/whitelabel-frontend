@@ -77,6 +77,7 @@ export const SessionParam: QueryParamConfig<
 };
 
 export const appQueryParamConfig = {
+  venue: StringParam,
   walletReset: StringParam,
   address: StringParam,
   v: ViewerParam,

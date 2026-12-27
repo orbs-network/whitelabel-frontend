@@ -34,7 +34,7 @@ const config = {
   order: { spender: contract, permitted: {}, witness: { chainid: 137, exchange: { adapter: contract }, input: {}, output: {} } },
 };
 
-async function setup(t, { slippage = request.slippage, initialAge = 0, walletDelay = 0, signDelay = 0, refreshed = {}, failRefresh = false, preparedMinimum, preparedInput, prepareDelay = 0, finalWalletDelay = 0 } = {}) {
+async function setup(t, { slippage = request.slippage, initialAge = 0, walletDelay = 0, signDelay = 0, refreshed = {}, failRefresh = false, preparedMinimum, preparedInput, preparedSlippageBps, prepareDelay = 0, finalWalletDelay = 0 } = {}) {
   t.mock.timers.enable({ apis: ["Date"], now: 1_900_000_000_000 });
   const calls = { wraps: 0, approvals: 0, refreshes: 0, signatures: [], posts: [] };
   t.mock.method(globalThis, "fetch", async (url, options) => {
@@ -69,6 +69,7 @@ async function setup(t, { slippage = request.slippage, initialAge = 0, walletDel
           prepared.signingRequest.typedData.message.witness.output.limit = preparedMinimum;
         }
         if (preparedInput !== undefined) prepared.signingRequest.typedData.message.witness.input.amount = preparedInput;
+        if (preparedSlippageBps !== undefined) prepared.signingRequest.typedData.message.witness.slippage = preparedSlippageBps;
         t.mock.timers.tick(prepareDelay);
         preparedOnce = true;
         return prepared;
@@ -91,6 +92,8 @@ async function setup(t, { slippage = request.slippage, initialAge = 0, walletDel
     wrap: async () => { calls.wraps++; },
     approve: async () => { calls.approvals++; t.mock.timers.tick(walletDelay); },
     sign: async (request, signingQuote) => {
+      assert.equal(signingQuote.slippage, slippage);
+      assert.equal(signingQuote.originalQuote.request.slippage, slippage);
       assert.equal(signingQuote.minAmountOut, request.typedData.message.witness.output.limit);
       calls.signatures.push(request);
       if (calls.signatures.length === 1) t.mock.timers.tick(signDelay);
@@ -211,6 +214,13 @@ test("a quote aging during preparation or the last wallet context read never rea
     assert.equal(calls.signatures.length, 0);
     assert.equal(calls.posts.length, 0);
   }
+});
+
+test("a 5% signing payload is rejected when the reviewed slippage is 0.75%", async t => {
+  const { execute, calls } = await setup(t, { slippage: 0.75, preparedSlippageBps: 500 });
+  await assert.rejects(execute(), /does not match the reviewed swap/);
+  assert.equal(calls.signatures.length, 0);
+  assert.equal(calls.posts.length, 0);
 });
 
 test("a changed spend in the prepared signature is rejected", async t => {
@@ -343,12 +353,14 @@ test("input and output quotes use the selected percentage regardless of amount",
   }
 });
 
-test("a custom slippage survives quote refresh and signing", async t => {
-  const { execute, calls } = await setup(t, { slippage: 2.37, initialAge: 60_001 });
-  await execute();
-  assert.equal(calls.refreshes, 1);
-  assert.equal(Number(calls.signatures[0].typedData.message.witness.slippage), 237);
-});
+for (const slippage of [0, 0.29, 0.75, 2.37, 7]) {
+  test(`${slippage}% slippage survives quote refresh and signing`, async t => {
+    const { execute, calls } = await setup(t, { slippage, initialAge: 60_001 });
+    await execute();
+    assert.equal(calls.refreshes, 1);
+    assert.equal(Number(calls.signatures[0].typedData.message.witness.slippage), Math.round(slippage * 100));
+  });
+}
 
 for (const isNative of [false, true]) {
   test(`insufficient ${isNative ? "native" : "ERC-20"} balance stops before wrap or approval`, async t => {

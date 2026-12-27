@@ -26,7 +26,7 @@ export function SideToggle() {
     );
 
     return (
-      <div className="relative mt-2.5 flex h-8 w-full items-center overflow-hidden rounded border border-[var(--perps-trade-side-inactive-border)] bg-[var(--perps-trade-side-inactive-bg)]">
+      <div className="relative mt-2.5 flex h-8 w-full shrink-0 items-center overflow-hidden rounded border border-[var(--perps-trade-side-inactive-border)] bg-[var(--perps-trade-side-inactive-bg)]">
         <div
           aria-hidden="true"
           className={cn(
@@ -71,7 +71,7 @@ export function SideToggle() {
     isMobile ? "text-[12px]" : "text-[13px]",
   );
   return (
-    <div className="mt-2.5 grid h-[38px] w-full grid-cols-2 gap-2">
+    <div className="mt-2.5 grid h-[38px] w-full shrink-0 grid-cols-2 gap-2">
       <Button unstyled
         type="button"
         onClick={() => setSide("BUY")}

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import BN from "perps-bignumber";
-import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { AuthGuardButton } from "@/features/perps/components/AuthGuardButton";
 import { Button } from "@/components/ui/button";
 import { useUpdateTpSlOrders } from "@/features/perps/hooks/mutations/useUpdateTpSlOrders";
-import { usePrice } from "@/features/perps/hooks/useBinancePrices";
+import { useVenuePrice } from "@/features/perps/hooks/useVenuePrices";
 import {
   ExitLimitPriceRows,
   ExitPriceRows,
@@ -24,7 +23,7 @@ import {
   getTickSizeStep,
   domainPriceToDisplayNumber,
 } from "@/features/perps/utils/formatting";
-import { useFormatSymbolAmount } from "@/features/perps/hooks/useFormatting";
+import { MarketAmount } from "../MarketAmount";
 import { useMarket } from "@/features/perps/hooks/useMarkets";
 import type { Position, Order } from "@/features/perps/types";
 import { getBaseAsset } from "./utils";
@@ -38,7 +37,7 @@ function InfoRow({
   valueClass,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   valueClass?: string;
 }) {
   const { t } = useTranslation();
@@ -144,9 +143,8 @@ export function TpSlModal({
 }) {
   const { t } = useTranslation();
   const { mutate: updateTpSlOrders, isPending } = useUpdateTpSlOrders();
-  const priceData = usePrice(position.symbol);
+  const priceData = useVenuePrice(position.symbol, position.venue);
   const market = useMarket(position.symbol);
-  const formatAmount = useFormatSymbolAmount();
 
   const isLong = BN(position.quantity.toString()).gt(0);
   const absQuantity = useMemo(
@@ -211,29 +209,7 @@ export function TpSlModal({
   );
 
   const handleConfirm = () => {
-    const tpValidationMessage = hasTpValue
-      ? getInvalidTpSlTriggerPriceMessage({
-          kind: "TP",
-          positionQuantity: position.quantity,
-          triggerPrice: parseDisplayPrice(tpPrice),
-          currentPrice: markPrice,
-          t,
-        })
-      : null;
-    const slValidationMessage = hasSlValue
-      ? getInvalidTpSlTriggerPriceMessage({
-          kind: "SL",
-          positionQuantity: position.quantity,
-          triggerPrice: parseDisplayPrice(slPrice),
-          currentPrice: markPrice,
-          t,
-        })
-      : null;
-    const validationMessage = tpValidationMessage ?? slValidationMessage;
-    if (validationMessage) {
-      toast.error(validationMessage, { duration: 5000 });
-      return;
-    }
+    if (tpError || slError) return;
 
     updateTpSlOrders({
       position,
@@ -268,6 +244,31 @@ export function TpSlModal({
       (canAddSl && hasSlValue && !hasPositivePrice(slLimitPrice)));
   const hasAddableSubmit =
     (canAddTp && hasTpValue) || (canAddSl && hasSlValue);
+  // A TP/SL on the wrong side of the mark is shown as soon as it is typed,
+  // and Confirm stays off until it is fixed or cleared. A kept existing
+  // full-position leg is locked (never re-sent), so it is not re-checked; a
+  // kept fixed-size leg can be re-sent with its trigger (e.g. when the Limit
+  // Price toggle changes), so it is checked as before.
+  const tpChecked = canAddTp || !existingTpOrder?.closePosition;
+  const slChecked = canAddSl || !existingSlOrder?.closePosition;
+  const tpError = tpChecked && hasTpValue
+    ? getInvalidTpSlTriggerPriceMessage({
+        kind: "TP",
+        positionQuantity: position.quantity,
+        triggerPrice: parseDisplayPrice(tpPrice),
+        currentPrice: markPrice,
+        t,
+      })
+    : null;
+  const slError = slChecked && hasSlValue
+    ? getInvalidTpSlTriggerPriceMessage({
+        kind: "SL",
+        positionQuantity: position.quantity,
+        triggerPrice: parseDisplayPrice(slPrice),
+        currentPrice: markPrice,
+        t,
+      })
+    : null;
   const hasCancellation =
     (hasInitialTp && !hasTp) || (hasInitialSl && !hasSl);
   const canSubmit = hasAddableSubmit || hasCancellation;
@@ -285,12 +286,21 @@ export function TpSlModal({
             {t("Set take profit and stop loss")}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="px-5 pt-3 space-y-4">
           {/* Position info */}
           <div className="space-y-2">
             <InfoRow
               label="Position"
-              value={`${formatAmount(BigInt(absQuantity.toFixed(0)), position.symbol, "quantity")} ${baseAsset}`}
+              value={
+                <MarketAmount
+                  amount={BigInt(absQuantity.toFixed(0))}
+                  symbol={position.symbol}
+                  venue={position.venue}
+                  venueSymbol={position.venueSymbol}
+                  scaled="quantity"
+                  suffix={` ${baseAsset}`}
+                />
+              }
               valueClass={isLong ? "text-up" : "text-down"}
             />
             <InfoRow
@@ -377,12 +387,19 @@ export function TpSlModal({
             </div>
           )}
 
+          {(tpError || slError) && (
+            <div role="alert" className="space-y-1 text-[12px] text-down">
+              {tpError && <p>{tpError}</p>}
+              {slError && <p>{slError}</p>}
+            </div>
+          )}
+
           {/* Submit */}
           <AuthGuardButton className="w-full">
             <Button
               type="button"
               onClick={handleConfirm}
-              disabled={isPending || !canSubmit || missingLimitPrice}
+              disabled={isPending || !canSubmit || missingLimitPrice || !!tpError || !!slError}
               isLoading={isPending}
               className="w-full py-2.5 font-bold"
             >

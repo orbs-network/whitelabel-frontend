@@ -49,6 +49,12 @@ export function formatAmount(value?: string | number, scale = 4, maxDecimals = 2
   return amount.decimalPlaces(places, BN.ROUND_DOWN).toFixed();
 }
 
+/** Compact read-only trade rows without losing precision on small amounts. */
+export function tradeAmountDecimals(value: string) {
+  const amount = BN(value).abs();
+  return amount.gte(1000) ? 2 : amount.gte(10) ? 3 : 4;
+}
+
 /** Display precision only; never use this to construct an order or signature. */
 export function tokenDisplayDecimals(_symbol?: string, decimals = 18) {
   return Math.min(decimals, 4);

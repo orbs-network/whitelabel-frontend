@@ -1,3 +1,4 @@
+import { TradeMarketVenueSync } from "./TradeMarketVenueSync";
 import { useEffect, useMemo, useLayoutEffect } from "react";
 import { useLocation, useNavigate } from "@/features/perps/hooks/useRoute";
 import { useMarkets } from "@/features/perps/hooks/useMarkets";
@@ -41,10 +42,10 @@ export function TradeRouteSymbolSync() {
     // Next remounts the symbol page, while the order form store survives.
     const previousSymbol = useOrderFormStore.getState().sizeSymbol;
     if (previousSymbol && previousSymbol !== routeSymbol) {
-      useOrderFormStore.getState().resetSize();
+      useOrderFormStore.getState().resetForMarketChange();
     }
     if (routeSymbol !== previousSymbol) useOrderFormStore.setState({ sizeSymbol: routeSymbol });
   }, [isKnownMarket, routeSymbol]);
 
-  return null;
+  return <TradeMarketVenueSync />;
 }
