@@ -412,7 +412,7 @@ export const SettingsModal = ({
           showCloseButton={false}
           aria-labelledby={titleId}
           aria-describedby={undefined}
-          className={cn("w-[calc(100vw-1.5rem)] gap-0 overflow-hidden rounded-[22px] border-border/80 bg-card p-0", isSpotTab ? "max-w-[512px]" : "max-w-[312px]")}
+          className={cn("w-[calc(100vw-1.5rem)] gap-0 overflow-hidden border-border/80 bg-card p-0", isSpotTab ? "max-w-[512px]" : "max-w-[312px]")}
         >
           {content}
         </DialogContent>

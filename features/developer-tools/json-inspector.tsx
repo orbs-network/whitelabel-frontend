@@ -667,7 +667,7 @@ function InspectorContent({
     <DialogContent
       presentation="center"
       aria-describedby={ariaDescription}
-      className="h-[min(1040px,98dvh)] max-w-[960px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[22px] bg-card p-0 max-md:h-[90dvh] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto]"
+      className="h-[min(1040px,98dvh)] max-w-[960px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden bg-card p-0 max-md:h-[90dvh] max-md:grid-rows-[auto_auto_minmax(0,1fr)_auto]"
     >
       {children}
     </DialogContent>

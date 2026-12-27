@@ -58,7 +58,7 @@ export function OrderHistoryModal({ initialFilter, open, onOpenChange, onCloseAu
             openConnectModal?.();
           }
         }}
-        className="!flex h-auto w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden rounded-[22px] border-border/80 p-0"
+        className="!flex h-auto w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden border-border/80 p-0"
       >
         <OrderHistoryView presentation="modal" initialFilter={initialFilter} onConnect={() => {
           connectAfterClose.current = true;

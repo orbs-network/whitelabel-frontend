@@ -91,6 +91,8 @@ async function setup(t, { slippage = request.slippage, initialAge = 0, walletDel
     wrap: async () => { calls.wraps++; },
     approve: async () => { calls.approvals++; t.mock.timers.tick(walletDelay); },
     sign: async (request, signingQuote) => {
+      assert.equal(signingQuote.slippage, slippage);
+      assert.equal(signingQuote.originalQuote.request.slippage, slippage);
       assert.equal(signingQuote.minAmountOut, request.typedData.message.witness.output.limit);
       calls.signatures.push(request);
       if (calls.signatures.length === 1) t.mock.timers.tick(signDelay);
@@ -343,12 +345,14 @@ test("input and output quotes use the selected percentage regardless of amount",
   }
 });
 
-test("a custom slippage survives quote refresh and signing", async t => {
-  const { execute, calls } = await setup(t, { slippage: 2.37, initialAge: 60_001 });
-  await execute();
-  assert.equal(calls.refreshes, 1);
-  assert.equal(Number(calls.signatures[0].typedData.message.witness.slippage), 237);
-});
+for (const slippage of [0.75, 2.37, 7]) {
+  test(`${slippage}% slippage is used for refresh while signing 5%`, async t => {
+    const { execute, calls } = await setup(t, { slippage, initialAge: 60_001 });
+    await execute();
+    assert.equal(calls.refreshes, 1);
+    assert.equal(Number(calls.signatures[0].typedData.message.witness.slippage), 500);
+  });
+}
 
 for (const isNative of [false, true]) {
   test(`insufficient ${isNative ? "native" : "ERC-20"} balance stops before wrap or approval`, async t => {

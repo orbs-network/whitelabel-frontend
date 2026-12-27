@@ -13,11 +13,11 @@ export function getPartnerStyleVariables(
   const selectedTabBackground = styles.selectedTabBackground ?? colors.primary;
   const selectedTabForeground =
     styles.selectedTabForeground ?? colors.primaryForeground;
-  const selectedTabRadius = styles.selectedTabRadius ?? "18px";
+  const selectedTabRadius = styles.selectedTabRadius ?? "12px";
   const selectedTabShadow = styles.selectedTabShadow ?? "none";
   const navBackground =
     styles.navBackground ?? transparentMix(colors.background, 88);
-  const controlRadius = styles.controlRadius ?? "14px";
+  const controlRadius = styles.controlRadius ?? "12px";
   const formContainerBackground =
     styles.formContainerBackground ?? transparentMix(colors.card, 95);
   const formContainerBorder = styles.formContainerBorder ?? colors.border;
@@ -26,11 +26,11 @@ export function getPartnerStyleVariables(
     styles.formPanelBackground ?? transparentMix(colors.secondary, 45);
   const formPanelBorder = styles.formPanelBorder ?? colors.border;
   const formPanelRadius = styles.formPanelRadius ?? "18px";
-  const submitButtonRadius = styles.submitButtonRadius ?? "14px";
+  const submitButtonRadius = styles.submitButtonRadius ?? "12px";
   const tabListBackground =
     styles.tabListBackground ?? transparentMix(colors.secondary, 50);
   const tabListBorder = styles.tabListBorder ?? colors.border;
-  const tabListRadius = styles.tabListRadius ?? "22px";
+  const tabListRadius = styles.tabListRadius ?? "16px";
   const settingsTriggerBackground =
     styles.settingsTriggerBackground ?? transparentMix(colors.primary, 14);
   const settingsTriggerHoverBackground =

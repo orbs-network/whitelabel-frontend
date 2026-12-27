@@ -112,7 +112,7 @@ export function CurrencyCard({
   const { isLoading: tokensLoading } = useCurrenciesQuery();
 
   return (
-    <FormPanel data-currency-card className="group relative has-[[data-currency-footer]]:overflow-clip flex min-w-0 flex-col gap-2 bg-secondary/55 transition-colors focus-within:ring-1 focus-within:ring-primary/40">
+    <FormPanel data-currency-card className="group relative has-[[data-currency-footer]]:overflow-clip flex min-w-0 flex-col gap-2 bg-secondary/55 transition-colors">
       <div data-currency-card-header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <p className="text-sm font-medium text-muted-foreground">{title}</p>

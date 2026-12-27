@@ -87,7 +87,7 @@ const FIELD_EXPLANATIONS: Record<string, string> = {
   requestedOutAmount: "Original output-token target for an outAmount quote. The frozen request.inAmount is its executable spend, and the protected minimum covers the target.",
   user: "The account sent to the quote service, including a preview address before connection. It does not determine the signer.",
   userAddress: "The connected account passed to await client.prepareSwap({ quote, account, signal }). It signs the order and receives the output.",
-  slippage: "Reviewed swap slippage percentage: 0.5 means 0.5%. Preparation converts this to 50 basis points in witness.slippage and preserves the quoted minimum unchanged.",
+  slippage: "Reviewed swap slippage percentage: 0.5 means 0.5%. The swap panel signs witness.slippage at 500 basis points (5%) and preserves the quoted minimum.",
   dexMinAmountOut: "Optional local competing minimum for input quotes. It is not sent to the service; omit it for output-target requests.",
   receivedAt: "Local quote receipt time in Unix milliseconds. This app checks the quote again once its age exceeds 60 seconds.",
   amountOut: "Raw output amount returned by the quote service.",
