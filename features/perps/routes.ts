@@ -1,0 +1,49 @@
+import { DEFAULT_TRADE_SYMBOL } from "@/features/perps/config/constants";
+import { safeUpperCase } from "@/features/perps/lib/string";
+import { getDisplaySymbol, routeSlugToSymbol } from "@/features/perps/lib/utils";
+
+export const ROUTE_PATHS = {
+  catchAll: "*",
+  explorer: "/explorer",
+  explorerRollup: "/explorer/:rollupId",
+  home: "/",
+  portfolio: "/portfolio",
+  trade: "/trade",
+  tradeSymbol: "/trade/:symbolSlug",
+} as const;
+
+export function withRouteSearch(path: string, search = "") {
+  if (!search) return path;
+  return `${path}${search.startsWith("?") ? search : `?${search}`}`;
+}
+
+function routeSegment(value: string | number) {
+  return encodeURIComponent(String(value));
+}
+
+export function tradePathForSymbol(symbol?: string) {
+  const displaySymbol = getDisplaySymbol(symbol || DEFAULT_TRADE_SYMBOL);
+  return `${ROUTE_PATHS.trade}/${safeUpperCase(displaySymbol)}`;
+}
+
+export function tradeSymbolForPath(pathname: string) {
+  if (pathname === ROUTE_PATHS.trade) {
+    return routeSlugToSymbol(undefined);
+  }
+  const tradePrefix = `${ROUTE_PATHS.trade}/`;
+  if (!pathname.startsWith(tradePrefix)) return undefined;
+  return routeSlugToSymbol(pathname.slice(tradePrefix.length).split("/")[0]);
+}
+
+export const appRoutes = {
+  explorer: (search = "") => withRouteSearch(ROUTE_PATHS.explorer, search),
+  explorerRollup: (rollupId: string | number, search = "") =>
+    withRouteSearch(
+      `${ROUTE_PATHS.explorer}/${routeSegment(rollupId)}`,
+      search,
+    ),
+  home: (search = "") => withRouteSearch(ROUTE_PATHS.home, search),
+  portfolio: (search = "") => withRouteSearch(ROUTE_PATHS.portfolio, search),
+  trade: (symbol?: string, search = "") =>
+    withRouteSearch(tradePathForSymbol(symbol), search),
+} as const;

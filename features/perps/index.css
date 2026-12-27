@@ -1,0 +1,268 @@
+@theme inline {
+  --color-base: rgb(var(--perps-base));
+  --color-surface: rgb(var(--perps-surface));
+  --color-raised: rgb(var(--perps-raised));
+  --color-hover: rgb(var(--perps-hover));
+  --color-active: rgb(var(--perps-active));
+  --color-tooltip-bg: rgb(var(--perps-tooltip-bg));
+  --color-modal-bg: rgb(var(--perps-modal-bg));
+  --color-badge-bg: rgb(var(--perps-badge-bg));
+  --color-tab-active: rgb(var(--perps-tab-active));
+  --color-tab-inactive: rgb(var(--perps-tab-inactive));
+  --color-scrollbar: rgb(var(--perps-scrollbar));
+  --color-scrollbar-hover: rgb(var(--perps-scrollbar-hover));
+  --color-edge: rgb(var(--perps-edge));
+  --color-edge-subtle: rgb(var(--perps-edge-subtle));
+  --color-long: rgb(var(--perps-long));
+  --color-long-hover: rgb(var(--perps-long-hover));
+  --color-short: rgb(var(--perps-short));
+  --color-short-hover: rgb(var(--perps-short-hover));
+  --color-order-book-bid-depth: rgb(var(--perps-order-book-bid-depth));
+  --color-order-book-ask-depth: rgb(var(--perps-order-book-ask-depth));
+  --color-up: rgb(var(--perps-up));
+  --color-up-light: rgb(var(--perps-up-light));
+  --color-down: rgb(var(--perps-down));
+  --color-down-light: rgb(var(--perps-down-light));
+  --color-warning: rgb(var(--perps-warning));
+  --color-accent-primary: rgb(var(--perps-accent-primary));
+  --color-accent-secondary: rgb(var(--perps-accent-secondary));
+  --color-accent-tertiary: rgb(var(--perps-accent-tertiary));
+  --color-button-primary: rgb(var(--perps-button-primary));
+  --color-button-primary-hover: rgb(var(--perps-button-primary-hover));
+  --color-button-secondary: rgb(var(--perps-button-secondary));
+  --color-button-secondary-hover: rgb(var(--perps-button-secondary-hover));
+  --color-button-secondary-border: rgb(var(--perps-button-secondary-border));
+  --color-trade-long-text: rgb(var(--perps-trade-long-text));
+  --color-trade-short-text: rgb(var(--perps-trade-short-text));
+  --color-trade-side-long-text: rgb(var(--perps-trade-side-long-text));
+  --color-trade-side-short-text: rgb(var(--perps-trade-side-short-text));
+  --color-slider-active: rgb(var(--perps-slider-active));
+  --color-link: rgb(var(--perps-link));
+  --color-focus: rgb(var(--perps-focus));
+  --color-spinner: rgb(var(--perps-spinner));
+  --color-selection: rgb(var(--perps-selection));
+  --color-logo-color: rgb(var(--perps-logo-color));
+  --color-content: rgb(var(--perps-content));
+  --color-content-secondary: rgb(var(--perps-content-secondary));
+  --color-content-muted: rgb(var(--perps-content-muted));
+  --color-content-inverse: rgb(var(--perps-content-inverse));
+  --color-content-on-up: rgb(var(--perps-content-on-up));
+  --color-content-on-down: rgb(var(--perps-content-on-down));
+  --color-content-on-warning: rgb(var(--perps-content-on-warning));
+  --color-content-on-long: rgb(var(--perps-content-on-long));
+  --color-overlay: var(--perps-overlay);
+  --shadow-glow-up: 0 0 10px rgb(var(--perps-up) / 0.15);
+  --shadow-glow-down: 0 0 10px rgb(var(--perps-down) / 0.15);
+  --shadow-card: var(--perps-shadow-card);
+  --shadow-modal: var(--perps-shadow-modal);
+  --shadow-glow: var(--perps-shadow-glow);
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer utilities {
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+html[data-partner][data-layout="perps"] {
+  --chart-offset: 24rem;
+  --radius: 0.375rem;
+  --background: rgb(var(--perps-base));
+  --foreground: rgb(var(--perps-content));
+  --card: rgb(var(--perps-modal-bg));
+  --card-foreground: var(--foreground);
+  --popover: rgb(var(--perps-raised));
+  --popover-foreground: var(--foreground);
+  --muted-foreground: rgb(var(--perps-content-secondary));
+  --primary-foreground: rgb(var(--perps-content-inverse));
+  --input: rgb(var(--perps-edge));
+  --orbs-input-background: rgb(var(--perps-input-bg));
+  --border: rgb(var(--perps-edge));
+  --primary: rgb(var(--perps-accent-primary));
+  --ring: rgb(var(--perps-focus));
+  scrollbar-gutter: auto;
+  overscroll-behavior-x: none;
+}
+
+@layer base {
+  html[data-layout="perps"] {
+    body {
+      margin: 0;
+      scrollbar-gutter: auto;
+      overflow-y: auto;
+      min-height: 100vh;
+      overflow-x: hidden;
+      overscroll-behavior-x: none;
+      background: rgb(var(--perps-base));
+      color: rgb(var(--perps-content));
+      font-family: system-ui, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      letter-spacing: 0;
+      font-feature-settings: "cv02", "cv03", "cv04", "tnum";
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* Hide scrollbars globally while keeping scroll functionality */
+    * {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    *::-webkit-scrollbar {
+      display: none;
+    }
+
+    .page-scrollbar {
+      scrollbar-width: thin;
+      scrollbar-color: rgb(var(--perps-scrollbar)) transparent;
+    }
+
+    .page-scrollbar::-webkit-scrollbar {
+      display: block;
+      height: 8px;
+      width: 8px;
+    }
+
+    .page-scrollbar::-webkit-scrollbar-thumb {
+      background: rgb(var(--perps-scrollbar));
+      border-radius: 999px;
+    }
+
+    .page-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgb(var(--perps-scrollbar-hover));
+    }
+
+    /* Checkbox styling */
+    input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      background: rgb(var(--perps-raised));
+      border: 1px solid rgb(var(--perps-active));
+      border-radius: 2px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+
+    input[type="checkbox"]:hover {
+      border-color: rgb(var(--perps-hover));
+    }
+
+    input[type="checkbox"]:checked {
+      background: rgb(var(--perps-long));
+      border-color: transparent;
+    }
+
+    input[type="checkbox"]:checked::after {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 1px;
+      width: 4px;
+      height: 7px;
+      border: solid white;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+    }
+
+    input[type="checkbox"]:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgb(var(--perps-long) / 0.2);
+    }
+
+    /* Focus styles for inputs */
+    input:focus, select:focus {
+      outline: none;
+    }
+
+    .portfolio-chart .recharts-wrapper,
+    .portfolio-chart .recharts-wrapper:focus,
+    .portfolio-chart .recharts-surface,
+    .portfolio-chart .recharts-surface:focus {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    .app-toast[data-sonner-toast][data-styled="true"] {
+      width: fit-content !important;
+      max-width: min(420px, calc(100vw - 32px)) !important;
+    }
+
+    .app-toast[data-sonner-toast][data-styled="true"] [data-content] {
+      min-width: 0;
+    }
+
+    .app-toast[data-sonner-toast][data-styled="true"] [data-title],
+    .app-toast[data-sonner-toast][data-styled="true"] [data-description] {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    /* Table row hover effect */
+    tr.hover\:bg-hover\/50:hover {
+      background: rgb(var(--perps-hover) / 0.5);
+    }
+
+    /* Selection colors */
+    ::selection {
+      background: rgb(var(--perps-selection) / 0.25);
+      color: rgb(var(--perps-content));
+    }
+
+    ::-moz-selection {
+      background: rgb(var(--perps-selection) / 0.25);
+      color: rgb(var(--perps-content));
+    }
+
+
+    @media screen and (max-width: 1000px) {
+      body {
+        background: rgb(var(--perps-surface));
+      }
+    }
+  }
+}

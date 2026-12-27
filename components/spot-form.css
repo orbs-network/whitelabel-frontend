@@ -1,0 +1,87 @@
+/* Keep the two asset panels aligned across all Spot order types. */
+html[data-layout="reference"] [data-trading-card] {
+  [data-short-mode] { display: none; }
+  [data-form-toolbar] { margin-bottom: 10px; }
+  [data-spot-order-navigation] { gap: 3px; }
+  [data-spot-order-navigation] a:not([aria-current]) {
+    color: var(--muted-foreground);
+    background: transparent;
+  }
+  [data-spot-order-navigation] a:not([aria-current]):hover { color: var(--foreground); background: var(--secondary); }
+  [data-currency-pair] { gap: 4px; }
+  [data-currency-card] { padding: 12px 14px; gap: 6px; }
+  [data-currency-card-header] { min-height: 26px; }
+  [data-currency-card-header] p { color: var(--muted-foreground); font-size: 13px; }
+  [data-currency-card] [data-token-selector-trigger] { min-height: 40px; border-radius: 999px; }
+  [data-currency-amount-row] input { font-size: clamp(26px, 6vw, 32px); }
+  [data-currency-amount-row] input::placeholder { opacity: .8; }
+  [data-currency-value-row] :is(p, button) { font-size: 12px; }
+  [data-percentage-controls] { gap: 5px; margin: 0 0 0 auto; }
+  [data-percentage-button] {
+    min-width: 38px;
+    min-height: 26px;
+    padding: 0 6px;
+    border-radius: 9px;
+    font-size: 11px;
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
+  [data-percentage-button]:disabled { color: var(--muted-foreground); opacity: .75; }
+  [data-currency-pair] > div:has(> [data-toggle-currencies-button]) { height: 0; }
+  [data-toggle-currencies-button] {
+    top: -19px;
+    width: 38px;
+    height: 38px;
+    border: 3px solid var(--card);
+    border-radius: 13px;
+    color: var(--foreground);
+    background: color-mix(in srgb, var(--foreground) 10%, var(--card));
+  }
+  [data-submit-button] { min-height: 46px; height: 46px; font-size: 15px; }
+  [data-submit-button]:disabled { background: var(--secondary); color: var(--muted-foreground); opacity: 1; }
+}
+@media (max-width: 640px) {
+  html[data-layout="reference"] [data-trading-card] [data-currency-card] { padding: 10px; gap: 4px; }
+  html[data-layout="reference"] [data-trading-card] [data-percentage-button] { min-height: 30px; min-width: 34px; }
+  html[data-layout="reference"] [data-trading-card] [data-form-toolbar] [data-spot-order-navigation] { padding: 0; gap: 1px; }
+}
+html[data-layout="reference"] .trading-shell [data-trading-card] [data-form-container] { padding: 0; }
+html[data-layout="reference"] [data-trading-card] [data-order-prices-panel] { padding: 12px; }
+html[data-layout="reference"] [data-trading-card] :is([data-advanced-order-content], [data-swap-form]) { gap: 9px; }
+html[data-layout="reference"] [data-trading-card] [data-form-panel]:has([data-order-input-controls]) {
+  padding: 10px;
+  gap: 6px;
+}
+html[data-layout="reference"] [data-trading-card] [data-form-panel] fieldset { gap: 6px; }
+@media (min-width: 370px) {
+  html[data-layout="reference"] [data-trading-card] [data-twap-schedule] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    [data-form-panel], fieldset { min-width: 0; }
+    [data-order-input-heading] { min-height: 34px; gap: 4px; align-items: center; }
+    [data-order-input-heading] label { font-size: 12px; }
+    [data-order-input-controls] { margin-top: auto; }
+  }
+}
+@media (min-width: 370px) and (max-width: 540px) {
+  html[data-layout="reference"] [data-trading-card] [data-twap-schedule] {
+    [data-order-input-controls] [data-order-input-unit] { width: 80px; }
+    [data-order-input-unit] [data-slot="select-trigger"] { padding-inline: 6px; gap: 2px; font-size: 11px; }
+    [data-time-input] [data-number-field] { padding-inline: 6px; }
+    [data-trade-count-control] button { width: 34px; }
+  }
+}
+@media (max-width: 374px) {
+  html[data-layout="reference"] [data-trading-card] {
+    [data-full-mode] { display: none; }
+    [data-short-mode] { display: inline; }
+    [data-form-toolbar] { gap: 2px; }
+    [data-form-toolbar] [data-spot-order-navigation] a { padding-inline: 3px; }
+  }
+}
+@media (max-width: 445px) {
+  html:is([lang="es"], [lang="fr"]) [data-trading-card] {
+    [data-full-mode] { display: none; }
+    [data-short-mode] { display: inline; }
+  }
+}

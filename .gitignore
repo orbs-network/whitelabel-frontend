@@ -1,0 +1,49 @@
+# Dependencies
+node_modules
+
+# Build outputs
+dist
+.next
+.vercel
+.netlify/
+/vercel.json
+out
+
+# Environment files
+.env*
+!.env.example
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log
+
+# Testing
+coverage
+
+# Misc
+*.tsbuildinfo
+
+
+# Cursor
+.cursor
+
+# Local deployment scripts
+DEPLOYMENT.md
+scripts/deploy.sh
+scripts/deploy.mjs
+scripts/exclude-prebuilt-env.mjs
+
+.playwright-cli/
+!/vercel.json

@@ -1,0 +1,69 @@
+:global(html[data-layout="reference"]) .submissionSummary:global([data-orbs-trade-summary]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+:global(html[data-layout="reference"]) .submissionSummary:global([data-orbs-trade-summary]) :global([data-review-direction]) {
+  margin: 0;
+}
+:global(html[data-layout="reference"]) .submissionSummary:global([data-orbs-trade-summary]) :global([data-review-asset]) {
+  gap: 16px;
+}
+:global(html[data-layout="reference"]) .submissionSummary:global([data-orbs-trade-summary]) :global([data-review-asset-amount]) {
+  display: block;
+}
+:global(html[data-layout="reference"]) .submissionSummary:global([data-orbs-trade-summary]) :global([data-review-asset-amount]) p {
+  font-size: clamp(20px, 5vw, 22px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+:global(html[data-layout="reference"]) .submissionSummary:global([data-orbs-trade-summary]) :global([data-review-asset-amount]) > span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+:global(html[data-layout="reference"]) .submissionSummary:global([data-orbs-trade-summary]) :global([data-review-asset-icon]) {
+  width: 36px;
+  height: 36px;
+}
+
+:global(html[data-layout="reference"]) .reviewSummary:global([data-orbs-trade-summary]) {
+  padding: 2px 0 4px;
+}
+:global(html[data-layout="reference"]) .reviewSummary :global([data-review-asset]) {
+  gap: 12px;
+}
+:global(html[data-layout="reference"]) .reviewSummary :global([data-review-asset-icon]) {
+  order: -1;
+  width: 36px;
+  height: 36px;
+}
+:global(html[data-layout="reference"]) .reviewSummary :global([data-review-asset-values]) {
+  flex: 1;
+}
+:global(html[data-layout="reference"]) .reviewSummary :global([data-review-asset-label]) {
+  margin-bottom: 2px;
+}
+:global(html[data-layout="reference"]) .reviewSummary :global([data-review-asset-amount]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+:global(html[data-layout="reference"]) .reviewSummary :global([data-review-asset-amount]) p {
+  font-size: clamp(18px, 5vw, 20px);
+  line-height: 1.2;
+}
+:global(html[data-layout="reference"]) .reviewSummary :global([data-review-asset-amount]) > span {
+  margin-top: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+:global(html[data-layout="reference"]) .reviewSummary :global([data-review-direction]) {
+  justify-content: center;
+  width: 36px;
+  margin: 3px 0;
+}

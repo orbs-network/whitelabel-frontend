@@ -1,0 +1,395 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "react-json-view-lite/dist/index.css";
+@import "./orbs.css";
+
+@import "../features/perps/index.css";
+@import "./orbs-interactions.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Preserve the reference layout while letting configured themes control its colors. */
+html[data-layout="reference"][data-custom-theme]:not(.dark),
+html.dark[data-layout="reference"][data-custom-theme] {
+  --orbs-positive: var(--chart-2);
+  --orbs-primary-hover: var(--primary);
+  --orbs-primary-gradient: linear-gradient(105deg, var(--primary), var(--primary));
+  --orbs-primary-gradient-hover: linear-gradient(105deg, color-mix(in srgb, var(--primary) 85%, var(--foreground)), color-mix(in srgb, var(--primary) 85%, var(--foreground)));
+  --orbs-action-foreground: var(--primary-foreground);
+  --orbs-tab-background: var(--secondary);
+  --orbs-wash-purple: color-mix(in srgb, var(--primary) 2%, transparent);
+  --orbs-wash-blue: color-mix(in srgb, var(--primary) 1%, transparent);
+  --orbs-navigation-background: var(--nav-background);
+  --orbs-accent-tint: var(--accent);
+  --orbs-secondary-text: var(--muted-foreground);
+  --orbs-link: var(--primary);
+  --orbs-error-tint: color-mix(in srgb, var(--destructive) 8%, var(--card));
+}
+
+/* Keep invalid fields visible even in themes that remove panel borders.
+   An inset outline preserves the layout as validation changes. */
+html[data-partner] [data-form-panel]:has([aria-invalid="true"]) {
+  background: var(--orbs-error-tint, color-mix(in srgb, var(--destructive) 8%, var(--card)));
+  border-color: var(--destructive);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--destructive) 55%, transparent);
+}
+
+html[data-partner] [data-number-field]:has([aria-invalid="true"]),
+html[data-partner] [data-slot="select-trigger"][aria-invalid="true"] {
+  border-color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 5%, var(--card));
+}
+
+html[data-partner] [data-currency-card]:has([aria-invalid="true"]):focus-within {
+  outline-color: var(--destructive);
+}
+
+/* Strengthen the existing error edge on focus instead of adding a second ring. */
+html[data-layout="reference"] [data-currency-card]:has([aria-invalid="true"]):focus-within {
+  outline: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--destructive) 55%, transparent);
+}
+
+/* Avoid sticky hover feedback on touch devices and mobile layouts. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+    &:hover { @slot; }
+  }
+}
+
+@font-face {
+  font-family: "Orbs Montserrat";
+  src: url("/fonts/orbs-montserrat-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@keyframes dialog-center-enter {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes dialog-center-exit {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.96); }
+}
+
+@keyframes dialog-fade-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialog-fade-exit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.dialog-center-motion,
+.dialog-overlay-motion {
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  animation-fill-mode: both;
+}
+
+.dialog-center-motion[data-state="open"] { animation-name: dialog-center-enter; }
+.dialog-center-motion[data-state="closed"] { animation-name: dialog-center-exit; }
+.dialog-overlay-motion[data-state="open"] { animation-name: dialog-fade-enter; }
+.dialog-overlay-motion[data-state="closed"] { animation-name: dialog-fade-exit; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-center-motion[data-state="open"] { animation-name: dialog-fade-enter; }
+  .dialog-center-motion[data-state="closed"] { animation-name: dialog-fade-exit; }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-input-bg: var(--orbs-input-background, var(--card));
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+}
+
+.dark,
+:root {
+  color-scheme: dark;
+  --radius: 0.625rem;
+  --font-inter: Roboto, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #171717;
+  --card-foreground: #fafafa;
+  --popover: #171717;
+  --popover-foreground: #fafafa;
+  --primary: #ff37c7;
+  --primary-foreground: #ffffff;
+  --secondary: #262626;
+  --secondary-foreground: #fafafa;
+  --muted: #262626;
+  --muted-foreground: #a1a1a1;
+  --accent: #212121;
+  --accent-foreground: #fafafa;
+  --destructive: #ff6568;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.15);
+  --ring: #737373;
+  --chart-1: #1447e6;
+  --chart-2: #00bb7f;
+  --chart-3: #f99c00;
+  --chart-4: #ac4bff;
+  --chart-5: #ff2357;
+  --sidebar: #171717;
+  --sidebar-foreground: #fafafa;
+  --sidebar-primary: #1447e6;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: #737373;
+  --app-shell-background: var(--background);
+  --nav-pill-background: color-mix(in srgb, var(--secondary) 86%, transparent);
+  --nav-pill-hover-background: color-mix(in srgb, var(--accent) 48%, transparent);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    scrollbar-gutter: stable;
+  }
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    min-height: 100vh;
+    overflow-y: scroll;
+  }
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+    padding-left: 0 !important;
+    --removed-body-scroll-bar-size: 0px !important;
+  }
+  html .width-before-scroll-bar {
+    margin-right: 0 !important;
+  }
+  html .right-scroll-bar-position {
+    right: 0 !important;
+  }
+  html .with-scroll-bars-hidden {
+    padding-right: 0 !important;
+  }
+  :where(a[href], button, [role="button"], [role="tab"], [role="switch"], summary, select, label[for]) {
+    cursor: pointer;
+  }
+  :where(button, [role="button"], [role="tab"], [role="switch"], select):disabled,
+  :where([aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
+}
+
+.app-shell {
+  background: var(--app-shell-background);
+}
+
+[data-form-container] {
+  background: var(--form-container-background);
+  border-color: var(--form-container-border);
+  border-radius: var(--form-container-radius);
+}
+
+[data-form-panel] {
+  background: var(--form-panel-background);
+  border-color: var(--form-panel-border);
+  border-radius: var(--form-panel-radius);
+}
+
+[data-segmented-tabs] {
+  background: var(--tab-list-background);
+  border-color: var(--tab-list-border);
+  border-radius: var(--tab-list-radius);
+}
+
+[data-segmented-tabs-indicator] {
+  border-radius: var(--selected-tab-radius);
+  box-shadow: var(--selected-tab-shadow);
+}
+
+[data-segmented-tab],
+[data-percentage-button],
+[data-slot="select-trigger"],
+[data-token-selector-trigger],
+[data-toggle-currencies-button] {
+  border-radius: var(--control-radius);
+}
+
+[data-submit-button] {
+  border-radius: var(--submit-button-radius) !important;
+}
+
+@keyframes developer-trigger-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--primary) 24%, transparent),
+      0 0 12px color-mix(in srgb, var(--primary) 24%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--primary) 42%, transparent),
+      0 0 22px color-mix(in srgb, var(--primary) 48%, transparent);
+  }
+}
+
+[data-developer-trigger] {
+  border-color: color-mix(in srgb, var(--primary) 52%, transparent) !important;
+  background: color-mix(in srgb, var(--primary) 10%, transparent) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--primary) 24%, transparent),
+    0 0 12px color-mix(in srgb, var(--primary) 24%, transparent);
+  color: var(--primary) !important;
+  animation: developer-trigger-glow 2.6s ease-in-out infinite;
+}
+
+/* Keep first-run walkthroughs still, including the highlighted docs button. */
+body:has([data-developer-spotlight-root]) [data-developer-trigger] {
+  animation: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  [data-developer-trigger]:not(a):hover {
+    background: color-mix(in srgb, var(--primary) 17%, transparent) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-developer-trigger] {
+    animation: none;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--primary) 24%, transparent),
+      0 0 12px color-mix(in srgb, var(--primary) 24%, transparent) !important;
+  }
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 80px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 80px;
+  height: 60px;
+}
+
+[data-vaul-drawer] {
+  animation-duration: 0.36s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  touch-action: none;
+  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+
+[data-vaul-drawer][data-vaul-snap-points="false"][data-vaul-drawer-direction="bottom"][data-state="open"] {
+  animation-name: vaul-slide-from-bottom;
+}
+
+[data-vaul-drawer][data-vaul-snap-points="false"][data-vaul-drawer-direction="bottom"][data-state="closed"] {
+  animation-name: vaul-slide-to-bottom;
+}
+
+[data-vaul-overlay][data-vaul-snap-points="false"] {
+  animation-duration: 0.28s;
+  animation-timing-function: ease;
+}
+
+[data-vaul-overlay][data-state="open"] {
+  animation-name: vaul-fade-in;
+}
+
+[data-vaul-overlay][data-state="closed"] {
+  animation-name: vaul-fade-out;
+}
+
+[data-vaul-drawer]:not([data-vaul-custom-container="true"])::after {
+  background: inherit;
+  background-color: inherit;
+  content: "";
+  height: 200%;
+  inset: 100% 0 auto;
+  position: absolute;
+}
+
+@keyframes vaul-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vaul-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vaul-slide-from-bottom {
+  from {
+    transform: translate3d(0, var(--initial-transform, 100%), 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vaul-slide-to-bottom {
+  to {
+    transform: translate3d(0, var(--initial-transform, 100%), 0);
+  }
+}
