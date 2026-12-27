@@ -1,12 +1,12 @@
 "use client";
 
 import { useSelectedFormTab } from "@/lib/hooks/use-form-tab";
-import { AdvancedOrderContent } from "./advanced-order/content";
+import { AdvancedOrderContent } from "./content";
 import {
   OrderFormContext,
   useCalculatedOrder,
-} from "./advanced-order/use-order-form";
-import { getOrderType } from "./advanced-order/utils";
+} from "./use-order-form";
+import { getOrderType } from "./utils";
 
 export function AdvancedOrderForm() {
   const { selectedTab } = useSelectedFormTab();

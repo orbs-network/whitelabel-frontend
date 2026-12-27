@@ -113,8 +113,6 @@ export const SPOT_CHAINS = [
 // Keep clients for legacy swap activity; all trade forms use SPOT_CHAINS.
 export const SUPPORTED_CHAINS = [...SPOT_CHAINS, blast, xLayer, megaethChain, rootstock, ink] as const;
 
-export type SupportedChainId = (typeof SUPPORTED_CHAINS)[number]["id"];
-
 type DefaultTokenPair = {
   input: string;
   output: string;

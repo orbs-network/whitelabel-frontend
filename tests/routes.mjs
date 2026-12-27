@@ -13,7 +13,7 @@ for (const path of ["/", "/trade"]) {
   });
 }
 
-for (const path of ["/trade/ETH?chain=42161", "/portfolio", "/explorer/123", "/swap", "/swap?tab=twap", "/orders"]) {
+for (const path of ["/trade/ETH?chain=42161", "/portfolio", "/swap", "/swap?tab=twap", "/orders"]) {
   test(`Next.js renders ${path} under the shared root`, async () => {
     const response = await fetch(new URL(path, origin), { redirect: "manual" });
     assert.equal(response.status, 200);
@@ -21,5 +21,12 @@ for (const path of ["/trade/ETH?chain=42161", "/portfolio", "/explorer/123", "/s
     assert.match(html, /data-partner=/);
     assert.match(html, /\/_next\/static\//);
     assert.doesNotMatch(html, /<iframe\b|id="root"/);
+  });
+}
+
+for (const path of ["/explorer", "/explorer/123"]) {
+  test(`Removed Perps route ${path} returns 404`, async () => {
+    const response = await fetch(new URL(path, origin), { redirect: "manual" });
+    assert.equal(response.status, 404);
   });
 }

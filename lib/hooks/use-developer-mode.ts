@@ -29,6 +29,3 @@ export const useDeveloperMode = () => {
   const isDeveloperPlayground = isDeveloperPlaygroundPath(pathname);
   return { isDeveloperMode: isDeveloperPlayground, isDeveloperPlayground };
 };
-
-/** Read-only preview identity. Never used for wallet writes. */
-export { QUOTE_PREVIEW_ACCOUNT as DEVELOPER_PREVIEW_ACCOUNT } from "@/lib/swap/quote-preview";

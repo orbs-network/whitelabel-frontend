@@ -30,8 +30,3 @@ export function consumeLocalFill(key: string) {
   confirmations.splice(index, 1);
   return true;
 }
-
-export function resetOrderOperations() {
-  confirmations = [];
-  useOrderOperationsStore.setState({ pendingOrderReplacementCount: 0 });
-}

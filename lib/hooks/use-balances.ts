@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useConnection } from "wagmi";
 import { useMemo } from "react";
-import { useToAmountUI } from "./common";
 import { formatBalanceAmount } from "../token-display";
 import type { Currency } from "../types";
 import {
   getDefaultTokensForChain,
+  toAmountUI,
   getPopularTokenForChain,
   getTokenKey,
   uniqueTokenAddresses,
@@ -96,7 +96,7 @@ export const useBalance = (currency?: Currency) => {
     return isError ? undefined : balances?.[tokenKey];
   }, [balances, isError, tokenKey]);
 
-  const ui = useToAmountUI(currency?.decimals, balance);
+  const ui = useMemo(() => toAmountUI(balance, currency?.decimals), [balance, currency?.decimals]);
 
   const formatted = formatBalanceAmount(ui);
 

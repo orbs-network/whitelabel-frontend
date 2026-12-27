@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useInputErrors, useDisclaimer, useOrderModel } from "./use-order-form";
-import { useClient } from "./use-order-client";
+import { useSpotSwapClient } from "@/lib/hooks/use-spot-swap-client";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { useTranslations } from "@/lib/use-translations";
 import {
@@ -16,7 +16,7 @@ import { useDeveloperMode } from "@/lib/hooks/use-developer-mode";
 export function InputErrorPanel() {
   const t = useTranslations();
   const { primary: error } = useInputErrors();
-  const client = useClient();
+  const client = useSpotSwapClient();
   const { market } = useOrderModel();
   const message = formatInputError(error, t);
 

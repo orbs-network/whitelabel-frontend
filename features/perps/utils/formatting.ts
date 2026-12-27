@@ -363,7 +363,6 @@ export function formatTimestamp(timestamp: number): string {
 
 /**
  * Format a number with thousand separators and decimal scaling.
- * Pure function equivalent of useFormatNumber — safe to call outside React components.
  */
 export function formatNumber(
   value?: string | number | bigint,

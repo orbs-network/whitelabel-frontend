@@ -1,4 +1,4 @@
-import { SPOT_SWAP_SDK_FLOW, formatSpotSwapSdkFlow, formatSpotSwapSdkStep } from "./sdk-flow-examples";
+import { SPOT_SWAP_SDK_FLOW, formatSpotSwapSdkStep } from "./sdk-flow-examples";
 import type { CodeSnippetOptions, JsonContainer, JsonValue, JsonValuePath } from "../json-inspector";
 
 const DEFAULT_CHAIN_ID = 137;
@@ -51,20 +51,6 @@ export async function getSpotSwapQuote(signal?: AbortSignal): Promise<SwapQuote>
 `;
 }
 
-export const formatSpotSwapGetLatestQuoteCode = formatSpotSwapLiveQuoteCode;
-export const formatSpotSwapQuoteCode = formatSpotSwapSdkFlow;
-export const formatSpotSwapFullFlowCode = formatSpotSwapSdkFlow;
-export const formatSpotSwapSignCode = () => formatSpotSwapSdkStep("sign");
-export const formatSpotSwapWrapCode = () => formatSpotSwapSdkStep("wrap");
-export const formatSpotSwapApprovalCode = () => formatSpotSwapSdkStep("approve");
-export const formatSpotSwapAllowanceCode = () => formatSpotSwapSdkStep("check");
-export const formatSpotSwapSwapAndConfirmCode = () => formatSpotSwapSdkStep("swap");
-export const formatSpotSwapSwapCode = formatSpotSwapSwapAndConfirmCode;
-export function formatSpotSwapCurrentQuoteCode(data: JsonContainer): string {
-  const root = Array.isArray(data) ? {} : data;
-  return `import type { SwapQuote } from "@orbs-network/spot-ui";\n\nconst quote = ${JSON.stringify(root.quote ?? root, null, 2)} satisfies SwapQuote;`;
-}
-
 function stepSnippet(step: "check" | "wrap" | "approve" | "sign" | "swap"): CodeSnippetOptions {
   return {
     copyLabel: "Copy code",
@@ -74,12 +60,6 @@ function stepSnippet(step: "check" | "wrap" | "approve" | "sign" | "swap"): Code
     syntaxLanguage: "typescript",
   };
 }
-
-export const SPOT_SWAP_SETUP_CODE_SNIPPET: CodeSnippetOptions = {
-  copyLabel: "Copy code", fileName: "spot-swap.ts", format: formatSpotSwapSetupCode,
-  language: "TypeScript", syntaxLanguage: "typescript",
-};
-export const SPOT_SWAP_QUOTE_CODE_SNIPPET = SPOT_SWAP_SDK_FLOW;
 export const SPOT_SWAP_FULL_FLOW_CODE_SNIPPET = SPOT_SWAP_SDK_FLOW;
 export const SPOT_SWAP_LIVE_QUOTE_CODE_SNIPPET: CodeSnippetOptions = {
   copyLabel: "Copy code", fileName: "quote.ts", format: formatSpotSwapLiveQuoteCode,
@@ -91,7 +71,6 @@ export const SPOT_SWAP_APPROVAL_CODE_SNIPPET = stepSnippet("approve");
 export const SPOT_SWAP_ALLOWANCE_CODE_SNIPPET = stepSnippet("check");
 export const SPOT_SWAP_SIGN_CODE_SNIPPET = stepSnippet("sign");
 export const SPOT_SWAP_SWAP_AND_CONFIRM_CODE_SNIPPET = stepSnippet("swap");
-export const SPOT_SWAP_SWAP_CODE_SNIPPET = SPOT_SWAP_SWAP_AND_CONFIRM_CODE_SNIPPET;
 
 const FIELD_EXPLANATIONS: Record<string, string> = {
   partner: "The Spot partner used to initialize this client. Quotes and submitted orders must use the same partner.",
@@ -141,10 +120,4 @@ export const SPOT_SWAP_EXAMPLE_DATA = {
     inToken: DEFAULT_INPUT_TOKEN, outToken: DEFAULT_OUTPUT_TOKEN,
     inAmount: "1000000000000000000", dexMinAmountOut: "-1", slippage: 0.5, user: DEFAULT_ACCOUNT,
   },
-} satisfies JsonContainer;
-
-export const SPOT_SWAP_QUOTE_EXAMPLE_RESPONSE_DATA = {
-  request: { ...SPOT_SWAP_EXAMPLE_DATA.quoteArgs, chainId: DEFAULT_CHAIN_ID, partner: "external" },
-  receivedAt: 1792972800000,
-  amountOut: "2500000000", netAmountOut: "2495000000", minimumAmountOut: "2482525000", feeAmount: "5000000",
 } satisfies JsonContainer;

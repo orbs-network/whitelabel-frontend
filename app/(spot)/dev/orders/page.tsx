@@ -1,5 +1,1 @@
-import { OrdersWorkspace } from "@/components/orders-workspace";
-
-export default function DeveloperOrdersPage() {
-  return <OrdersWorkspace />;
-}
+export { OrderHistoryPage as default } from "@/features/order-history/view";

@@ -27,8 +27,6 @@ type ChainSelectorOption = {
   logoUrl?: string;
 };
 
-export type HeaderChainSelectorOption = ChainSelectorOption;
-
 type HeaderChainSelectorControlProps = {
   options: ChainSelectorOption[];
   selectedOption?: ChainSelectorOption;

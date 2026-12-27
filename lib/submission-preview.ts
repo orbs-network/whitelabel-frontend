@@ -48,11 +48,8 @@ function latestOrder(previous: Order | undefined, next: Order | undefined): Orde
 /** Submission previews are independent of the editable form and its foreground owner. */
 export const useSubmissionPreview = create<{
   entries: Record<string, SubmissionPreview>;
-  selectedId?: string;
   upsert(preview: SubmissionPreview): void;
   updateOrder(id: string, order: Order): void;
-  open(id: string): void;
-  close(): void;
 }>((set) => ({
   entries: {},
   upsert: preview => set(state => {
@@ -71,7 +68,7 @@ export const useSubmissionPreview = create<{
     // Retain all active orders plus recent outcomes, without growing terminal history forever.
     const recent = new Set(Object.keys(entries).slice(-30));
     for (const [id, value] of Object.entries(entries)) {
-      if (!recent.has(id) && id !== state.selectedId && value.status !== "pending" && value.order?.status !== OrderStatus.Open) delete entries[id];
+      if (!recent.has(id) && value.status !== "pending" && value.order?.status !== OrderStatus.Open) delete entries[id];
     }
     return { entries };
   }),
@@ -84,8 +81,4 @@ export const useSubmissionPreview = create<{
     if (isExpiredSwap(updated)) updated.transactions = [];
     return { entries: { ...state.entries, [id]: updated } };
   }),
-  open: id => set(state => state.entries[id] ? { selectedId: id } : state),
-  close: () => set({ selectedId: undefined }),
 }));
-
-export const openSubmissionPreview = (id: string) => useSubmissionPreview.getState().open(id);

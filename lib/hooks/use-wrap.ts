@@ -42,17 +42,6 @@ export const useWrapNativeToken = () => {
   });
 };
 
-export const useWrap = (onSubmitted?: (hash: `0x${string}`) => void) => {
-  const { mutateAsync: wrapNativeToken } = useWrapNativeToken();
-
-  return useMutation({
-    mutationFn: async (amount: string) => {
-      const { receipt } = await wrapNativeToken({ amount, onSubmitted });
-      return receipt;
-    },
-  });
-};
-
 export const useUnwrapNativeToken = () => {
   const { data: walletClient } = useWalletClient();
   const { address: account, chainId } = useConnection();

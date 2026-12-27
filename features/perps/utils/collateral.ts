@@ -1,7 +1,9 @@
-const PROTOCOL_COLLATERAL_DECIMALS = 6;
+// Internal collateral accounting always uses 1e6 protocol units. The ERC-20
+// used by a partner-chain lane can expose a different native precision.
+export const PROTOCOL_COLLATERAL_DECIMALS = 6;
 
 function collateralScale(collateralDecimals: number): bigint {
-  if (collateralDecimals !== 6 && collateralDecimals !== 18) {
+  if (collateralDecimals !== PROTOCOL_COLLATERAL_DECIMALS && collateralDecimals !== 18) {
     throw new Error(`Unsupported collateral decimals: ${collateralDecimals}`);
   }
   return 10n ** BigInt(collateralDecimals - PROTOCOL_COLLATERAL_DECIMALS);

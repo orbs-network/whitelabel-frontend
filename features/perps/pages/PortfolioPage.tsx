@@ -9,7 +9,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
 import { BottomTabs, type BottomTabConfig } from "@/features/perps/components/bottom-tabs";
 import { BalancesTable } from "@/features/perps/components/bottom-tabs/BalancesTable";
 import { FundingHistoryTable } from "@/features/perps/components/bottom-tabs/FundingHistoryTable";
@@ -18,14 +17,12 @@ import { OrdersTable } from "@/features/perps/components/bottom-tabs/OrdersTable
 import { PositionsTable } from "@/features/perps/components/bottom-tabs/PositionsTable";
 import { TradeHistoryTable } from "@/features/perps/components/bottom-tabs/TradeHistoryTable";
 import { TransactionsTable } from "@/features/perps/components/bottom-tabs/TransactionsTable";
-import { DepositModal } from "@/features/perps/components/DepositModal";
-import { PageHeader } from "@/features/perps/components/PageHeader";
+import { PortfolioHeader } from "@/features/perps/components/portfolio/PortfolioHeader";
 import {
   ACCOUNT_VALUE_DATE_RANGE_OPTIONS,
   PERPS_DATE_RANGE_OPTIONS,
   PortfolioDateRangeSelect,
 } from "@/features/perps/components/portfolio/PortfolioDateRangeSelect";
-import { WithdrawModal } from "@/features/perps/components/WithdrawModal";
 import Surface from "@/components/ui/surface";
 import SurfaceSeparator from "@/components/ui/surface-separator";
 import { Button } from "@/components/ui/button";
@@ -183,29 +180,6 @@ function StatRow({
           value
         )}
       </div>
-    </div>
-  );
-}
-
-function PortfolioActions() {
-  const { t } = useTranslation();
-
-  return (
-    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end">
-      <WithdrawModal
-        trigger={
-          <Button size="sm" variant="outline" className="w-full sm:w-auto">
-            <ArrowUpFromLine size={14} />
-            {t("Withdraw")}</Button>
-        }
-      />
-      <DepositModal
-        trigger={
-          <Button size="sm" className="w-full sm:w-auto">
-            <ArrowDownToLine size={14} />
-            {t("Deposit")}</Button>
-        }
-      />
     </div>
   );
 }
@@ -617,11 +591,7 @@ function PortfolioSummary({ readOnly }: { readOnly: boolean }) {
 
   return (
     <section className="border-b border-edge bg-base pb-2 pt-4 sm:pt-5 lg:pt-7">
-      <PageHeader
-        action={readOnly ? undefined : <PortfolioActions />}
-        className="mb-5 sm:mb-6"
-        title={t("Portfolio")}
-      />
+      <PortfolioHeader readOnly={readOnly} />
 
       <div
         className="grid items-stretch gap-3 xl:grid-cols-[minmax(220px,0.85fr)_minmax(300px,0.95fr)_minmax(420px,1.7fr)]"
@@ -786,11 +756,8 @@ function PortfolioTabs({
   );
 }
 
-export function PortfolioView({
-  readOnly,
-}: {
-  readOnly: boolean;
-}) {
+export function PortfolioPage() {
+  const readOnly = useIsPortfolioReadOnly();
   const { t } = useTranslation();
   const portfolioAddress = usePortfolioAddress();
   const portfolioQuery = useUserPortfolio();
@@ -816,7 +783,7 @@ export function PortfolioView({
         )}
         data-testid="portfolio-page-content"
       >
-        <PageHeader className="mb-5 sm:mb-6" title={t("Portfolio")} />
+        <PortfolioHeader readOnly />
         <Surface className="flex min-h-48 items-center justify-center px-6 py-10 text-center text-[13px] text-content-muted">
           {unavailableMessage}
         </Surface>
@@ -843,10 +810,4 @@ export function PortfolioView({
       <PortfolioListeners />
     </div>
   );
-}
-
-export function PortfolioPage() {
-  const readOnly = useIsPortfolioReadOnly();
-
-  return <PortfolioView readOnly={readOnly} />;
 }

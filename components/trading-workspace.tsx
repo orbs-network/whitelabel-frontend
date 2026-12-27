@@ -2,8 +2,8 @@
 
 import { useState, useRef, type MouseEvent, type ReactNode } from "react";
 import { OrderFilter } from "@orbs-network/spot-ui";
-import { OrderHistoryModal } from "./order-history-modal";
-import { OrderHistoryTrigger } from "./order-history-trigger";
+import { OrderHistoryModal } from "@/features/order-history/view";
+import { OrderHistoryTrigger } from "@/features/order-history/order-history-trigger";
 import { OpenOrdersPanel } from "@/features/order-history/open-orders-panel";
 
 /** Keep the open-orders shortcut directly below the trading form. */

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/lib/use-translations";
 import { HistoryIcon } from "lucide-react";
 import type { MouseEventHandler } from "react";
-import { useOpenOrders } from "@/features/order-history/use-open-orders";
+import { useOpenOrders } from "./use-open-orders";
 
 export function OrderHistoryTrigger({ onClick }: { onClick: MouseEventHandler<HTMLButtonElement> }) {
   const t = useTranslations();

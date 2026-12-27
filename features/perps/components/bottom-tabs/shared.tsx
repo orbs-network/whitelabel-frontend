@@ -56,14 +56,6 @@ export function EmptyState({
   );
 }
 
-export interface ActivityPaginationProps {
-  pageSize: number;
-  total: number;
-  isFetchingNextPage?: boolean;
-  hasNextPage?: boolean;
-  fetchNextPage: () => Promise<unknown> | unknown;
-}
-
 export interface MobileItemExpansionState {
   expanded: boolean;
   setExpanded: (expanded: boolean) => void;

@@ -1,25 +1,10 @@
-import { robinhoodChain as robinhood } from "@/lib/consts";
 import { partner } from "@/features/perps/config/partners";
-import {
-  arbitrum,
-  base,
-  bsc,
-  mainnet,
-  monad,
-  optimism,
-  plasma,
-  polygon,
-  sei,
-  sonic,
-} from "viem/chains";
 import {
   getContractAddress,
   getAppPartnerChain,
   getQueryAppTargetChainId,
   getCollateralAddress,
 } from "@/features/perps/utils/config";
-
-export { ZERO_ADDRESS } from "@/features/perps/utils/config";
 
 export function resolveCurrentPartnerChain(search?: string) {
   return getAppPartnerChain({
@@ -93,77 +78,17 @@ export const MAX_WITHDRAWAL_AMOUNT = 10_000n * PRICE_SCALE;
 // Leverage limits
 export const MIN_LEVERAGE = 1;
 
-// Internal collateral accounting always uses 1e6 protocol units. The ERC-20
-// used by a partner-chain lane can expose a different native precision.
-export const PROTOCOL_COLLATERAL_DECIMALS = 6;
-export const USDC_DECIMALS = PROTOCOL_COLLATERAL_DECIMALS;
-
 export const SL_ORDER_TYPES = new Set(["STOP", "STOP_MARKET", "STOP_LOSS_LIMIT"]);
 
 export const DEFAULT_TRADE_SYMBOL =
   partner.marketPreferences?.defaultSymbol || "BTC";
 export const ORDER_BOOK_REST_DEPTH_LIMIT = 500;
 
-// Public RPC fallbacks curated for browser access and frontend contract reads.
-export const RPC_URLS_BY_CHAIN: Record<number, readonly string[]> = {
-  [robinhood.id]: [
-    "https://robinhood.api.pocket.network",
-    "https://robinhood.drpc.org",
-    "https://robinhood-rpc.publicnode.com",
-  ],
-  [mainnet.id]: [
-    "https://ethereum-rpc.publicnode.com",
-    "https://eth.drpc.org",
-    "https://ethereum.reth.rs/rpc",
-  ],
-  [optimism.id]: [
-    "https://optimism.gateway.tenderly.co",
-    "https://op.api.pocket.network",
-  ],
-  [arbitrum.id]: [
-    "https://arbitrum.drpc.org",
-    "https://arb-one.api.pocket.network",
-  ],
-  [polygon.id]: [
-    "https://polygon.drpc.org",
-    "https://polygon-bor-rpc.publicnode.com",
-    "https://polygon.gateway.tenderly.co",
-  ],
-  [base.id]: [
-    "https://base-rpc.publicnode.com",
-    "https://base.gateway.tenderly.co",
-  ],
-  [sei.id]: [
-    "https://sei.drpc.org",
-    "https://evm-rpc.sei-apis.com",
-    "https://sei.api.pocket.network",
-  ],
-  [sonic.id]: [
-    "https://sonic.drpc.org",
-    "https://sonic-rpc.publicnode.com",
-    "https://sonic.api.pocket.network",
-  ],
-  [bsc.id]: [
-    "https://bsc-rpc.publicnode.com",
-    "https://bsc.api.pocket.network",
-  ],
-  [monad.id]: [
-    "https://monad-mainnet.rpc.sentio.xyz",
-    "https://infra.originstake.com/monad/evm",
-  ],
-  [plasma.id]: [
-    "https://rpc.plasma.to",
-    "https://plasma.gateway.tenderly.co",
-  ],
-};
-
-
 export const TP_ORDER_TYPES = new Set([
   "TAKE_PROFIT",
   "TAKE_PROFIT_MARKET",
   "TAKE_PROFIT_LIMIT",
 ]);
-
 
 export const ACTIVE_ORDER_STATUSES = new Set([
   "NEW",

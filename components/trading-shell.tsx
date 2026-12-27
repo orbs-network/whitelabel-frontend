@@ -60,7 +60,7 @@ export function TradingShell({ brand, children }: { brand: PartnerBrand; childre
   const path = usePathname();
   const search = useSearchParams().toString();
   const portfolio = path === "/portfolio";
-  const perps = portfolio || path.startsWith("/trade/") || path.startsWith("/explorer");
+  const perps = portfolio || path.startsWith("/trade/");
   const orders = path === "/orders" || path.startsWith("/orders/");
   const spot = path === "/swap" || path.startsWith("/dev") || orders;
   const { selectedTab } = useSelectedFormTab();

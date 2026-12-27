@@ -20,8 +20,8 @@ import {
   type ExecutionSnapshot,
 } from "@/lib/spot/execution";
 import { useOrderModel } from "./use-order-form";
-import { useClient } from "./use-order-client";
-import { useWalletInteractions } from "./hooks";
+import { useSpotSwapClient } from "@/lib/hooks/use-spot-swap-client";
+import { useWalletInteractions } from "@/lib/spot/use-wallet-interactions";
 import { isUserRejectedError } from "@/lib/tx-rejection";
 import { createElement, useCallback, useRef, useSyncExternalStore } from "react";
 import { OrderStatus, OrderVariant, type Order } from "@orbs-network/spot-ui";
@@ -68,7 +68,7 @@ export function useOrderExecution() {
   const snapshot = useOrderSubmitFlowStore((state) => state.execution);
   const { form, inputToken, outputToken, market, input: orderInput } = useOrderModel();
   const { address, chainId } = useConnection();
-  const client = useClient();
+  const client = useSpotSwapClient();
   const wallet = useWalletInteractions();
   const queryClient = useQueryClient();
   const { handleCurrencyChange } = useActionHandlers();

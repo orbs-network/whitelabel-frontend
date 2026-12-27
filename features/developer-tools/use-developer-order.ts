@@ -2,20 +2,21 @@
 
 import { useMemo } from "react";
 import { useConnection } from "wagmi";
-import { useClient, useOrders } from "@/components/advanced-order/use-order-client";
+import { useSpotSwapClient } from "@/lib/hooks/use-spot-swap-client";
+import { useHistoryOrdersQuery } from "@/lib/hooks/use-history-orders-query";
 import { getWrappedNativeCurrency, isNativeAddress } from "@/lib/utils";
 import { useDataChainId } from "@/lib/hooks/use-data-chain-id";
 import { useSpotApiUrl } from "@/lib/hooks/use-spot-api-url";
 import { getDemoOrderForm, DEMO_ACCOUNT, type DeveloperExecutionMode } from "./demo-order";
-import { useOrderReview } from "@/components/advanced-order/use-order-review";
-import { useOrderModel } from "@/components/advanced-order/use-order-form";
+import { useOrderReview } from "@/features/advanced-order/use-order-review";
+import { useOrderModel } from "@/features/advanced-order/use-order-form";
 
 /** Prepare the developer preview through the same client used for submission. */
 export function useDeveloperOrder(mode: DeveloperExecutionMode = "demo") {
   const review = useOrderReview();
-  const client = useClient();
+  const client = useSpotSwapClient();
   const { market, form: currentForm, quoteUsd } = useOrderModel();
-  const history = useOrders();
+  const history = useHistoryOrdersQuery();
   const { address: connectedAddress } = useConnection();
   const chainId = useDataChainId();
   const apiUrl = useSpotApiUrl();

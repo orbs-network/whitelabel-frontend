@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { routeSlugToSymbol } from "@/features/perps/lib/utils";
-import { appRoutes } from "@/features/perps/routes";
+import { tradePathForSymbol } from "@/features/perps/routes";
 import { useMarket } from "./useMarkets";
 import { useQuery } from "@tanstack/react-query";
 import { fetchAllowedLeverageInfo } from "@/features/perps/api/markets";
@@ -12,7 +12,7 @@ export function useSelectTradeSymbol() {
 
   return useCallback(
     (symbol: string) => {
-      navigateWithQuery(appRoutes.trade(symbol));
+      navigateWithQuery(tradePathForSymbol(symbol));
     },
     [navigateWithQuery],
   );
@@ -31,21 +31,6 @@ export const useTradeSymbol = () => {
     };
   }, [symbol, market]);
 };
-
-
-export function useSelectedSymbolMaxLeverage() {
-  const { symbol } = useTradeSymbol();
-
-  return useQuery({
-    queryKey: ["leverage-info", symbol],
-    queryFn: ({ signal }) => fetchAllowedLeverageInfo(symbol, signal),
-    enabled: !!symbol,
-    refetchInterval: 30_000,
-    staleTime: 30_000,
-    retry: 1,
-    select: (data) => data.symbolMaxLeverage,
-  });
-}
 
 export function useSelectedSymbolLeverageInfo() {
   const { symbol } = useTradeSymbol();

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "@/lib/use-translations";
 import { OrderStatus, type Order } from "@orbs-network/spot-ui";
-import { useOrderCancelling } from "@/lib/spot/use-order-cancelling";
+import { useOrderCancelling } from "./use-order-cancelling";
 import { getOrderStatusTitle } from "./format";
 
 export function OrderStatusLabel({ order }: { order: Order }) {

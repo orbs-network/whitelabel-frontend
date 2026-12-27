@@ -4,7 +4,7 @@ import { usePrice } from "@/features/perps/hooks/useBinancePrices";
 import { useTradeSymbol } from "@/features/perps/hooks/useSelectTradeSymbol";
 import { getTradePageDocumentTitle } from "./tradeDocumentTitle";
 
-export function TradePageTitle() {
+export default function TradePageTitle() {
   const { symbol, market } = useTradeSymbol();
   const priceData = usePrice(symbol);
   const price = priceData?.markPrice ?? priceData?.price ?? null;
@@ -26,5 +26,3 @@ export function TradePageTitle() {
 
   return null;
 }
-
-export default TradePageTitle;

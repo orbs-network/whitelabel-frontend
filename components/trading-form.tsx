@@ -1,12 +1,12 @@
 "use client";
 
 import { OrderSubmissionRecovery } from "@/components/order-submission-recovery";
-import { AdvancedOrderForm } from "@/components/advanced-order-form";
-import { SwapBestTradeForm } from "@/components/best-trade-form";
+import { AdvancedOrderForm } from "@/features/advanced-order/form";
+import { SwapBestTradeForm } from "@/features/swap/best-trade-form";
 import { FormContainer } from "@/components/form-container";
 import { useSelectedFormTab } from "@/lib/hooks/use-form-tab";
 import { FormTab } from "@/lib/types";
-import { DisclaimerPanel } from "@/components/advanced-order/feedback-panels";
+import { DisclaimerPanel } from "@/features/advanced-order/feedback-panels";
 import { useNativeConversion } from "@/lib/hooks/use-native-conversion";
 
 export function TradingForm() {

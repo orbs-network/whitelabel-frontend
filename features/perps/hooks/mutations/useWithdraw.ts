@@ -6,7 +6,6 @@ import { useUserAccount } from "../useUserAccount";
 import { requestWithdrawal } from "@/features/perps/api/user";
 import { generateRequestId } from "@/features/perps/api/client";
 import { signWalletWithdrawal, signWithdrawal } from "@/features/perps/utils/signing";
-import { useRollupStatus } from "../useRollupStatus";
 import { toast } from "sonner";
 import { useUSDCBalance } from "./useDeposit";
 import { useActiveAddress } from "@/features/perps/hooks/useActiveAddress";
@@ -28,7 +27,6 @@ export function useWithdraw() {
   const sessionKey = useAuthSession().sessionKey;
   const chainId = useSupportedChainId();
   const { refetch: refetchUserData } = useUserAccount();
-  const { refetch: refetchRollupStatus } = useRollupStatus();
   const { refetch: refetchUSDCBalance } = useUSDCBalance();
 
   return useMutation({
@@ -97,7 +95,6 @@ export function useWithdraw() {
           signature,
         });
 
-        refetchRollupStatus();
         onSuccess();
         // Poll USDC balance until it reflects the withdrawal
         // Refresh account data

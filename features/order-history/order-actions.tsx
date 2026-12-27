@@ -7,9 +7,9 @@ import { useConnection, useSwitchChain } from "wagmi";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getNetworkLabel } from "@/components/network-label";
-import { useCancelOrder } from "@/components/advanced-order/use-order-client";
+import { useCancelOrder } from "./use-cancel-order";
 import { useWalletConnectModal } from "@/features/wallet-connection/provider";
-import { useOrderCancelling } from "@/lib/spot/use-order-cancelling";
+import { useOrderCancelling } from "./use-order-cancelling";
 import { CancelOrderDialog } from "./cancel-order-dialog";
 import styles from "./order-page.module.css";
 

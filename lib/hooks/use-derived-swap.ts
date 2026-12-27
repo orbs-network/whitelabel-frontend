@@ -1,7 +1,6 @@
 import { useSwapStore } from "./store";
 import { useSwapParams } from "./use-swap-params";
 import { useCurrency } from "./use-currencies";
-import { useToAmountWei } from "./common";
 import { useTrade } from "./use-trade";
 import { useMemo } from "react";
 import BN from "bignumber.js";
@@ -26,10 +25,8 @@ export const useDerivedSwap = () => {
   const outputCurrency = useCurrency(outputCurrencyAddress ?? undefined);
 
   const typedAmount = amountSide === "output" ? outputDraft : inputDraft;
-  const parsedQuoteAmount = useToAmountWei(
-    amountSide === "output" ? outputCurrency?.decimals : inputCurrency?.decimals,
-    typedAmount
-  );
+  const quoteDecimals = amountSide === "output" ? outputCurrency?.decimals : inputCurrency?.decimals;
+  const parsedQuoteAmount = useMemo(() => toAmountWei(typedAmount, quoteDecimals), [typedAmount, quoteDecimals]);
 
   const {
     data: trade,

@@ -10,11 +10,6 @@ const FetchOrdersDeveloperButtonContent = lazy(async () => ({
     .FetchOrdersDeveloperButtonContent,
 }));
 
-const CancelOrderDeveloperButtonContent = lazy(async () => ({
-  default: (await import("./order-history-actions-content"))
-    .CancelOrderDeveloperButtonContent,
-}));
-
 export function FetchOrdersDeveloperButton({
   isLoading,
   orders,
@@ -30,29 +25,6 @@ export function FetchOrdersDeveloperButton({
       <FetchOrdersDeveloperButtonContent
         isLoading={isLoading}
         orders={orders}
-      />
-    </Suspense>
-  ) : null;
-}
-
-export function CancelOrderDeveloperButton({
-  isCancelling,
-  onCancel,
-  rawOrder,
-}: {
-  isCancelling: boolean;
-  onCancel: () => void;
-  rawOrder: Order;
-}) {
-  const { isDeveloperPlayground } = useDeveloperMode();
-  const { address } = useConnection();
-
-  return isDeveloperPlayground && address ? (
-    <Suspense fallback={null}>
-      <CancelOrderDeveloperButtonContent
-        isCancelling={isCancelling}
-        onCancel={onCancel}
-        rawOrder={rawOrder}
       />
     </Suspense>
   ) : null;

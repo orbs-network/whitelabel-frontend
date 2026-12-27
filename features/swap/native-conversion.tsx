@@ -4,7 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import BN from "bignumber.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { SubmitButtonBase } from "@/components/submit-swap-button";
+import { SubmitButtonBase } from "@/components/spot-submit-button";
 import { TradeToastDetails } from "@/components/ui/trade-toast-details";
 import { useDerivedSwap } from "@/lib/hooks/use-derived-swap";
 import { useBalance } from "@/lib/hooks/use-balances";

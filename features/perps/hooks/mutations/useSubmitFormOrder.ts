@@ -23,7 +23,7 @@ import { useSubmitOrderSuccessTitle } from "../useFormatFillMessage";
 import { useAccountSymbolLeverage, useUserAccount } from "../useUserAccount";
 import { getReduceOnlyMaxQuantity } from "@/features/perps/utils/orderSizing";
 import { useSymbolConfig } from "../useSymbolConfig";
-import { useSelectedSymbolMaxLeverage, useTradeSymbol } from "../useSelectTradeSymbol";
+import { useSelectedSymbolLeverageInfo, useTradeSymbol } from "../useSelectTradeSymbol";
 import { toast } from "sonner";
 import { useOrderOperationsStore } from "@/features/perps/stores/orderOperationsStore";
 import { useOnOrdersChangeCallback } from "./useOnOrdersChangeCallback";
@@ -265,7 +265,7 @@ export function useSubmitFormOrder() {
   const getSubmitOrderSuccessTitle = useSubmitOrderSuccessTitle(symbol);
   const market = useMarket(symbol);
   const symbolConfig = useSymbolConfig(symbol);
-  const { refetch: refetchMaxLeverage } = useSelectedSymbolMaxLeverage();
+  const { refetch: refetchLeverageInfo } = useSelectedSymbolLeverageInfo();
   const { leverage: userLeverage } = useAccountSymbolLeverage(symbol);
   const { data: userAccount } = useUserAccount();
   const { mutateAsync: refetchOrders } = useOnOrdersChangeCallback();
@@ -387,7 +387,7 @@ export function useSubmitFormOrder() {
       // Verify user's leverage doesn't exceed the latest max
 
       const validationFn = async () => {
-        const latestMaxLeverage = (await refetchMaxLeverage()).data ?? 0;
+        const latestMaxLeverage = (await refetchLeverageInfo()).data?.symbolMaxLeverage ?? 0;
         if (latestMaxLeverage && userLeverage > latestMaxLeverage) {
           throw new Error(
             `Your leverage (${userLeverage}x) exceeds the current maximum (${latestMaxLeverage}x). Please reduce your leverage before placing this order.`,

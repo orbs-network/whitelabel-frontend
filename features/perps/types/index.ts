@@ -280,7 +280,7 @@ export type OrderSide = 'BUY' | 'SELL';
 export type TimeInForce = 'GTC' | 'IOC' | 'FOK';
 export type OrderStatus = 'NEW' | 'PENDING_ACTIVATION' | 'PARTIALLY_FILLED' | 'FILLED' | 'CANCELED' | 'EXPIRED' | 'REJECTED';
 
-// Rollup Explorer types
+// Account history
 export interface TradeItem {
   id: number;
   symbol: string;
@@ -351,37 +351,6 @@ export interface TransactionItem {
   status: string;
   timestamp: number;
   withdrawal?: WithdrawalLifecycle;
-}
-
-export interface RollupItem {
-  id: number;
-  oldStateRoot: string;
-  newStateRoot: string;
-  oldSequence: number;
-  newSequence: number;
-  txHash: string;
-  blockNumber: number;
-  operationsCount: number;
-  status: string;
-  submittedAt: number;
-}
-
-export interface OperationItem {
-  id: number;
-  operationType: string;
-  userAddress: string;
-  symbol: string;
-  side: string;
-  quantity: string;
-  price: string;
-  amount: string;
-  fee: string;
-  realizedPnl: string;
-  status: string;
-  rejectReason: string;
-  timestamp: number;
-  teeSequence?: number;
-  stateRoot?: string;
 }
 
 // Domain types for UI

@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     const routes = ["/", "/trade"];
     if (!spotEnabled) routes.push("/swap/:path*", "/orders/:path*", "/dev/:path*", "/developers/:path*");
-    if (!perpsEnabled) routes.push("/trade/:path+", "/portfolio/:path*", "/explorer/:path*");
+    if (!perpsEnabled) routes.push("/trade/:path+", "/portfolio/:path*");
     const trading = routes.map(source => ({
       source, destination: tradingHome, permanent: false,
     }));

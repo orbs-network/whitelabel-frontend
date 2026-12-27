@@ -2,8 +2,6 @@ import { partner } from "@/features/perps/config/partners";
 import type { PartnerChainConfig, PartnerConfig } from "@/features/perps/config/partners";
 import { safeUpperCase } from "@/features/perps/lib/string";
 
-export const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
-
 const APP_CHAIN_QUERY_KEY = "chain";
 const STALE_CHAIN_ID_QUERY_KEYS = ["chainId", "chainid"] as const;
 

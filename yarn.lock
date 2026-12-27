@@ -408,14 +408,6 @@
   resolved "https://registry.yarnpkg.com/@floating-ui/utils/-/utils-0.2.11.tgz#a269e055e40e2f45873bae9d1a2fdccbd314ea3f"
   integrity sha512-RiB/yIh78pcIxl6lLMG0CgBXAZ2Y0eVHqMPYugu+9U0AeT6YBeiJpf7lbdJNIugFP5SIjwNRgo4DhR1Qxi26Gg==
 
-"@gemini-wallet/core@~0.3.1":
-  version "0.3.2"
-  resolved "https://registry.yarnpkg.com/@gemini-wallet/core/-/core-0.3.2.tgz#fd6fd2df91d50be6c1a832c46379453e933a352e"
-  integrity sha512-Z4aHi3ECFf5oWYWM3F1rW83GJfB9OvhBYPTmb5q+VyK3uvzvS48lwo+jwh2eOoCRWEuT/crpb9Vwp2QaS5JqgQ==
-  dependencies:
-    "@metamask/rpc-errors" "7.0.2"
-    eventemitter3 "5.0.1"
-
 "@humanfs/core@^0.19.2":
   version "0.19.2"
   resolved "https://registry.yarnpkg.com/@humanfs/core/-/core-0.19.2.tgz#a8272ca03b2acf492670222b2320b6c421bfde60"
@@ -742,14 +734,6 @@
   dependencies:
     bowser "^2.9.0"
 
-"@metamask/rpc-errors@7.0.2":
-  version "7.0.2"
-  resolved "https://registry.yarnpkg.com/@metamask/rpc-errors/-/rpc-errors-7.0.2.tgz#d07b2ebfcf111556dfe93dc78699742ebe755359"
-  integrity sha512-YYYHsVYd46XwY2QZzpGeU4PSdRhHdxnzkB8piWGvJW2xbikZ3R+epAYEL4q/K8bh9JPTucsUdwRFnACor1aOYw==
-  dependencies:
-    "@metamask/utils" "^11.0.1"
-    fast-safe-stringify "^2.0.6"
-
 "@metamask/rpc-errors@^7.0.3":
   version "7.0.3"
   resolved "https://registry.yarnpkg.com/@metamask/rpc-errors/-/rpc-errors-7.0.3.tgz#68fe7d1dcb7913c7e89ec48f549e2ab498ecff14"
@@ -763,7 +747,7 @@
   resolved "https://registry.yarnpkg.com/@metamask/superstruct/-/superstruct-3.2.1.tgz#fca933017c5b78529f8f525560cef32c57e889d2"
   integrity sha512-fLgJnDOXFmuVlB38rUN5SmU7hAFQcCjrg3Vrxz67KTY7YHFnSNEKvX4avmEBdOI0yTCxZjwMCFEqsC8k2+Wd3g==
 
-"@metamask/utils@^11.0.1", "@metamask/utils@^11.4.2", "@metamask/utils@^11.8.1":
+"@metamask/utils@^11.4.2", "@metamask/utils@^11.8.1":
   version "11.11.0"
   resolved "https://registry.yarnpkg.com/@metamask/utils/-/utils-11.11.0.tgz#6675946df767da6cbe306c7b5e76685320a6c826"
   integrity sha512-0nF2CWjWQr/m0Y2t2lJnBTU1/CZPPTvKvcESLplyWe/tyeb8zFOi/FeneDmaFnML6LYRIGZU6f+xR0jKAIUZfw==
@@ -938,11 +922,6 @@
   version "2.2.26"
   resolved "https://registry.yarnpkg.com/@orbs-network/spot-ui/-/spot-ui-2.2.26.tgz#0cfb9aa6e1676f73b36d8c75af5e88d141f65b07"
   integrity sha512-yF+PtJ2FSM7JvC3Ik98Fu/VsCGgHA4QPqzVsPvHUOd8O9gdUea7owHS8kMSyAS0REQMMjNf91Hpe2zvRnzp/cA==
-
-"@paraswap/core@2.4.3":
-  version "2.4.3"
-  resolved "https://registry.yarnpkg.com/@paraswap/core/-/core-2.4.3.tgz#22b84da7cf0447cd6bfc4620f1d14d43907eb287"
-  integrity sha512-2AxAsSzGfaaUWdsbr5qAAwP0eiEfIFd9LDzGMK+aMXYAbS7LgC33LqGnhMDXKJsAQuPgdXhCMpMcasuFrYXz0w==
 
 "@paulmillr/qr@^0.2.1":
   version "0.2.1"
@@ -2616,15 +2595,6 @@
   version "1.6.5"
   resolved "https://registry.yarnpkg.com/@vanilla-extract/sprinkles/-/sprinkles-1.6.5.tgz#71f8cf21ca47cf75b2fc74e63c1854a8ef4e4a82"
   integrity sha512-HOYidLONR/SeGk8NBAeI64I4gYdsMX9vJmniL13ZcLVwawyK0s2GUENEAcGA+GYLIoeyQB61UqmhqPodJry7zA==
-
-"@velora-dex/sdk@10.0.0":
-  version "10.0.0"
-  resolved "https://registry.yarnpkg.com/@velora-dex/sdk/-/sdk-10.0.0.tgz#77527c98e71e9fc43f8abb3716b33059301f6d1d"
-  integrity sha512-SKP5xCL9tJxmU0f6aR/grxOBosqUUVrPp5Pku/XhYF49uZuo9AgJE9rqEUaUb2EgwVrM6DDbBHdBe7IW5dgk6g==
-  dependencies:
-    "@paraswap/core" "2.4.3"
-    ts-essentials "^10.0.3"
-    viem "^2.21.0"
 
 "@wagmi/connectors@8.0.15":
   version "8.0.15"
@@ -6305,11 +6275,6 @@ ts-api-utils@^2.5.0:
   resolved "https://registry.yarnpkg.com/ts-api-utils/-/ts-api-utils-2.5.0.tgz#4acd4a155e22734990a5ed1fe9e97f113bcb37c1"
   integrity sha512-OJ/ibxhPlqrMM0UiNHJ/0CKQkoKF243/AEmplt3qpRgkW8VG7IfOS41h7V8TjITqdByHzrjcS/2si+y4lIh8NA==
 
-ts-essentials@^10.0.3:
-  version "10.2.1"
-  resolved "https://registry.yarnpkg.com/ts-essentials/-/ts-essentials-10.2.1.tgz#f16288c2a43d0b09a080f29b4dc7fdfa7b5e6091"
-  integrity sha512-+Id1fRkuir+CsgK2x04/icS2b4V1hQmq7ObzIrDjhN0ozfRYivnP7aaKMVJfLApQm0trjR39A6NIMVchiB9Erw==
-
 tsconfig-paths@^3.15.0:
   version "3.15.0"
   resolved "https://registry.yarnpkg.com/tsconfig-paths/-/tsconfig-paths-3.15.0.tgz#5299ec605e55b1abb23ec939ef15edaf483070d4"
@@ -6620,20 +6585,6 @@ viem@>=2.45.0:
     isows "1.0.7"
     ox "0.14.45"
     ws "8.21.0"
-
-viem@^2.21.0:
-  version "2.53.1"
-  resolved "https://registry.yarnpkg.com/viem/-/viem-2.53.1.tgz#8f8dff96b0c85317ce7ce54d282bd7b27798a695"
-  integrity sha512-FhfJ/SW73CVosiyVLmIMVgKDRKYV1AGCLzZoHYvmNayyVff63Qi1ocPCk59LqC/cNw244RbBJjHnmxqXkE7NpA==
-  dependencies:
-    "@noble/curves" "1.9.1"
-    "@noble/hashes" "1.8.0"
-    "@scure/bip32" "1.7.0"
-    "@scure/bip39" "1.6.0"
-    abitype "1.2.3"
-    isows "1.0.7"
-    ox "0.14.29"
-    ws "8.20.1"
 
 wagmi@^3.0.2:
   version "3.6.16"

@@ -21,6 +21,5 @@ export function SpotSwapQuoteDeveloperTrigger() {
 export const SpotSwapDeveloperTrigger = withDeveloperMode(dynamic(() => import("./spot-swap-developer-trigger").then(m => m.SpotSwapDeveloperTrigger), { ssr: false }));
 export const LiveOrderFlowTrigger = withDeveloperMode(dynamic(() => import("./live-order-flow-trigger").then(m => m.LiveOrderFlowTrigger), { ssr: false }));
 export const FetchOrdersDeveloperButton = withDeveloperMode(dynamic(() => import("./order-history-actions").then(m => m.FetchOrdersDeveloperButton), { ssr: false }));
-export const CancelOrderDeveloperButton = withDeveloperMode(dynamic(() => import("./order-history-actions").then(m => m.CancelOrderDeveloperButton), { ssr: false }));
 export const DeveloperNavigation = withDeveloperMode(dynamic(() => import("./navigation").then(m => m.DeveloperNavigation), { ssr: false }));
 export const DeveloperMoreNavigation = withDeveloperMode(dynamic(() => import("./navigation").then(m => m.DeveloperMoreNavigation), { ssr: false }));

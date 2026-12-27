@@ -1,7 +1,7 @@
 "use client";
 import { useDeveloperMode } from "@/lib/hooks/use-developer-mode";
 import { LiveOrderFlowTrigger } from "@developer-tools";
-import { SubmitSwapButton } from "@/components/submit-swap-button";
+import { SubmitButtonBase } from "@/components/spot-submit-button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useActionHandlers } from "@/lib/hooks/use-action-handlers";
 import { useOrderSubmitFlowStore } from "@/lib/hooks/store";
@@ -109,12 +109,11 @@ export function SubmitOrder() {
           open={open}
           onOpenChange={(nextOpen) => (nextOpen ? openReview() : closeReview())}
         >
-          <SubmitSwapButton
+          <SubmitButtonBase
             onClick={openReview}
             disabled={reviewDisabled}
             isLoading={isFetchingQuote}
             text={isFetchingQuote ? t("fetchingQuote") : t("Review")}
-            validateSwap={false}
             chainId={chainId}
           />
           <DialogContent

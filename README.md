@@ -14,7 +14,7 @@ Use Node 22.12+ and Yarn Classic. Run `yarn install --frozen-lockfile` and
 | --- | --- |
 | `/`, `/trade` | Default BTC market |
 | `/trade/ETH` | ETH perpetual market |
-| `/portfolio`, `/explorer` | Perps account and rollups |
+| `/portfolio` | Perps account |
 | `/swap`, `/swap?tab=twap` | Swap and advanced orders |
 | `/orders` | Swap activity |
 
@@ -64,6 +64,14 @@ Each file can override individual styles in either mode, for example
 `dark: { colors: { primary: "#ac3399" } }`. Unspecified values inherit the
 shared theme. Use six-digit hex colors for Perps chart tokens.
 See [branding](SWAP.md) for shared settings.
+
+## Code layout
+
+- `app/` defines routes, layouts and server endpoints.
+- `features/swap/` and `features/advanced-order/` own their forms and submission flows.
+- `features/order-history/` shares the Activity view between the modal and `/orders`.
+- `lib/spot/` and `lib/swap/` contain SDK integration, execution and recovery logic.
+- `features/perps/` owns Perps trading and portfolio code.
 
 ## Shared UI
 

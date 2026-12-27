@@ -9,7 +9,6 @@ import {
 } from "wagmi";
 import { useMutation } from "@tanstack/react-query";
 import { erc20Abi, formatUnits, padHex, type Hex } from "viem";
-import { PROTOCOL_COLLATERAL_DECIMALS } from "../../config/constants";
 import { useUserAccount } from "../useUserAccount";
 import { toast } from "sonner";
 import { isWalletAuthorizationError } from "@/features/perps/lib/utils";
@@ -24,6 +23,7 @@ import {
   useCollateralAddress,
 } from "../useCurrentPartnerChain";
 import {
+  PROTOCOL_COLLATERAL_DECIMALS,
   protocolToTokenAmount,
   tokenToProtocolAmount,
 } from "@/features/perps/utils/collateral";

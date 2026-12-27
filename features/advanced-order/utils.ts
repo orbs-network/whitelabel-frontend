@@ -1,5 +1,4 @@
 import { FormTab } from "@/lib/types";
-import { formatDateTime } from "@/lib/date";
 import type { useTranslations } from "@/lib/use-translations";
 import { InputErrors, OrderType, TimeUnit, type InputError } from "@orbs-network/spot-ui";
 import { ORDER_META } from "./constants";
@@ -65,11 +64,6 @@ export function formatDuration(ms?: number) {
   if (hours < 48) return formatDurationUnit(hours, "Hour");
   const days = Math.round(ms / TimeUnit.Days);
   return formatDurationUnit(days, "Day");
-}
-
-export function formatDeadline(deadline?: number) {
-  if (!deadline) return "";
-  return formatDateTime(deadline);
 }
 
 export function formatTwapDuration(ms: number) {

@@ -5,17 +5,17 @@ import { useOrderFormStore } from "@/features/perps/stores/orderFormStore";
 import { useTradeSymbol } from "@/features/perps/hooks/useSelectTradeSymbol";
 import { compareSymbols } from "@/features/perps/lib/utils";
 import { usePath } from "@/features/perps/hooks/useNavigation";
-import { appRoutes } from "@/features/perps/routes";
+import { tradePathForSymbol } from "@/features/perps/routes";
 
 export function TradeRouteSymbolSync() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { data: markets } = useMarkets();
   const { symbol: routeSymbol } = useTradeSymbol();
-  const canonicalPath = appRoutes.trade(routeSymbol);
+  const canonicalPath = tradePathForSymbol(routeSymbol);
   const path = usePath(canonicalPath);
 
-  const redirectPath = usePath(appRoutes.trade());
+  const redirectPath = usePath(tradePathForSymbol());
   const isKnownMarket = useMemo(() => {
     if (!markets?.length) return true;
     return markets.some((market) => compareSymbols(market.symbol, routeSymbol));

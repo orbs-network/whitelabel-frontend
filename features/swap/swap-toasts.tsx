@@ -1,7 +1,7 @@
 "use client";
 import { approvalTokenSymbol } from "@/lib/spot/token-utils";
 
-import { OrderSettlementError } from "./settlement.ts";
+import { OrderSettlementError } from "@/lib/swap/settlement.ts";
 
 import { getWrappedNativeCurrency } from "@/lib/utils";
 import { toast } from "sonner";
@@ -9,11 +9,11 @@ import { OrderStatus, type Order, type Token } from "@orbs-network/spot-ui";
 import { dismissTransactionRejectedToast } from "@/lib/tx-rejection";
 import { TradeToastDetails, type ToastTransaction } from "@/components/ui/trade-toast-details";
 import { showSwapSuccessToast } from "@/components/ui/swap-success-toast";
-import { getFillTransactionHash, resolveSwapSettlementOrder } from "./activity";
+import { getFillTransactionHash, resolveSwapSettlementOrder } from "@/lib/swap/activity";
 import { useSubmissionPreview, type SubmissionPreview } from "@/lib/submission-preview";
 import { formatDisplayAmount } from "@/lib/token-display";
 import { createLoadingToast } from "@/lib/loading-toast";
-import { getSwapReceipt } from "./receipt";
+import { getSwapReceipt } from "@/lib/swap/receipt";
 
 const SLIPPAGE_RETRY_HINT =
   "Increasing Max slippage in settings may help your swap go through if prices move, but you could receive less.";

@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { getNetworkLabel, NetworkLabel } from "@/components/network-label";
-import { useCancelOrder } from "@/components/advanced-order/use-order-client";
-import { useOrderCancelling } from "@/lib/spot/use-order-cancelling";
+import { useCancelOrder } from "./use-cancel-order";
+import { useOrderCancelling } from "./use-order-cancelling";
 import { getOrderTypeLabel } from "./format";
 import { CopyableIdentifier } from "./order-overview";
 

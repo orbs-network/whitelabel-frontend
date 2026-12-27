@@ -18,7 +18,7 @@ import { useOrderSubmitFlowStore, useSwapStore } from "@/lib/hooks/store";
 import { ExecutionStatus } from "@/lib/spot/execution";
 import { isNativeAddress } from "@/lib/spot/token-utils";
 import { useDataChainId } from "@/lib/hooks/use-data-chain-id";
-import { useSpotMarketReferencePrice, useSpotToken } from "./hooks";
+import { useSpotMarketReferencePrice, useSpotToken } from "./use-order-market";
 
 import { getOrderDraftKey, parseOrderDuration, usesMarketPrice, type OrderInput } from "@/lib/spot/form";
 import { useSelectedFormTab } from "@/lib/hooks/use-form-tab";
@@ -31,7 +31,8 @@ const EMPTY_INPUT: OrderInput = {};
 
 /** Called once by AdvancedOrderForm. All consumers share this calculated snapshot. */
 export function useCalculatedOrder(orderType: OrderType) {
-  const { inputCurrency, outputCurrency, inputAmount, quoteUsd } = useDerivedSwap();
+  const swap = useDerivedSwap();
+  const { inputCurrency, outputCurrency, inputAmount, quoteUsd } = swap;
   const chainId = useDataChainId();
   const { address } = useConnection();
   // Draft prices and schedules belong to a specific chain, orderType and token pair.
@@ -58,7 +59,7 @@ export function useCalculatedOrder(orderType: OrderType) {
   const inputUsd = quoteUsd.inputTokenUsdPrice;
   const outputUsd = quoteUsd.outputTokenUsdPrice;
   const { priceProtection } = useSettings();
-  const market = useSpotMarketReferencePrice();
+  const market = useSpotMarketReferencePrice(swap);
   // Do not validate a new input against a quote that is still being refreshed.
   const quote = market.isLoading ? undefined : market.value;
   // Calculation is synchronous derived data, so useMemo is enough. The SDK

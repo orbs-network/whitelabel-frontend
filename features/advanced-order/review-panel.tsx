@@ -2,7 +2,7 @@
 import { useOrderReview } from "./use-order-review";
 import { WalletStepPreview } from "@/components/ui/wallet-step-preview";
 import { useTokenAllowance } from "@/lib/hooks/use-token-allowance";
-import { useClient } from "./use-order-client";
+import { useSpotSwapClient } from "@/lib/hooks/use-spot-swap-client";
 import { useDataChainId } from "@/lib/hooks/use-data-chain-id";
 import { cn, getExplorerUrl, getWrappedNativeCurrency } from "@/lib/utils";
 import { SUPPORTED_CHAINS } from "@/lib/consts";
@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { DetailRow } from "@/components/ui/detail-row";
 import { SwapFlowTokenLogo } from "@/components/ui/swap-flow-token-logo";
 import { Switch } from "@/components/ui/switch";
-import { useFormatNumber } from "@/lib/hooks/common";
 import { useCurrency } from "@/lib/hooks/use-currencies";
 import { useTranslations } from "@/lib/use-translations";
 import { DISCLAIMER_URL } from "@orbs-network/spot-ui";
@@ -32,10 +31,10 @@ function OrderAmountSummary() {
   const order = useOrderReview();
   const srcCurrency = useCurrency(order.srcToken?.address);
   const dstCurrency = useCurrency(order.dstToken?.address);
-  const srcAmount = useFormatNumber({ decimalScale: tokenDisplayDecimals(order.srcToken?.symbol, order.srcToken?.decimals), value: order.srcAmountUI });
-  const dstAmount = useFormatNumber({ decimalScale: tokenDisplayDecimals(order.dstToken?.symbol, order.dstToken?.decimals), value: order.dstAmountUI });
-  const srcUsd = useFormatNumber({ value: order.srcAmountUsd, decimalScale: 2, prefix: "$" });
-  const dstUsd = useFormatNumber({ value: order.dstAmountUsd, decimalScale: 2, prefix: "$" });
+  const srcAmount = formatDisplayAmount(order.srcAmountUI, { decimalScale: tokenDisplayDecimals(order.srcToken?.symbol, order.srcToken?.decimals) });
+  const dstAmount = formatDisplayAmount(order.dstAmountUI, { decimalScale: tokenDisplayDecimals(order.dstToken?.symbol, order.dstToken?.decimals) });
+  const srcUsd = formatDisplayAmount(order.srcAmountUsd, { decimalScale: 2, prefix: "$" });
+  const dstUsd = formatDisplayAmount(order.dstAmountUsd, { decimalScale: 2, prefix: "$" });
 
   return (
     <OrbsTradeReviewSummary
@@ -60,13 +59,8 @@ function OrderReviewDetails() {
   const expiry = useOrderExpiry(order.durationMillis, Boolean(order.form.schedule.durationError));
   const srcToken = order.srcToken;
   const dstToken = order.dstToken;
-  const minReceived = useFormatNumber({
-    value: order.minDestAmountPerTradeUI,
-    decimalScale: tokenDisplayDecimals(dstToken?.symbol, dstToken?.decimals),
-  });
-  const sizePerTrade = useFormatNumber({
-    value: order.sizePerTradeUI,
-  });
+  const minReceived = formatDisplayAmount(order.minDestAmountPerTradeUI, { decimalScale: tokenDisplayDecimals(dstToken?.symbol, dstToken?.decimals) });
+  const sizePerTrade = formatDisplayAmount(order.sizePerTradeUI);
   const triggerRates = getExchangeRatesFromPrice(order.triggerPriceUI);
   const limitRates = getExchangeRatesFromPrice(order.limitPriceUI);
   const inputUnitUsd = BN(order.srcAmountUsd).div(order.srcAmountUI);
@@ -74,10 +68,10 @@ function OrderReviewDetails() {
     const value = rate?.times(inputUnitUsd);
     return value?.isFinite() && value.gt(0) ? formatDisplayAmount(value.toFixed(), { decimalScale: 2, prefix: "$" }) : undefined;
   };
-  const triggerPriceUsd = useFormatNumber({ value: order.triggerPriceUsd, decimalScale: 2, prefix: "$" });
-  const limitPriceUsd = useFormatNumber({ value: order.limitPriceUsd, decimalScale: 2, prefix: "$" });
-  const minReceivedUsd = useFormatNumber({ value: order.form.trades.minOutputAmountPerTrade.usd, decimalScale: 2, prefix: "$" });
-  const sizePerTradeUsd = useFormatNumber({ value: order.form.trades.inputAmountPerTrade.usd, decimalScale: 2, prefix: "$" });
+  const triggerPriceUsd = formatDisplayAmount(order.triggerPriceUsd, { decimalScale: 2, prefix: "$" });
+  const limitPriceUsd = formatDisplayAmount(order.limitPriceUsd, { decimalScale: 2, prefix: "$" });
+  const minReceivedUsd = formatDisplayAmount(order.form.trades.minOutputAmountPerTrade.usd, { decimalScale: 2, prefix: "$" });
+  const sizePerTradeUsd = formatDisplayAmount(order.form.trades.inputAmountPerTrade.usd, { decimalScale: 2, prefix: "$" });
 
   return (
     <div data-review-details className="mt-3 flex w-full flex-col gap-2 rounded-[14px] border border-primary/25 bg-primary/10 p-3">
@@ -175,7 +169,7 @@ function OrderSuccess({ execution, onClose, onViewOrder }: { execution: OrderExe
 
 function OrderStepPreview({ native, wrapped }: { native: string; wrapped: { address: string; symbol: string } }) {
   const { form } = useOrderReview();
-  const { data: client } = useClient();
+  const { data: client } = useSpotSwapClient();
   const { data: allowance } = useTokenAllowance({
     tokenAddress: wrapped.address,
     spenderAddress: client?.spenderAddress,

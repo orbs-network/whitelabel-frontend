@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { signLeverage } from "../../utils/signing";
 import { useMutation } from "@tanstack/react-query";
 import { useUserAccount } from "../useUserAccount";
-import { useRollupStatus } from "../useRollupStatus";
 import { useActiveAddress } from "@/features/perps/hooks/useActiveAddress";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
 import { useSupportedChainId } from "../useSupportedChainId";
@@ -17,7 +16,6 @@ export const useUpdatePositionLeverage = () => {
   const chainId = useSupportedChainId();
 
   const { refetch: refetchUserAccount } = useUserAccount();
-  const { refetch: refetchRollupStatus } = useRollupStatus();
   return useMutation({
     mutationFn: async ({
       symbol,
@@ -61,7 +59,6 @@ export const useUpdatePositionLeverage = () => {
         });
 
         await refetchUserAccount();
-        refetchRollupStatus();
         onSuccess?.();
         return response;
       } catch (err) {

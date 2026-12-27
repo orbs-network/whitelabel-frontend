@@ -26,7 +26,11 @@ const statusOptions = ORDER_FILTER_OPTIONS.map(value => ({
 }));
 
 export function OrderHistoryPage() {
-  return <OrderHistoryView presentation="page" />;
+  return (
+    <div data-orders-workspace>
+      <OrderHistoryView presentation="page" />
+    </div>
+  );
 }
 
 export function OrderHistoryModal({ initialFilter, open, onOpenChange, onCloseAutoFocus }: {

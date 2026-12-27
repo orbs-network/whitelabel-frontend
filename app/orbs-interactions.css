@@ -11,8 +11,7 @@ html[data-layout="reference"] {
 html[data-layout="reference"] button {
   --orbs-hover-background: var(--orbs-control-hover);
 }
-html[data-layout="reference"] :is(
-  [data-primary-nav-pill], [data-submit-button],
+html[data-layout="reference"] :is([data-submit-button],
   [data-slot="button"][data-variant="default"]
 ) {
   --orbs-hover-background: var(--orbs-primary-gradient-hover);
@@ -25,9 +24,6 @@ html[data-layout="reference"] :is(
 }
 html[data-layout="reference"] button[data-activity-card] {
   --orbs-hover-background: color-mix(in srgb, var(--foreground) 4%, var(--card));
-}
-html[data-layout="reference"] [data-order-row] {
-  --orbs-hover-background: var(--orbs-row-hover);
 }
 html[data-layout="reference"] :is(
   [data-wallet-action="destructive"], [data-hover="danger"]
@@ -65,15 +61,8 @@ html[data-layout="reference"] :is(
   html[data-layout="reference"] [data-balance-action]:hover:not(:disabled) p {
     color: var(--primary);
   }
-  html[data-layout="reference"] [data-trading-modes] a:hover:not([aria-current="page"]) {
-    color: var(--foreground);
-  }
   html[data-layout="reference"] :is(
-    [data-order-details-body] summary, [data-history-table] tbody tr
-  ):hover {
-    background: var(--orbs-row-hover);
-  }
-  html[data-layout="reference"] [data-history-table] tbody tr:hover td[data-label="Actions"] {
+    [data-order-details-body] summary):hover {
     background: var(--orbs-row-hover);
   }
 }
@@ -103,9 +92,6 @@ html[data-layout="reference"] [data-toggle-currencies-button] {
 }
 html[data-layout="reference"] [data-activity-scroll-controls] [data-icon-button] {
   --orbs-icon-background: var(--card);
-}
-html[data-layout="reference"] [data-history-back-button] {
-  --orbs-icon-background: color-mix(in srgb, var(--secondary) 35%, transparent);
 }
 html[data-layout="reference"] [data-sonner-toast] [data-close-button] {
   --orbs-icon-background: var(--popover);

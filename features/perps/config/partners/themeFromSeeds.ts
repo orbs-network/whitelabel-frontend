@@ -163,8 +163,7 @@ function withContrastOn(color: Oklch, backgrounds: Oklch[], ratio: number): Oklc
       }
     }
   }
-  // An unusual seed/override can make a shared foreground impossible. Keep the
-  // best candidate and let checkThemeContrast report the unresolved pairs.
+  // An unusual seed/override can make a shared foreground impossible. Keep the best candidate.
   return best;
 }
 
@@ -382,98 +381,4 @@ export function createTheme(seeds: ThemeSeeds, overrides: Partial<ThemeColors> =
   };
 
   return { ...theme, ...overrides };
-}
-
-export interface ThemeContrastCheck {
-  pair: string;
-  ratio: number;
-  minimum: number;
-  passes: boolean;
-}
-
-/** Contrast of the main text and action pairs, for reviewing a generated theme. */
-export function checkThemeContrast(theme: ThemeColors): ThemeContrastCheck[] {
-  const colorOf = (value: string, field: string, raw: boolean) => {
-    if (HEX_PATTERN.test(value)) return { rgb: parseHex(value, field), alpha: 1 };
-    const css = value.trim().match(/^rgba?\(([^()]*)\)$/i);
-    const channels = css?.[1].trim().split(/[\s,/]+/);
-    if (!channels || (channels.length !== 3 && channels.length !== 4)
-      || channels.some((channel) => !/^[+-]?(?:\d+\.?\d*|\.\d+)%?$/.test(channel))) {
-      throw new Error(`Cannot read color "${field}": ${value}. Use six-digit hex or rgb()/rgba().`);
-    }
-    const renderedChannels = raw ? channels.slice(0, 3) : value.match(/[\d.]+/g)!.slice(0, 3);
-    const rgb = renderedChannels.map((channel) => {
-      // Ordinary variables use index.ts's RGB conversion, which drops alpha
-      // and reads percent numerals as channel values. RAW fills retain CSS alpha.
-      const scale = raw && channel.endsWith('%') ? 2.55 : 1;
-      return Math.min(255, Math.max(0, parseFloat(channel) * scale));
-    }) as [number, number, number];
-    const alpha = raw && channels[3] !== undefined
-      ? Math.min(1, Math.max(0, parseFloat(channels[3]) / (channels[3].endsWith('%') ? 100 : 1)))
-      : 1;
-    return { rgb, alpha };
-  };
-  const backgrounds: Array<keyof ThemeColors> = [
-    'base', 'surface', 'raised', 'hover', 'active', 'input-bg', 'tooltip-bg',
-    'modal-bg', 'badge-bg', 'tab-active', 'tab-inactive', 'button-secondary', 'button-secondary-hover',
-  ];
-  const textTokens: Array<keyof ThemeColors> = [
-    'content', 'content-secondary', 'link', 'up', 'up-light', 'down', 'down-light', 'warning',
-  ];
-  const pairs: Array<[keyof ThemeColors, keyof ThemeColors, number]> = [
-    ...textTokens.flatMap((foreground) => backgrounds.map((background):
-      [keyof ThemeColors, keyof ThemeColors, number] => [foreground, background, 4.5])),
-    ...backgrounds.map((background): [keyof ThemeColors, keyof ThemeColors, number] => ['focus', background, 3]),
-    ['content-inverse', 'button-primary', 4.5],
-    ['content-inverse', 'button-primary-hover', 4.5],
-    ['content-inverse', 'button-primary-bg', 4.5],
-    ['content-inverse', 'button-primary-bg-hover', 4.5],
-    ['trade-long-text', 'button-primary', 4.5],
-    ['trade-long-text', 'button-primary-hover', 4.5],
-    ['trade-long-text', 'button-primary-bg', 4.5],
-    ['trade-long-text', 'button-primary-bg-hover', 4.5],
-    ['trade-short-text', 'short', 4.5],
-    ['trade-short-text', 'short-hover', 4.5],
-    ['trade-side-long-text', 'trade-long-active-bg', 4.5],
-    ['trade-side-long-text', 'trade-side-inactive-bg', 4.5],
-    ['trade-side-short-text', 'trade-short-active-bg', 4.5],
-    ['trade-side-short-text', 'trade-side-inactive-bg', 4.5],
-    ['content-on-up', 'up', 4.5],
-    ['content-on-down', 'down', 4.5],
-    ['content-on-warning', 'warning', 4.5],
-    ['content-on-long', 'long', 4.5],
-    ['content-on-long', 'long-hover', 4.5],
-    // Decorative panel separation; this is not a WCAG control-boundary check.
-    ['edge', 'base', 1.15],
-  ];
-  const rawFills = new Set<keyof ThemeColors>([
-    'button-primary-bg', 'button-primary-bg-hover', 'trade-long-active-bg',
-    'trade-short-active-bg', 'trade-side-inactive-bg',
-  ]);
-  const backdropColors = backgrounds.map((key) => ({ key, rgb: colorOf(theme[key], key, false).rgb }));
-  const measure = (foreground: keyof ThemeColors, background: keyof ThemeColors, minimum: number, opacity = 1): ThemeContrastCheck => {
-    const text = colorOf(theme[foreground], foreground, false).rgb;
-    const fill = colorOf(theme[background], background, rawFills.has(background));
-    const alpha = fill.alpha * opacity;
-    const candidates = alpha === 1 ? [{ key: background, rgb: fill.rgb }]
-      : backdropColors.map(({ key, rgb }) => ({ key, rgb: composite(fill.rgb, alpha, rgb) }));
-    const worst = candidates.reduce((lowest, candidate) =>
-      contrast(text, candidate.rgb) < contrast(text, lowest.rgb) ? candidate : lowest);
-    const ratio = contrast(text, worst.rgb);
-    return {
-      pair: `${foreground} on ${background}${opacity === 1 ? '' : `/${opacity * 100}`}${alpha === 1 ? '' : ` over ${worst.key}`}`,
-      ratio: Math.round(ratio * 100) / 100,
-      minimum,
-      passes: ratio >= minimum,
-    };
-  };
-  const checks = pairs.map(([foreground, background, minimum]) => measure(foreground, background, minimum));
-  for (const [foreground, background, opacity] of [
-    ['content-on-up', 'up', 0.8], ['content-on-down', 'down', 0.9], ['content-on-warning', 'warning', 0.8],
-  ] as const) checks.push(measure(foreground, background, 4.5, opacity));
-  for (const semantic of ['up', 'down', 'warning'] as const) {
-    const opacities = semantic === 'warning' ? [0.1, 0.15, 0.2, 0.3] : [0.05, 0.1, 0.15, 0.2];
-    for (const opacity of opacities) checks.push(measure(semantic, semantic, 4.5, opacity));
-  }
-  return checks;
 }

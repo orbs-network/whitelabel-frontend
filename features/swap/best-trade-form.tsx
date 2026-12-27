@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { FormLabel } from "@/components/ui/form-label";
 import { getUsdValue } from "@/lib/swap/quote-valuation";
-import { ReceiveBreakdown } from "@/features/swap/receive-breakdown";
+import { ReceiveBreakdown } from "./receive-breakdown";
 import { formatDisplayAmount } from "@/lib/token-display";
 import { toAmountUI } from "@/lib/utils";
 import { CurrencyCard } from "@/components/currency-card";
@@ -14,9 +14,9 @@ import { Field } from "@/lib/types";
 import { useTranslations } from "@/lib/use-translations";
 import { FormActionPanel } from "@/components/form-action-panel";
 import { SpotSwapQuoteDeveloperTrigger } from "@developer-tools";
-import { SubmitSwap } from "@/features/swap/review";
-import { SwapQuoteSummary } from "@/features/swap/quote-summary";
-import { SubmitNativeConversion } from "@/features/swap/native-conversion";
+import { SubmitSwap } from "./review";
+import { SwapQuoteSummary } from "./quote-summary";
+import { SubmitNativeConversion } from "./native-conversion";
 
 export function SwapBestTradeForm() {
   const t = useTranslations();

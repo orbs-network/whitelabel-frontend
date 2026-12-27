@@ -9,7 +9,7 @@ import { useBestTradeSwapStore } from "@/lib/hooks/store";
 import { SwapStatus } from "@/lib/types";
 import { getFillTransactionHash, getSwapActivityApiUrl, getSwapActivityId, resolveSwapSettlementOrder, useSwapActivity, type SwapActivity, type SpotSwapActivity } from "@/lib/swap/activity";
 import { swapOrderKey, swapSubmissions } from "@/lib/swap/submissions";
-import { createSwapToasts } from "@/lib/swap/use-swap-toasts";
+import { createSwapToasts } from "./swap-toasts";
 import { OrderSettlementError, watchOrder } from "@/lib/swap/settlement";
 import { spotClientQueryOptions } from "@/lib/spot/queries";
 import { getActiveSpotPartner } from "@/lib/partners/spot";

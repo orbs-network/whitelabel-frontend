@@ -17,7 +17,6 @@
   "dependencies": {
     "@base-org/account": "~2.4.0",
     "@coinbase/wallet-sdk": "~4.3.6",
-    "@gemini-wallet/core": "~0.3.1",
     "@metamask/connect-evm": "~1.4.0",
     "@orbs-network/spot-ui": "2.2.26",
     "@radix-ui/react-avatar": "^1.1.11",
@@ -34,7 +33,6 @@
     "@safe-global/safe-apps-provider": "~0.18.6",
     "@safe-global/safe-apps-sdk": "~9.1.0",
     "@tanstack/react-query": "^5.90.12",
-    "@velora-dex/sdk": "10.0.0",
     "@walletconnect/ethereum-provider": "~2.25.0",
     "@zumer/snapdom": "2.12.0",
     "axios": "^1.20.0",

@@ -4,8 +4,7 @@ import { OrderFilter, OrderStatus, OrderVariant, TimeUnit, type Order } from "@o
 import { formatDateTime } from "@/lib/date";
 import BN from "bignumber.js";
 
-import type { useHistoryOrder } from "@/components/advanced-order/use-order-client";
-
+import type { describeOrder } from "@/lib/spot/history";
 
 /** Order display values only; calculations retain full precision. */
 export function formatActivityNumber(value: string) {
@@ -28,18 +27,7 @@ export const ORDER_FILTER_OPTIONS = [
   OrderFilter.Expired,
 ] as const;
 
-export type DerivedHistoryOrder = NonNullable<
-  ReturnType<typeof useHistoryOrder>
->;
-export type DerivedHistoryFill = DerivedHistoryOrder["fills"][number];
-export type OpenDetailSection = "summary" | "info" | undefined;
-
-export const STATUS_CLASS_NAMES: Record<OrderStatus, string> = {
-  [OrderStatus.Open]: "text-primary",
-  [OrderStatus.Completed]: "text-emerald-400",
-  [OrderStatus.Cancelled]: "text-red-400",
-  [OrderStatus.Expired]: "text-red-400",
-};
+export type DerivedHistoryOrder = ReturnType<typeof describeOrder>;
 
 export const ORDER_TYPE_LABELS: Record<OrderVariant, string> = {
   [OrderVariant.SWAP]: "Swap",
@@ -88,13 +76,6 @@ export function normalizeTimestamp(timestamp?: number) {
   return timestamp < 1_000_000_000_000 ? timestamp * 1000 : timestamp;
 }
 
-export function formatOrderDate(timestamp?: number) {
-  const normalizedTimestamp = normalizeTimestamp(timestamp);
-  if (!normalizedTimestamp) return "";
-
-  return formatDateTime(normalizedTimestamp);
-}
-
 export function formatDetailDate(timestamp?: number) {
   const normalizedTimestamp = normalizeTimestamp(timestamp);
   if (!normalizedTimestamp) return "-";
@@ -129,26 +110,8 @@ export function filterAndSortOrders(orders: Order[], filter: HistoryFilter) {
   return [...filtered].sort((a, b) => b.createdAt - a.createdAt);
 }
 
-export function getOrderStatusLabel(status: OrderStatus) {
-  return getOrderFilterLabel(status as unknown as OrderFilter).toUpperCase();
-}
-
 export function getOrderStatusTitle(status: OrderStatus) {
   return getOrderFilterLabel(status as unknown as OrderFilter);
-}
-
-export function formatDisplayNumber(value?: string | number, decimalScale = 4) {
-  return formatDisplayAmount(value ?? "0", { decimalScale }) || "0";
-}
-
-export function formatTokenValue(
-  amount?: string,
-  symbol?: string,
-  decimalScale = 4,
-) {
-  // Missing decimals produce an empty UI amount; distinguish unknown from a real zero.
-  if (!amount) return "-";
-  return `${formatDisplayNumber(amount, decimalScale)} ${symbol ?? ""}`.trim();
 }
 
 export function isZeroValue(value?: string | number) {

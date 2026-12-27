@@ -125,16 +125,6 @@ export const useSwapStore = create<SwapStore>((set) => ({
     ? { pauseQuote: false, quotePauseOwner: undefined } : state),
 }));
 
-type FormTabStore = {
-  orderHistoryOpen: boolean;
-  setOrderHistoryOpen: (open: boolean) => void;
-};
-
-export const useFormTabStore = create<FormTabStore>((set) => ({
-  orderHistoryOpen: false,
-  setOrderHistoryOpen: (open: boolean) => set({ orderHistoryOpen: open }),
-}));
-
 type OrderSubmitFlowStore = {
   isReviewOpen: boolean;
   setReviewOpen: (open: boolean) => void;

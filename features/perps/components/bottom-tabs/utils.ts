@@ -1,5 +1,6 @@
+import { PROTOCOL_COLLATERAL_DECIMALS } from "@/features/perps/utils/collateral";
 import { getCollateralSymbol } from "@/features/perps/utils/collateralDisplay";
-import { PRICE_SCALE, QUANTITY_SCALE, USDC_DECIMALS } from "@/features/perps/config/constants";
+import { PRICE_SCALE, QUANTITY_SCALE } from "@/features/perps/config/constants";
 import { safeUpperCase } from "@/features/perps/lib/utils";
 import type { Order } from "@/features/perps/types";
 import {
@@ -8,9 +9,6 @@ import {
   formatNumber,
   formatUSD,
 } from "@/features/perps/utils/formatting";
-
-// --- Badge color helpers ---
-
 
 export const TABLE_HEADER_ROW_CLASS =
   "sticky top-0 z-10 h-[30px] border-b border-edge/60 bg-surface/95 backdrop-blur hover:!bg-surface/95 [&_th]:text-[12px] [&_th]:text-content-secondary";
@@ -50,7 +48,7 @@ function formatAmountScaleWithFullPrecision(
   const wholeText = whole.toLocaleString("en-US");
   let fractionText = fraction
     .toString()
-    .padStart(USDC_DECIMALS, "0")
+    .padStart(PROTOCOL_COLLATERAL_DECIMALS, "0")
     .replace(/0+$/, "");
   if (minimumFractionDigits > 0) {
     fractionText = fractionText.padEnd(minimumFractionDigits, "0");

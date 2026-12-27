@@ -166,9 +166,9 @@ The [standalone examples](examples/spot/) show the surrounding wallet steps and 
 | Swap wallet sequence | [lib/swap/execution.ts](lib/swap/execution.ts) |
 | Fill polling | [lib/swap/settlement.ts](lib/swap/settlement.ts) |
 | Reload recovery | [lib/swap/activity.ts](lib/swap/activity.ts) |
-| Advanced-order calculation | [components/advanced-order/use-order-form.ts](components/advanced-order/use-order-form.ts) |
+| Advanced-order calculation | [features/advanced-order/use-order-form.ts](features/advanced-order/use-order-form.ts) |
 | Advanced-order wallet sequence | [lib/spot/execution.ts](lib/spot/execution.ts) |
-| Wallet adapter | [components/advanced-order/hooks.tsx](components/advanced-order/hooks.tsx) |
+| Wallet adapter | [lib/spot/use-wallet-interactions.ts](lib/spot/use-wallet-interactions.ts) |
 | Client cache and wallet history | [lib/spot/queries.ts](lib/spot/queries.ts) |
 | Cancellation | [lib/spot/cancellation.ts](lib/spot/cancellation.ts) |
 | Downloadable code source | [sdk-flow-examples.ts](features/developer-tools/snippets/sdk-flow-examples.ts) |
