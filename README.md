@@ -73,6 +73,24 @@ Keep workflow content and transaction logic in the feature. Add reusable
 variants to the shared controls. Use `Button unstyled` for custom triggers
 that supply their own layout and styles.
 
+## Deploy a local build to Vercel
+
+Install the Vercel CLI, run `vercel login`, then `vercel link` to select the
+project for this checkout. Keep production values in the local Next.js env
+files, such as `.env.production.local`. Shell variables take precedence.
+The first build pulls missing project settings. The script temporarily sets
+aside Vercel's cached production env during the build.
+
+- `yarn deploy --dry-run` shows the project and commands without building or publishing.
+- `yarn deploy --build-only` builds and checks `.vercel/output` locally.
+- `yarn deploy` builds locally and publishes the prebuilt output to **production**.
+
+Keep env files out of Git. The script strips env file references from function
+manifests and rejects env files in the output. Public settings are compiled
+into the app. The script forwards configured branding, partner and RPC values
+to Vercel functions for this deployment by name. Keep secrets out of public
+settings. Review existing project variables for any additional runtime defaults.
+
 ## Checks
 
 Run `yarn test` for the Spot, Perps and shared UI tests. Run `yarn typecheck`,

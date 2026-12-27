@@ -38,10 +38,6 @@ coverage
 # Cursor
 .cursor
 
-# Local deployment scripts
 DEPLOYMENT.md
-scripts/deploy.sh
-scripts/deploy.mjs
-scripts/exclude-prebuilt-env.mjs
 
 .playwright-cli/
