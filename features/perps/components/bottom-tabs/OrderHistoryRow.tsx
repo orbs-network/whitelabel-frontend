@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { venueLabel } from "@/features/perps/hooks/useTradingMarkets";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
 import { TableCell } from "@/components/ui/table";
 import {
@@ -82,7 +83,7 @@ export function OrderHistoryCells({ order }: OrderHistoryRowProps) {
   const filled = isFilledStatus(order.status);
   const quantity = parseHistoryScaled(order.quantity);
   const size = quantity > 0n
-    ? <MarketAmount amount={quantity} symbol={order.symbol} scaled="quantity" />
+    ? <MarketAmount amount={quantity} symbol={order.symbol} venue={order.venue} venueSymbol={order.venueSymbol} scaled="quantity" />
     : "--";
 
   return (
@@ -99,11 +100,12 @@ export function OrderHistoryCells({ order }: OrderHistoryRowProps) {
         {order.symbol ? (
           <SymbolSelectorButton
             symbol={order.symbol}
+            venue={order.venue}
             isClose={direction.label.startsWith("Close")}
             tone={symbolTone}
             className="text-[12px] font-semibold"
           >
-            {getDisplaySymbol(order.symbol)}
+            {getDisplaySymbol(order.symbol)}{order.venue ? ` · ${venueLabel(order.venue)}` : ""}
           </SymbolSelectorButton>
         ) : (
           <span className="text-[12px] font-semibold text-content">--</span>
@@ -167,6 +169,8 @@ export function MobileOrderHistoryCard({
           <MarketAmount
             amount={quantity}
             symbol={order.symbol}
+            venue={order.venue}
+            venueSymbol={order.venueSymbol}
             scaled="quantity"
             suffix={` ${getDisplaySymbol(order.symbol)}`}
           />
@@ -176,11 +180,12 @@ export function MobileOrderHistoryCard({
   const coinValue = order.symbol ? (
     <SymbolSelectorButton
       symbol={order.symbol}
+      venue={order.venue}
       isClose={direction.label.startsWith("Close")}
       tone={symbolTone}
       className="text-[12px] font-bold leading-[15px]"
     >
-      {getDisplaySymbol(order.symbol)}
+      {getDisplaySymbol(order.symbol)}{order.venue ? ` · ${venueLabel(order.venue)}` : ""}
     </SymbolSelectorButton>
   ) : (
     "--"

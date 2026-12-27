@@ -32,7 +32,7 @@ export const LevelRow = memo(function LevelRow({
   return (
     <div
       onClick={() => onPriceClick?.(level.price, level.size)}
-      className={`relative flex items-center flex-1 min-h-[23px] cursor-pointer ${compact ? 'px-1 text-[11px]' : 'px-2 text-[12px]'}`}
+      className={`relative flex flex-1 min-h-[23px] max-h-[30px] items-center cursor-pointer ${compact ? 'px-1 text-[11px]' : 'px-2 text-[12px]'}`}
     >
       <div
         className={`${ORDER_BOOK_DEPTH_FILL_CLASS} ${depthColor}`}

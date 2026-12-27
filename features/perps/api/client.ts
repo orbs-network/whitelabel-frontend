@@ -1,3 +1,4 @@
+import { formatClientOrderId } from "../utils/clientOrderId";
 import axios, {
   AxiosHeaders,
   CanceledError,
@@ -89,6 +90,12 @@ export function isServerUnavailableError(error: AxiosError) {
   }
 
   const status = error.response?.status;
+  const body = error.response?.data;
+  // The trading server answered. Only the requested venue feed is unavailable.
+  if (status === 503 && typeof body === "object" && body !== null &&
+      "code" in body && body.code === "VENUE_MARKET_DATA_UNAVAILABLE") {
+    return false;
+  }
   if (status && SERVER_UNAVAILABLE_STATUSES.has(status)) {
     return true;
   }
@@ -188,4 +195,13 @@ export default apiClient;
 // Helper to generate unique request IDs
 export function generateRequestId(): string {
   return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+}
+
+// Both supported venues accept this 16-byte hexadecimal identity. It is
+// generated before OrderV2 signing and remains the same through execution,
+// reconciliation, TEE receipts, and restart recovery.
+export function generateClientOrderId(): `0x${string}` {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return formatClientOrderId(bytes);
 }

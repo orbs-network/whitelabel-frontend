@@ -4,7 +4,7 @@ import { useActiveAddress } from "./useActiveAddress";
 import { useCurrentPartnerChainKey } from "./useCurrentPartnerChain";
 import { useAppQueryParams } from "./useAppQueryParams";
 
-export function useAuthSession() {
+export function useAuthSession(requiredAddress?: string) {
   const activeAddress = useActiveAddress();
   const partnerChainKey = useCurrentPartnerChainKey();
   const sessions = useAuthStore((s) => s.sessions);
@@ -14,8 +14,10 @@ export function useAuthSession() {
 
   const session = useMemo(() => {
     if (!activeAddress || needsFreshLogin) return null;
+    // A portfolio URL may name someone other than the connected wallet.
+    if (requiredAddress && requiredAddress.toLowerCase() !== activeAddress.toLowerCase()) return null;
     return sessions[getAuthSessionKey(activeAddress, partnerChainKey)] ?? null;
-  }, [activeAddress, partnerChainKey, sessions, needsFreshLogin]);
+  }, [activeAddress, requiredAddress, partnerChainKey, sessions, needsFreshLogin]);
 
   const clearAuth = useCallback(() => {
     if (!activeAddress) return;

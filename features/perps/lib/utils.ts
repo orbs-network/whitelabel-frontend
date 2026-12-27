@@ -159,6 +159,9 @@ export function parsePendingWithdrawalResponse(
 export function parseOrderResponse(res: OrderResponse): Order {
   return {
     orderId: res.orderId,
+    clientOrderId: res.clientOrderId,
+    venue: res.venue,
+    venueSymbol: res.venueSymbol,
     symbol: res.symbol,
     orderType: res.orderType,
     side: res.side,
@@ -196,6 +199,8 @@ export function parsePositionResponse(res: PositionResponse): Position {
 
   return {
     symbol: res.symbol,
+    venue: res.venue,
+    venueSymbol: res.venueSymbol,
     quantity: BigInt(res.quantity),
     entryPrice,
     liquidationPrice,
@@ -233,3 +238,14 @@ export function isWalletAuthorizationError(error: unknown) {
     normalizedMessage.includes("unauthorizedprovidererror")
   );
 }
+
+export const handleTxErrorMessage = (error: Error) => {
+  const normalizedMessage = getErrorMessageParts(error).join(" ").toLowerCase();
+  if (normalizedMessage.includes("rejected")) {
+    return "Transaction rejected";
+  }
+  if (isWalletAuthorizationError(error)) {
+    return "Wallet authorization failed. Reconnect your wallet, switch to the app network, and try again.";
+  }
+  return error.message;
+};

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { TooltipLabel } from "@/components/ui/tooltip-label";
-import { usePrice } from "@/features/perps/hooks/useBinancePrices";
+import { useOrderFormStore } from "@/features/perps/stores/orderFormStore";
+import { useSelectedMarketPrice } from "@/features/perps/hooks/useVenuePrices";
 import {
   useSelectedSymbolLeverageInfo,
   useTradeSymbol,
@@ -14,6 +15,8 @@ import {
 import { useFormatSymbolAmount } from "@/features/perps/hooks/useFormatting";
 import { getChangeSummary } from "./TickerStats.helpers";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
+import { StalePriceLabel } from "./StalePriceLabel";
+import { formatFundingRate } from "@/features/perps/lib/fundingRate";
 
 function TickerStat({
   label,
@@ -79,7 +82,7 @@ export function MarkPriceStat({
   className?: string;
 }) {
   const { symbol, market } = useTradeSymbol();
-  const priceData = usePrice(symbol);
+  const priceData = useSelectedMarketPrice(symbol);
   const price = priceData?.markPrice ?? priceData?.price ?? null;
   const pricePrecision = market?.pricePrecision ?? 2;
   const prevPriceRef = useRef<number | null>(null);
@@ -95,7 +98,7 @@ export function MarkPriceStat({
     if (!el) return;
 
     const color =
-      price > prev ? "rgb(var(--perps-up))" : "rgb(var(--perps-down))";
+      price > prev ? "rgb(var(--color-up))" : "rgb(var(--color-down))";
 
     el.style.transition = "none";
     el.style.color = color;
@@ -123,6 +126,7 @@ export function MarkPriceStat({
           {price !== null
             ? formatNumber(price, { decimalScale: pricePrecision })
             : "--"}
+          <StalePriceLabel isStale={priceData?.isStale} />
         </span>
       }
     />
@@ -131,10 +135,10 @@ export function MarkPriceStat({
 
 const MarkOracleStat = () => {
   const { symbol, market } = useTradeSymbol();
-  const priceData = usePrice(symbol);
+  const priceData = useSelectedMarketPrice(symbol);
   const pricePrecision = market?.pricePrecision ?? 2;
   const markPrice = priceData?.markPrice ?? priceData?.price;
-  const oraclePrice = priceData?.price;
+  const oraclePrice = priceData?.venueStatistics ? priceData.venueStatistics.oraclePrice : priceData?.markOnly ? undefined : priceData?.price;
   const hasPrices = markPrice !== undefined && oraclePrice !== undefined;
   const markColorClass =
     hasPrices && markPrice < oraclePrice ? "text-down" : "text-content";
@@ -195,19 +199,23 @@ export function FundingCountdown({
 
 const VolumeStat = () => {
   const { symbol } = useTradeSymbol();
-  const priceData = usePrice(symbol);
+  const priceData = useSelectedMarketPrice(symbol);
   const format = useFormatSymbolAmount();
   return (
     <TickerStat
       label="24h Volume"
-      value={priceData ? `$${format(priceData.volume24h, symbol)}` : "--"}
+      tooltip="Dollar value traded on the selected exchange during the last 24 hours."
+      value={priceData?.venueStatistics ? (priceData.venueStatistics.quoteVolume24h === undefined ? "--" : `$${formatNumber(priceData.venueStatistics.quoteVolume24h, {decimalScale:2})}`) : priceData && !priceData.markOnly ? `$${format(priceData.volume24h, symbol)}` : "--"}
     />
   );
 };
 
 const OpenInterestStat = () => {
   const { data: leverageInfo } = useSelectedSymbolLeverageInfo();
-  const openInterest = leverageInfo?.aggregateNotional
+  const {symbol} = useTradeSymbol();
+  const venue = useOrderFormStore((state) => state.venue);
+  const priceData = useSelectedMarketPrice(symbol);
+  const openInterest = venue ? priceData?.venueStatistics?.openInterestNotional : leverageInfo?.aggregateNotional
     ? amountScaleToDisplayNumber(leverageInfo.aggregateNotional)
     : undefined;
 
@@ -226,7 +234,7 @@ const OpenInterestStat = () => {
 
 const FundingStat = () => {
   const { symbol } = useTradeSymbol();
-  const priceData = usePrice(symbol);
+  const priceData = useSelectedMarketPrice(symbol);
   return (
     <TickerStat
       label="Funding / Countdown"
@@ -236,7 +244,7 @@ const FundingStat = () => {
             <span
               className={priceData.fundingRate >= 0 ? "text-up" : "text-down"}
             >
-              {(priceData.fundingRate * 100).toFixed(4)}%
+              {formatFundingRate(priceData.fundingRate, priceData.fundingIntervalHours)}
             </span>
             <span className="mx-1 text-content"></span>
             <FundingCountdown nextFundingTime={priceData.nextFundingTime} />
@@ -252,10 +260,10 @@ const FundingStat = () => {
 
 const ChangeStat = ({ hideLabel = false }: { hideLabel?: boolean }) => {
   const { symbol } = useTradeSymbol();
-  const priceData = usePrice(symbol);
+  const priceData = useSelectedMarketPrice(symbol);
   const summary = getChangeSummary({
     price: priceData?.price,
-    priceChangePercent: priceData?.priceChangePercent,
+    priceChangePercent: priceData?.venueStatistics ? priceData.venueStatistics.priceChangePercent : priceData?.markOnly ? undefined : priceData?.priceChangePercent,
   });
 
   return (

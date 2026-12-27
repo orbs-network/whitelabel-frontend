@@ -1,3 +1,4 @@
+import { resolveVenueMarket, resolveVenueUserRisk } from "@/features/perps/utils/venueMarkets";
 import type { SystemConfig } from "@/features/perps/api/tee";
 import { PRICE_SCALE, QUANTITY_SCALE } from "@/features/perps/config/constants";
 import type {
@@ -10,6 +11,7 @@ import type {
 import { safeUpperCase } from "@/features/perps/lib/utils";
 import { toDomainPrice } from "@/features/perps/utils/formatting";
 import BN from "perps-bignumber";
+import { isPriceStale } from "@/features/perps/utils/priceFreshness";
 
 export const DEFAULT_POSITION_LEVERAGE = 20;
 export const DEFAULT_TRADING_FEE_RATE_BPS = 10;
@@ -33,7 +35,7 @@ function resolveScaledMarkPrice(
   position: Position,
   markPrice?: number,
 ): bigint | undefined {
-  // Prefer live Binance mark price. Fall back to the latest backend mark price
+  // Prefer the position's venue mark. Fall back to the latest backend mark price
   // so display math still works while the websocket is warming up.
   return domainPriceFromMark(markPrice) ?? position.currentPrice;
 }
@@ -64,8 +66,12 @@ function sameMarketSymbol(left: string, right: string) {
 export function resolvePositionPrice(
   prices: Record<string, PriceData>,
   symbol: string,
+  venue?: string,
 ): number | undefined {
-  const priceData = getPriceData(prices, symbol);
+  // Never fall back to a symbol-only (Binance) quote for a venue-qualified market.
+  const priceData = venue ? prices[`${venue}:${symbol}`] : getPriceData(prices, symbol);
+  if (isPriceStale(priceData)) return undefined;
+  if (venue) return priceData?.markPrice;
   return priceData?.markPrice ?? priceData?.price;
 }
 
@@ -74,8 +80,16 @@ export function resolvePositionLeverage(
   leveragePreferences?: Record<string, number>,
   leverageOverride?: number,
   teeConfig?: SystemConfig,
+  venue?: string,
 ) {
   const base = symbol.endsWith("USDT") ? symbol.slice(0, -4) : symbol;
+  if (venue) {
+    const preference = leverageOverride ?? leveragePreferences?.[`${venue}:${symbol}`];
+    if (preference !== undefined && preference > 0) return preference;
+    if (venue !== "BINANCE" && venue !== "HYPERLIQUID") return 0;
+    const market = resolveVenueMarket(teeConfig, symbol, venue)?.market;
+    return market ? resolveVenueUserRisk(teeConfig, market)?.defaultLeverage ?? 0 : 0;
+  }
   const symbolConfig =
     teeConfig?.symbolConfigs[symbol] ?? teeConfig?.symbolConfigs[base];
   // Order of truth for display IM: explicit row override, user preference,
@@ -121,12 +135,13 @@ export function calculateTotalPositionInitialMargin(
   teeConfig?: SystemConfig,
 ) {
   return positions.reduce((total, position) => {
-    const markPrice = resolvePositionPrice(prices, position.symbol);
+    const markPrice = resolvePositionPrice(prices, position.symbol, position.venue);
     const leverage = resolvePositionLeverage(
       position.symbol,
       leveragePreferences,
       undefined,
       teeConfig,
+      position.venue,
     );
     return total + calculatePositionInitialMargin(position, leverage, markPrice);
   }, 0n);
@@ -141,6 +156,7 @@ export function calculateSideAwareAvailableBalance({
   leveragePreferences,
   teeConfig,
   leverageOverride,
+  venue,
 }: {
   availableBalance: bigint;
   positions: Position[];
@@ -150,10 +166,17 @@ export function calculateSideAwareAvailableBalance({
   leveragePreferences?: Record<string, number>;
   teeConfig?: SystemConfig;
   leverageOverride?: number;
+  // When provided, only the position on this venue counts as the one the
+  // order would reduce; positions for the same symbol on other venues are
+  // independent exposures.
+  venue?: string;
 }) {
   const baseAvailable = maxBigInt(availableBalance, 0n);
   const position = positions.find(
-    (item) => sameMarketSymbol(item.symbol, symbol) && item.quantity !== 0n,
+    (item) =>
+      sameMarketSymbol(item.symbol, symbol) &&
+      item.quantity !== 0n &&
+      (venue === undefined || item.venue === venue),
   );
 
   if (!position) return baseAvailable;
@@ -168,8 +191,10 @@ export function calculateSideAwareAvailableBalance({
     leveragePreferences,
     leverageOverride,
     teeConfig,
+    venue ?? position.venue,
   );
-  const markPrice = resolvePositionPrice(prices, position.symbol);
+  const markPrice = resolvePositionPrice(prices, position.symbol, position.venue);
+  if (venue && markPrice === undefined) return baseAvailable;
   const positionInitialMargin = calculatePositionInitialMargin(
     position,
     leverage,
@@ -220,10 +245,21 @@ function lookupMarginalMMRBps(
   symbol: string,
   riskConfig?: RiskConfigResponse,
   teeConfig?: SystemConfig,
+  venue?: string,
 ) {
   const base = symbol.endsWith("USDT") ? symbol.slice(0, -4) : symbol;
   if (notional <= 0n) return 0;
 
+  if (venue) {
+    if (venue !== "BINANCE" && venue !== "HYPERLIQUID") return 0;
+    const market = resolveVenueMarket(teeConfig, symbol, venue)?.market;
+    const risk = market ? resolveVenueUserRisk(teeConfig, market) : undefined;
+    for (const bracket of risk?.mmBrackets ?? []) {
+      const maximum = displayAmountToAmountScale(bracket.maxNotional);
+      if (maximum === 0n || notional <= maximum) return bracket.mmrBps;
+    }
+    return 0;
+  }
   const riskBrackets =
     riskConfig?.symbols[symbol]?.mmBrackets ??
     riskConfig?.symbols[base]?.mmBrackets;
@@ -257,7 +293,7 @@ function resolvePendingOrderBasePrice(
 
   // Match backend display behavior: when a pending order has no explicit limit
   // price, use the live mark price as its base display price.
-  const markPrice = resolvePositionPrice(prices, order.symbol);
+  const markPrice = resolvePositionPrice(prices, order.symbol, order.venue);
   return domainPriceFromMark(markPrice);
 }
 
@@ -278,6 +314,7 @@ function applyMarketOrderImpact(
     order.symbol,
     riskConfig,
     teeConfig,
+    order.venue,
   );
   if (impactBps <= 0) return basePrice;
 
@@ -297,7 +334,7 @@ export function calculatePendingOrderOpenLoss(
     if (!shouldReservePendingOrder(order)) return total;
 
     const markPrice = domainPriceFromMark(
-      resolvePositionPrice(prices, order.symbol),
+      resolvePositionPrice(prices, order.symbol, order.venue),
     );
     const basePrice = resolvePendingOrderBasePrice(order, prices);
     if (!markPrice || !basePrice) return total;
@@ -333,6 +370,8 @@ export function calculatePendingOrderInitialMargin(
   riskConfig?: RiskConfigResponse,
 ) {
   type SymbolOrders = {
+    symbol: string;
+    venue?: string;
     bidOrderValue: bigint;
     askOrderValue: bigint;
   };
@@ -358,7 +397,10 @@ export function calculatePendingOrderInitialMargin(
     const orderValue =
       (order.quantity * orderPrice) /
       (QUANTITY_SCALE * ORDER_PRICE_TO_AMOUNT_PRICE_DIVISOR);
-    const existing = symbolOrders.get(order.symbol) ?? {
+    const marketKey = order.venue ? `${order.venue}:${order.symbol}` : order.symbol;
+    const existing = symbolOrders.get(marketKey) ?? {
+      symbol: order.symbol,
+      venue: order.venue,
       bidOrderValue: 0n,
       askOrderValue: 0n,
     };
@@ -367,7 +409,7 @@ export function calculatePendingOrderInitialMargin(
     } else {
       existing.askOrderValue += orderValue;
     }
-    symbolOrders.set(order.symbol, existing);
+    symbolOrders.set(marketKey, existing);
     totalPendingFees += applyBps(orderValue, feeRateBps);
   }
 
@@ -381,8 +423,9 @@ export function calculatePendingOrderInitialMargin(
   );
   let totalExposureIM = 0n;
 
-  for (const [symbol, orderData] of symbolOrders) {
-    const markPrice = domainPriceFromMark(resolvePositionPrice(prices, symbol));
+  for (const orderData of symbolOrders.values()) {
+    const { symbol, venue } = orderData;
+    const markPrice = domainPriceFromMark(resolvePositionPrice(prices, symbol, venue));
     if (!markPrice) continue;
 
     const leverage = resolvePositionLeverage(
@@ -390,10 +433,16 @@ export function calculatePendingOrderInitialMargin(
       leveragePreferences,
       undefined,
       teeConfig,
+      venue,
     );
+    if (leverage <= 0) continue;
     let positionNotional = 0n;
     let positionIM = 0n;
-    const position = positions.find((p) => p.symbol === symbol);
+    const position = positions.find(
+      (candidate) =>
+        candidate.symbol === symbol &&
+        (venue === undefined || candidate.venue === venue),
+    );
     if (position && position.quantity !== 0n) {
       positionNotional =
         (position.quantity * markPrice) /
@@ -488,7 +537,7 @@ export function calculateTotalUnrealizedPnL(
   prices: Record<string, PriceData>,
 ) {
   return positions.reduce((total, position) => {
-    const markPrice = resolvePositionPrice(prices, position.symbol);
+    const markPrice = resolvePositionPrice(prices, position.symbol, position.venue);
     return total + calculatePositionUnrealizedPnL(position, markPrice);
   }, 0n);
 }
@@ -499,7 +548,7 @@ export function calculateTotalNetUnrealizedPnL(
   feeRateBps: number,
 ) {
   return positions.reduce((total, position) => {
-    const markPrice = resolvePositionPrice(prices, position.symbol);
+    const markPrice = resolvePositionPrice(prices, position.symbol, position.venue);
     return total + calculatePositionNetUnrealizedPnL(position, markPrice, feeRateBps);
   }, 0n);
 }
@@ -525,7 +574,7 @@ export function calculateTotalMaintenanceMargin(
   prices: Record<string, PriceData>,
 ) {
   return positions.reduce((total, position) => {
-    const markPrice = resolvePositionPrice(prices, position.symbol);
+    const markPrice = resolvePositionPrice(prices, position.symbol, position.venue);
     return total + calculatePositionMaintenanceMargin(position, markPrice);
   }, 0n);
 }

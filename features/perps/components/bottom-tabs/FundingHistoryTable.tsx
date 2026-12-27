@@ -31,6 +31,8 @@ import {
   type MobileSummaryField,
 } from "./MobileSummaryRow";
 import { buildTimestampedCsvFilename } from "./csvExport";
+import { fundingRowKey } from "@/features/perps/lib/fundingHistory";
+import { fundingCoinLabel } from "./fundingHistoryDisplay";
 
 type FundingSortColumn = "time" | "coin" | "payment" | "direction";
 
@@ -84,7 +86,8 @@ function compareFundingRows(
     case "coin":
       return (
         compareText(getDisplaySymbol(left.symbol), getDisplaySymbol(right.symbol)) ||
-        compareText(left.symbol, right.symbol)
+        compareText(left.symbol, right.symbol) ||
+        compareText(left.venue ?? "", right.venue ?? "")
       );
     case "payment":
       return compareBigInt(parseAmount(left), parseAmount(right));
@@ -130,10 +133,11 @@ export function MobileFundingCard({ row }: { row: OrderHistoryItem }) {
       value: row.symbol ? (
         <SymbolSelectorButton
           symbol={row.symbol}
+          venue={row.venue}
           isClose={isPay}
           className="text-[12px] font-bold leading-[15px]"
         >
-          {getDisplaySymbol(row.symbol)}
+          {fundingCoinLabel(row)}
         </SymbolSelectorButton>
       ) : (
         "--"
@@ -173,7 +177,7 @@ function FundingCells({ row }: { row: OrderHistoryItem }) {
         {formatTimestamp(row.timestamp)}
       </TableCell>
       <TableCell className={FUNDING_CELL_CLASS}>
-        {row.symbol ? getDisplaySymbol(row.symbol) : "--"}
+        {fundingCoinLabel(row)}
       </TableCell>
       <TableCell className={FUNDING_CELL_CLASS}>
         {formatFundingPaymentAmount(absPayment)}
@@ -238,7 +242,7 @@ export function FundingHistoryTable({
       fetchRows: fetchCsvRows,
       columns: [
         { header: t("Time"), value: (row: OrderHistoryItem) => formatTimestamp(row.timestamp) },
-        { header: t("Coin"), value: (row: OrderHistoryItem) => row.symbol ? getDisplaySymbol(row.symbol) : "--" },
+        { header: t("Coin"), value: (row: OrderHistoryItem) => fundingCoinLabel(row) },
         {
           header: t("Payment"),
           value: (row: OrderHistoryItem) => {
@@ -271,7 +275,7 @@ export function FundingHistoryTable({
       label="Funding History"
       data={sortedFunding}
       csvExport={csvExport}
-      computeItemKey={(_, row) => `${row.id}-${row.timestamp}`}
+      computeItemKey={(_, row) => fundingRowKey(row)}
       pageSize={pageSize}
       total={total}
       fetchNextPage={fetchNextPage}

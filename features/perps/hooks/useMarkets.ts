@@ -5,8 +5,10 @@ import { useTeeConfig } from "./useTeeConfig";
 import { useCurrentPartnerChain } from "./useCurrentPartnerChain";
 import { getDisplaySymbol, getMarketFromMarketsList } from "@/features/perps/lib/utils";
 import type { SymbolConfig, SystemConfig } from "@/features/perps/api/tee";
+import { configuredMarketMetadata } from "@/features/perps/utils/marketMetadata";
 
 const MARKETS_KEY = ["markets"] as const;
+export const MARKETS_REFETCH_INTERVAL = 60_000;
 
 export function getMarketsQueryKey(chainId: number) {
   return [...MARKETS_KEY, chainId] as const;
@@ -45,6 +47,33 @@ export function filterMarketsByTeeConfig(
   });
 }
 
+export function multiVenueMarketMetadata(config: SystemConfig): MarketInfo[] {
+  return Object.entries(config.multiVenue?.markets ?? {}).flatMap(([symbol, policy]) => {
+    if (policy.canonicalSymbol !== symbol || (!policy.binanceVenueSymbol && !policy.hyperliquidVenueSymbol)) return [];
+    const configured = configuredMarketMetadata(symbol, config.symbolConfigs[symbol]);
+    if (!configured) return [];
+    return [configured];
+  });
+}
+
+// Config and query results are immutable snapshots. Share the derived catalog
+// across all readers, rather than rebuilding it once per component.
+const metadataCache = new WeakMap<SystemConfig["symbolConfigs"], {
+  policy: SystemConfig["multiVenue"];
+  source: MarketInfo[] | undefined;
+  data: MarketInfo[] | undefined;
+}>();
+
+function marketMetadata(config: SystemConfig | undefined, source: MarketInfo[] | undefined) {
+  if (!config) return undefined;
+  const previous = metadataCache.get(config.symbolConfigs);
+  if (previous && previous.policy === config.multiVenue && (config.multiVenue || previous.source === source)) return previous.data;
+  const data = config.multiVenue ? multiVenueMarketMetadata(config)
+    : filterMarketsByTeeConfig(source, config.symbolConfigs);
+  metadataCache.set(config.symbolConfigs, { policy: config.multiVenue, source, data });
+  return data;
+}
+
 export function useMarkets() {
   const queryClient = useQueryClient();
   const teeConfigQuery = useTeeConfig();
@@ -53,19 +82,17 @@ export function useMarkets() {
   const query = useQuery({
     queryKey: getMarketsQueryKey(chainId),
     queryFn: ({ signal }) => fetchMarkets(signal),
+    enabled: !!teeConfigQuery.data && !teeConfigQuery.data.multiVenue,
     staleTime: 5 * 60 * 1000,
+    // T-016: the lane's split status (`adjustment`) rides on this catalogue;
+    // poll it so a close-only window or an adjustment shows within a minute.
+    refetchInterval: MARKETS_REFETCH_INTERVAL,
     retry: 10,
     retryOnMount: false,
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
   });
 
-  const data = useMemo(
-    () => filterMarketsByTeeConfig(
-      query.data,
-      teeConfigQuery.data?.symbolConfigs,
-    ),
-    [query.data, teeConfigQuery.data?.symbolConfigs],
-  );
+  const data = marketMetadata(teeConfigQuery.data, query.data);
 
   const hasServiceError = query.failureCount > 0 || query.isError
     || teeConfigQuery.failureCount > 0 || teeConfigQuery.isError
@@ -91,9 +118,10 @@ export function useMarkets() {
     hasServiceError,
     isUnavailable: data === undefined && hasServiceError,
     refetch,
+
     isFetching: query.isFetching || teeConfigQuery.isFetching,
-    isLoading: query.isLoading || teeConfigQuery.isLoading,
-    isPending: query.isPending || teeConfigQuery.isPending,
+    isLoading: teeConfigQuery.isLoading || (!teeConfigQuery.data?.multiVenue && query.isLoading),
+    isPending: teeConfigQuery.isPending || (!teeConfigQuery.data?.multiVenue && query.isPending),
   };
 }
 

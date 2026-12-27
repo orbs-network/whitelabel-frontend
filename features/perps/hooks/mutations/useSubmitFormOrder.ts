@@ -1,6 +1,11 @@
-import { failureReason } from "@/features/perps/lib/failureReason";
+import { useAffiliateGate } from "../useAffiliateGate";
+import { useTradingWriteQueue } from "./useTradingWriteQueue";
+import { UnconfirmedOrderError } from "./reconcileOrder";
+import { adjustmentMessage } from "../../lib/symbolAdjustment";
 import { getCollateralSymbol } from "@/features/perps/utils/collateralDisplay";
+import { getSymbolAdjustmentErrorDescription } from "@/features/perps/lib/symbolAdjustment";
 import type { OrderSide, OrderType, TimeInForce } from "../../types";
+import { isAxiosError } from "axios";
 import { useMutation } from "@tanstack/react-query";
 import { useOrderFormStore } from "@/features/perps/stores/orderFormStore";
 import {
@@ -14,6 +19,7 @@ import { useFormMarginInfo } from "@/features/perps/hooks/order-form/useFormMarg
 import { useMarket } from "../useMarkets";
 import {
   getSubmitOrderErrorTitle,
+  getSubmitOrderErrorMessage,
   useSubmitOrder,
   type CreateOrderInput,
   type BracketOrderInput,
@@ -23,15 +29,16 @@ import { useSubmitOrderSuccessTitle } from "../useFormatFillMessage";
 import { useAccountSymbolLeverage, useUserAccount } from "../useUserAccount";
 import { getReduceOnlyMaxQuantity } from "@/features/perps/utils/orderSizing";
 import { useSymbolConfig } from "../useSymbolConfig";
-import { useSelectedSymbolLeverageInfo, useTradeSymbol } from "../useSelectTradeSymbol";
+import { useSelectedSymbolMaxLeverage, useTradeSymbol } from "../useSelectTradeSymbol";
 import { toast } from "sonner";
 import { useOrderOperationsStore } from "@/features/perps/stores/orderOperationsStore";
 import { useOnOrdersChangeCallback } from "./useOnOrdersChangeCallback";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
-import { useAffiliateGate } from "@/features/perps/hooks/useAffiliateGate";
 import {
   getInvalidAttachedTpSlTriggerPriceMessage,
 } from "@/features/perps/lib/tpSlValidation";
+import { useMultiVenueCapabilities } from "../useMultiVenueCapabilities";
+
 
 type LogFn = (reason: string, extra?: Record<string, unknown>) => void;
 
@@ -241,14 +248,17 @@ function buildBracket(
 export function useSubmitFormOrder() {
   const { t } = useTranslation();
   const { mutateAsync: submitOrder } = useSubmitOrder();
-  const ensureAffiliate = useAffiliateGate();
   const {
     marginInfo,
     effectiveReduceOnly,
     selectedOrderPrice,
+    orderSizingStepSize,
+    orderSizingQuantityPrecision,
+    orderSizingMinNotional,
   } = useFormMarginInfo();
   const {
     side,
+    venue,
     uiOrderType,
     price,
     closePosition,
@@ -262,11 +272,12 @@ export function useSubmitFormOrder() {
     resetAttachedExits,
   } = useOrderFormStore();
   const { symbol } = useTradeSymbol();
+  const multiVenue = useMultiVenueCapabilities(symbol);
   const getSubmitOrderSuccessTitle = useSubmitOrderSuccessTitle(symbol);
   const market = useMarket(symbol);
-  const symbolConfig = useSymbolConfig(symbol);
-  const { refetch: refetchLeverageInfo } = useSelectedSymbolLeverageInfo();
-  const { leverage: userLeverage } = useAccountSymbolLeverage(symbol);
+  const symbolConfig = useSymbolConfig(symbol, multiVenue.enabled ? venue : undefined);
+  const { refetch: refetchMaxLeverage } = useSelectedSymbolMaxLeverage(!multiVenue.enabled);
+  const { leverage: userLeverage } = useAccountSymbolLeverage(symbol, venue);
   const { data: userAccount } = useUserAccount();
   const { mutateAsync: refetchOrders } = useOnOrdersChangeCallback();
   const beginOrderReplacement = useOrderOperationsStore(
@@ -275,6 +286,8 @@ export function useSubmitFormOrder() {
   const endOrderReplacement = useOrderOperationsStore(
     (state) => state.endOrderReplacement,
   );
+  const createQueue = useTradingWriteQueue();
+  const ensureAffiliate = useAffiliateGate();
 
   const orderType: OrderType = uiOrderType;
   const pricePrecision = market?.pricePrecision ?? 2;
@@ -297,15 +310,26 @@ export function useSubmitFormOrder() {
 
   return useMutation({
     mutationFn: async () => {
+      if (
+        multiVenue.isLoading ||
+        multiVenue.isPending ||
+        multiVenue.isFetched === false
+      ) {
+        throw new Error("Trading availability is still loading. Try again in a moment.");
+      }
+      if (multiVenue.isError) {
+        throw new Error("Trading availability could not be verified. Refresh and try again.");
+      }
       const requestedQuantity = toScaledQuantityWithStep(
         marginInfo.derivedQuantity,
-        symbolConfig?.stepSize,
-        market?.quantityPrecision ?? 3,
+        orderSizingStepSize,
+        orderSizingQuantityPrecision,
       );
       const reduceOnlyMaxQuantity = getReduceOnlyMaxQuantity(
         userAccount?.positions ?? [],
         symbol,
         side,
+        multiVenue.enabled ? venue ?? undefined : undefined,
       );
       const shouldCloseOppositeImmediately = orderType !== "LIMIT";
       const hasOppositeLivePosition =
@@ -344,7 +368,7 @@ export function useSubmitFormOrder() {
         isFlipOrder,
         remainderQuantity: quantity,
         selectedOrderPrice,
-        minNotional: symbolConfig?.minNotional,
+        minNotional: orderSizingMinNotional,
         t,
         log,
       });
@@ -367,6 +391,23 @@ export function useSubmitFormOrder() {
         skipRiskEngine: skipRiskEngine || undefined,
       };
 
+      if (multiVenue.enabled) {
+        const selectedVenue = multiVenue.markets.find(
+          (entry) => entry.market.venue === venue,
+        );
+        if (!selectedVenue) {
+          throw new Error("Choose an execution venue before submitting");
+        }
+        if (!effectiveReduceOnly && !isOppositeCloseOnly && !closePosition) {
+          if (!isOppositeLimitReduce && !selectedVenue.openEnabled) throw new Error(`${selectedVenue.market.venue} is close-only`);
+          if (!selectedVenue.fundingReady) throw new Error(t("Syncing funding…"));
+        }
+        input.market = selectedVenue.market;
+        if (skipRiskEngine) {
+          throw new Error("TEE risk validation cannot be skipped in multi-venue mode");
+        }
+      }
+
       if (!isOppositeCloseOnly && orderType === "LIMIT") {
         input.price = parseLimitPrice(
           price,
@@ -387,7 +428,8 @@ export function useSubmitFormOrder() {
       // Verify user's leverage doesn't exceed the latest max
 
       const validationFn = async () => {
-        const latestMaxLeverage = (await refetchLeverageInfo()).data?.symbolMaxLeverage ?? 0;
+        if (multiVenue.enabled) return;
+        const latestMaxLeverage = (await refetchMaxLeverage()).data ?? 0;
         if (latestMaxLeverage && userLeverage > latestMaxLeverage) {
           throw new Error(
             `Your leverage (${userLeverage}x) exceeds the current maximum (${latestMaxLeverage}x). Please reduce your leverage before placing this order.`,
@@ -435,7 +477,11 @@ export function useSubmitFormOrder() {
           });
         }
 
+        const enqueue = createQueue();
         if (isFlipOrder && !isFlipCloseOnly) {
+          if (market?.adjustment) {
+            throw new Error(t(adjustmentMessage(market.adjustment)));
+          }
           // Check affiliate eligibility before closing either leg of a flip.
           await ensureAffiliate();
           // Reject a known-invalid opening leg before closing the live position.
@@ -443,6 +489,7 @@ export function useSubmitFormOrder() {
           await validationFn();
           const closeInput: CreateOrderInput = {
             symbol,
+            market: input.market,
             orderType: "MARKET",
             side,
             quantity: reduceOnlyMaxQuantity,
@@ -450,13 +497,16 @@ export function useSubmitFormOrder() {
             timeInForce: "GTC" as TimeInForce,
           };
 
-          await submitOrder({ input: closeInput });
+          const close = await enqueue(() => submitOrder({ input: closeInput }));
+          if (close.status !== "FILLED" || (close.quantity && BigInt(close.quantity) < closeInput.quantity)) {
+            throw new UnconfirmedOrderError(t("Check your positions and Order History before submitting another order."));
+          }
         }
 
-        const response = await submitOrder({
+        const response = await enqueue(() => submitOrder({
           input,
           validationFn: isOppositeCloseOnly ? undefined : validationFn,
-        });
+        }));
         await refetchOrders();
         toast.success(getSubmitOrderSuccessTitle(response, input), {
           id: toastId,
@@ -464,6 +514,9 @@ export function useSubmitFormOrder() {
         });
         return response;
       } catch (error) {
+        if (isAxiosError(error) && error.response?.data?.code === "FUNDING_SYNC_UNAVAILABLE") {
+          void multiVenue.refetch();
+        }
         if (pauseAccountRefresh) {
           try {
             await refetchOrders();
@@ -471,9 +524,13 @@ export function useSubmitFormOrder() {
             console.error(refetchError);
           }
         }
-        toast.error(getSubmitOrderErrorTitle(input, t), {
-          description: failureReason(error),
+        if (error instanceof UnconfirmedOrderError) {
+          toast.warning(t("Fill not confirmed yet"), { description: error.message, id: toastId, duration: 8000 });
+          throw error;
+        }
+        toast.error(getSubmitOrderErrorTitle(input, t, error), {
           id: toastId,
+          description: getSymbolAdjustmentErrorDescription(error, t) ?? getSubmitOrderErrorMessage(error, t),
           duration: 6000,
         });
         throw error;

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { OrderSide, UIOrderType } from '../types';
+import type { OrderSide, UIOrderType, Venue } from '../types';
 
 export type SizeUnit = "asset" | "usd";
 export type SizeSource = "input" | "slider";
@@ -13,8 +13,23 @@ const clearedAttachedExits = {
   stopLossLimitPrice: '',
 };
 
+// A market change (symbol or venue) empties every number the user typed for the
+// old market. Sizes are in the old market's base unit and prices in its quote
+// range, so neither is converted: 0.007 ETH must not become 0.007 BTC (MV-15).
+// Side, order type, size unit and the reduce-only flag are kept.
+const clearedMarketDraft = {
+  sizeValue: '',
+  sizeSource: 'slider' as SizeSource,
+  marginPercent: 0,
+  price: '',
+  stopPrice: '',
+  ...clearedAttachedExits,
+};
+
 export interface OrderFormState {
+  sizeSymbol?: string;
   side: OrderSide;
+  venue: Venue | null;
   uiOrderType: UIOrderType;
   marginPercent: number;
   sizeValue: string;
@@ -28,6 +43,8 @@ export interface OrderFormState {
   stopLossPrice: string;
   stopLossLimitPrice: string;
   attachedExitsResetKey: number;
+  /** Bumped on every market change; components drop state kept for the old market. */
+  marketResetKey: number;
   reduceOnly: boolean;
   closePosition: boolean;
   skipRiskEngine: boolean;
@@ -35,9 +52,9 @@ export interface OrderFormState {
 }
 
 interface OrderFormStore extends OrderFormState {
-  sizeSymbol?: string;
 
   setSide: (side: OrderSide) => void;
+  setVenue: (venue: Venue | null) => void;
   setUiOrderType: (uiOrderType: UIOrderType) => void;
   setMarginPercent: (marginPercent: number) => void;
   setSizeFromInput: (value: string, marginPercent: number) => void;
@@ -56,7 +73,7 @@ interface OrderFormStore extends OrderFormState {
   setSkipRiskEngine: (skipRiskEngine: boolean) => void;
   onOrderBookPrice: (price: number, size?: number) => void;
   setSizeUnit: (unit: SizeUnit) => void;
-  resetSize: () => void;
+  resetForMarketChange: () => void;
 }
 
 function formatOrderBookSizeForInput(
@@ -76,6 +93,7 @@ function formatOrderBookSizeForInput(
 
 export const useOrderFormStore = create<OrderFormStore>((set) => ({
   side: 'BUY',
+  venue: null,
   uiOrderType: 'MARKET',
   marginPercent: 0,
   sizeValue: '',
@@ -89,6 +107,7 @@ export const useOrderFormStore = create<OrderFormStore>((set) => ({
   stopLossPrice: '',
   stopLossLimitPrice: '',
   attachedExitsResetKey: 0,
+  marketResetKey: 0,
   reduceOnly: false,
   closePosition: false,
   skipRiskEngine: false,
@@ -99,6 +118,12 @@ export const useOrderFormStore = create<OrderFormStore>((set) => ({
     ...(state.side !== side
       ? { ...clearedAttachedExits, attachedExitsResetKey: state.attachedExitsResetKey + 1 }
       : {}),
+  })),
+  setVenue: (venue) => set((state) => state.venue === venue ? {} : ({
+    venue,
+    ...clearedMarketDraft,
+    attachedExitsResetKey: state.attachedExitsResetKey + 1,
+    marketResetKey: state.marketResetKey + 1,
   })),
   setUiOrderType: (uiOrderType) => set((state) => ({
     uiOrderType,
@@ -151,5 +176,9 @@ export const useOrderFormStore = create<OrderFormStore>((set) => ({
     return nextState;
   }),
   setSizeUnit: (sizeUnit) => set({ sizeUnit }),
-  resetSize: () => set({ marginPercent: 0, sizeValue: '', sizeSource: 'slider' }),
+  resetForMarketChange: () => set((state) => ({
+    ...clearedMarketDraft,
+    attachedExitsResetKey: state.attachedExitsResetKey + 1,
+    marketResetKey: state.marketResetKey + 1,
+  })),
 }));

@@ -225,7 +225,8 @@ export function OrdersTable({ readOnly = false }: { readOnly?: boolean }) {
         },
         {
           header: t("Coin"),
-          value: (order: Order) => getDisplaySymbol(order.symbol),
+          value: (order: Order) =>
+            `${getDisplaySymbol(order.symbol)}${order.venue ? ` · ${order.venue}` : ""}`,
         },
         {
           header: t("Direction"),
@@ -303,7 +304,7 @@ export function OrdersTable({ readOnly = false }: { readOnly?: boolean }) {
         label="Orders"
         data={sortedOrders}
         csvExport={csvExport}
-        computeItemKey={(_, order) => `${order.orderId}-${order.timestamp}`}
+        computeItemKey={(_, order) => `${order.venue ?? "LEGACY"}-${order.orderId}-${order.timestamp}`}
         estimatedRowHeight={30}
         showTableHeaderWhenEmpty
         fixedHeaderContent={() => (

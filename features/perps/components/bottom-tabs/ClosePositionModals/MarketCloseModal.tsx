@@ -1,4 +1,3 @@
-import { failureReason } from "@/features/perps/lib/failureReason";
 import { useMemo, useState } from "react";
 import BN from "perps-bignumber";
 import {
@@ -11,19 +10,14 @@ import {
 import { AuthGuardButton } from "@/features/perps/components/AuthGuardButton";
 import { Button } from "@/components/ui/button";
 import { SkipConfirmCheckbox } from "@/features/perps/components/skip-confirm-checkbox";
-import {
-  getSubmitOrderErrorTitle,
-  useSubmitOrder,
-} from "@/features/perps/hooks/mutations/useSubmitOrder";
-import { useSubmitOrderSuccessTitle } from "@/features/perps/hooks/useFormatFillMessage";
+import { useMarketClosePosition } from "@/features/perps/hooks/mutations/useMarketClosePosition";
+import { marketIDFromPosition } from "@/features/perps/utils/venueMarkets";
 import { useUserPreferencesStore } from "@/features/perps/stores/userPreferencesStore";
-import { usePrice } from "@/features/perps/hooks/useBinancePrices";
+import { useVenuePrice } from "@/features/perps/hooks/useVenuePrices";
 import { useMarket } from "@/features/perps/hooks/useMarkets";
 import type { Position } from "@/features/perps/types";
 import { CloseSizeInput } from "./CloseSizeInput";
 import { getBaseAsset, resolveCloseParams } from "./utils";
-import { toast } from "sonner";
-import { useOnOrdersChangeCallback } from "@/features/perps/hooks/mutations/useOnOrdersChangeCallback";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
 
@@ -41,14 +35,21 @@ export function MarketCloseModal({
   isOpen: boolean;
 }) {
   const { t } = useTranslation();
-  const { mutateAsync: submitOrder } = useSubmitOrder();
-  const getSubmitOrderSuccessTitle = useSubmitOrderSuccessTitle(
-    position.symbol,
-  );
-  const { mutateAsync: refetchOrders } = useOnOrdersChangeCallback();
-  const priceData = usePrice(position.symbol);
+  const { closePosition } = useMarketClosePosition(position);
+  const priceData = useVenuePrice(position.symbol, position.venue);
   const market = useMarket(position.symbol);
   const [sizePercent, setSizePercent] = useState(100);
+  const [typedQuantity, setTypedQuantity] = useState<bigint | undefined>();
+  // Every opening starts from a fresh 100 % size: nothing typed in an earlier
+  // opening may decide what this one signs.
+  const [opening, setOpening] = useState({ isOpen, count: 0 });
+  if (opening.isOpen !== isOpen) {
+    setOpening({ isOpen, count: opening.count + (isOpen ? 1 : 0) });
+    if (isOpen) {
+      setSizePercent(100);
+      setTypedQuantity(undefined);
+    }
+  }
   const skipClosePositionConfirm = useUserPreferencesStore(
     (state) => state.skipClosePositionConfirm,
   );
@@ -61,8 +62,8 @@ export function MarketCloseModal({
   const qtyPrecision = market?.quantityPrecision ?? 8;
 
   const closeParams = useMemo(
-    () => resolveCloseParams(absQuantity, sizePercent, qtyPrecision),
-    [absQuantity, sizePercent, qtyPrecision],
+    () => resolveCloseParams(absQuantity, sizePercent, qtyPrecision, typedQuantity),
+    [absQuantity, sizePercent, qtyPrecision, typedQuantity],
   );
 
   const { mutateAsync: handleConfirm, isPending } = useMutation({
@@ -70,28 +71,15 @@ export function MarketCloseModal({
       if (!closeParams.isValid) return;
       const input = {
         symbol: position.symbol,
+        market: marketIDFromPosition(position),
         orderType: "MARKET" as const,
         side: isLong ? ("SELL" as const) : ("BUY" as const),
         quantity: closeParams.quantity,
         closePosition: closeParams.isFullClose,
         reduceOnly: !closeParams.isFullClose,
       };
-      const toastId = toast.loading(t("Submit market close order"));
-
-      try {
-        const response = await submitOrder({ input });
-        await refetchOrders();
-        toast.success(getSubmitOrderSuccessTitle(response, input), {
-          id: toastId,
-          duration: 4000,
-        });
+      if (await closePosition(input, t("Submit market close order"))) {
         onClose();
-      } catch (error) {
-        toast.error(getSubmitOrderErrorTitle(input, t), {
-          description: failureReason(error),
-          id: toastId,
-          duration: 6000,
-        });
       }
     },
   });
@@ -107,7 +95,7 @@ export function MarketCloseModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="p-5 space-y-4 pb-0">
           <div className="flex flex-col gap-2">
             <div className="flex justify-between text-sm">
               <span className="text-content-secondary">
@@ -129,10 +117,14 @@ export function MarketCloseModal({
           </div>
 
           <CloseSizeInput
+            key={opening.count}
             absQuantity={absQuantity}
             markPrice={markPrice}
             baseAsset={baseAsset}
-            onValueChange={(_v, pct) => setSizePercent(pct)}
+            onValueChange={(_v, pct, typed) => {
+              setSizePercent(pct);
+              setTypedQuantity(typed);
+            }}
           />
           <SkipConfirmCheckbox
             checked={skipClosePositionConfirm}

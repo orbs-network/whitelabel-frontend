@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import { usePrice } from "@/features/perps/hooks/useBinancePrices";
+import { useSelectedMarketPrice } from "@/features/perps/hooks/useVenuePrices";
 
 export function CurrentPriceSync({
   symbol,
@@ -10,7 +10,7 @@ export function CurrentPriceSync({
   currentMarketPriceRef: RefObject<number>;
   syncOverlaysRef: RefObject<(() => Promise<void>) | null>;
 }) {
-  const currentPriceData = usePrice(symbol);
+  const currentPriceData = useSelectedMarketPrice(symbol);
   const currentMarketPrice =
     currentPriceData?.markPrice ?? currentPriceData?.price ?? 0;
 

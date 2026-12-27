@@ -162,9 +162,9 @@ function TradeChartScreen() {
 
 const TradeHeader = ({ children }: { children?: React.ReactNode }) => {
   return (
-    <div className="flex w-full items-center justify-between gap-[16px]">
+    <div className="flex w-full items-center justify-between gap-[16px] max-[359px]:flex-wrap max-[359px]:gap-y-2">
       <MarketsList />
-      <div className="flex flex-1 items-center gap-[8px] justify-between">
+      <div className="flex flex-1 items-center gap-[8px] justify-between max-[359px]:basis-full">
         <div className="flex flex-col items-start gap-1">
           <TickerStats.MarkPriceStat hideLabel className="text-[19px] font-semibold" />
           <TickerStats.ChangeStat hideLabel />

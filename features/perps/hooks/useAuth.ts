@@ -88,42 +88,55 @@ export function useAuth() {
       const sessionPersistence = getSessionPersistence(stayConnected);
 
 
-      const signature = await signLogin({
-        config,
-        chainId,
-        user: address,
-        sessionPublicKey: sessionAccount.publicKey,
-        sessionExpiresAt,
-        timestamp,
+      const toastId = toast.loading(t("Confirm in Wallet"), {
+        description: t("Confirm the request in your wallet. You can close the connection dialog."),
+        duration: Infinity,
       });
-      if (connectionVersion !== getWalletConnectionVersion()) return;
+      try {
+        const signature = await signLogin({
+          config,
+          chainId,
+          user: address,
+          sessionPublicKey: sessionAccount.publicKey,
+          sessionExpiresAt,
+          timestamp,
+        });
+        if (connectionVersion !== getWalletConnectionVersion()) return;
 
-      // Register session key with backend/TEE so it can verify future signatures
-      await apiLogin({
-        address,
-        partnerId: partnerChain.partnerId,
-        chainId: String(partnerChain.chainId),
-        partnerChainKey: partnerChain.partnerChainKey,
-        sessionPublicKey: sessionAccount.publicKey,
-        sessionExpiresAt: sessionExpiresAtForMode,
-        timestamp: Number(timestamp),
-        signature,
-      });
-      if (connectionVersion !== getWalletConnectionVersion()) return;
+        toast.loading(t("Establishing connection..."), {
+          id: toastId,
+          description: t("Wallet confirmed. Completing your trading connection."),
+          duration: Infinity,
+        });
+        // Register session key with backend/TEE so it can verify future signatures
+        await apiLogin({
+          address,
+          partnerId: partnerChain.partnerId,
+          chainId: String(partnerChain.chainId),
+          partnerChainKey: partnerChain.partnerChainKey,
+          sessionPublicKey: sessionAccount.publicKey,
+          sessionExpiresAt: sessionExpiresAtForMode,
+          timestamp: Number(timestamp),
+          signature,
+        });
+        if (connectionVersion !== getWalletConnectionVersion()) return;
 
-      // stayConnected persists in localStorage for 7 days. Otherwise, use sessionStorage for 24 hours.
-      setAuth({
-        address,
-        partnerChainKey: partnerChain.partnerChainKey,
-        sessionKey: nextSessionKey,
-        sessionPublicKey: sessionAccount.publicKey,
-        sessionExpiresAt: sessionExpiresAtForMode,
-        loginSignature: signature,
-        loginTimestamp: Number(timestamp),
-        persistence: sessionPersistence,
-      });
-      setQuery({ walletReset: undefined }, "replaceIn");
+        // stayConnected persists in localStorage for 7 days. Otherwise, use sessionStorage for 24 hours.
+        setAuth({
+          address,
+          partnerChainKey: partnerChain.partnerChainKey,
+          sessionKey: nextSessionKey,
+          sessionPublicKey: sessionAccount.publicKey,
+          sessionExpiresAt: sessionExpiresAtForMode,
+          loginSignature: signature,
+          loginTimestamp: Number(timestamp),
+          persistence: sessionPersistence,
+        });
+        setQuery({ walletReset: undefined }, "replaceIn");
 
+      } finally {
+        toast.dismiss(toastId);
+      }
       toast.success(t("Established connection"));
       onSuccess?.();
     },

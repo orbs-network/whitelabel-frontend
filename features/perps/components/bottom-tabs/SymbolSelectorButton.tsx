@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import type { Venue } from "@/features/perps/types";
 import type { ReactNode } from "react";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
 import { getDisplaySymbol, cn } from "@/features/perps/lib/utils";
@@ -6,6 +7,7 @@ import { useSelectTradeSymbol } from "@/features/perps/hooks/useSelectTradeSymbo
 
 interface SymbolSelectorButtonProps {
   symbol: string | null | undefined;
+  venue?: Venue;
   children?: ReactNode;
   className?: string;
   isClose?: boolean;
@@ -15,6 +17,7 @@ interface SymbolSelectorButtonProps {
 
 export function SymbolSelectorButton({
   symbol,
+  venue,
   children,
   className,
   isClose = false,
@@ -32,7 +35,7 @@ export function SymbolSelectorButton({
       type="button"
       onClick={(event) => {
         event.stopPropagation();
-        selectTradeSymbol(symbol);
+        if (venue) selectTradeSymbol(symbol, venue); else selectTradeSymbol(symbol);
       }}
       title={`${t("Select")} ${symbol}`}
       className={cn(

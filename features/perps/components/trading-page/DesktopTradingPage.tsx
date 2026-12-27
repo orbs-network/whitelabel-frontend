@@ -1,3 +1,4 @@
+import { useIsMobile } from "../../hooks/useIsMobile";
 import { BottomTabs } from "../bottom-tabs";
 import { FavoritesBar } from "../FavoritesBar";
 import { OrderBook } from "../OrderBook";
@@ -110,7 +111,7 @@ const DesktopOrderBook = () => {
 
 const DesktopForm = () => {
   return (
-    <Surface className="h-[670px] flex-none w-[28.5vw] min-w-[320px] min-[1150px]:w-[18.6vw] min-1150px:min-w-[unset]">
+    <Surface className="min-h-[670px] flex-none w-[28.5vw] min-w-[320px] min-[1150px]:w-[18.6vw] min-1150px:min-w-[unset]">
       <OrderForm />
     </Surface>
   );
@@ -126,6 +127,7 @@ const DesktopTradingChart = () => {
 
 
 function DesktopTradingPage() {
+  const compact = useIsMobile(1150);
   return (
     <div className="flex flex-col gap-0 w-full">
       <div className="flex items-stretch w-full max-[1150px]:items-start">
@@ -136,22 +138,22 @@ function DesktopTradingPage() {
           <DesktopAssetTicker />
           <SurfaceSeparator direction="horizontal" />
           <DesktopTradingChart />
-          <DesktopBottomTabs className="hidden max-[1150px]:flex" />
+          {compact && <DesktopBottomTabs />}
         </div>
         <SurfaceSeparator direction='vertical'  className="hidden max-[1150px]:flex"/>
-        <div className="hidden min-[1150px]:flex">
+        {!compact && <div className="flex">
           <SurfaceSeparator direction="vertical" />
           <DesktopOrderBook />
           <SurfaceSeparator direction="vertical" />
-        </div>
-        <div className="flex">
-        <div className="flex flex-col">
-          <div className="hidden max-[1150px]:flex flex-col">
+        </div>}
+        <div className="relative z-10 flex min-[1150px]:h-[670px]">
+        <div className="flex flex-col min-[1150px]:h-[670px]">
+          {compact && <div className="flex flex-col">
             <DesktopOrderBook />
             <SurfaceSeparator direction="horizontal" />
-          </div>
+          </div>}
           <DesktopForm />
-          <div className="hidden max-[1150px]:flex flex-col">
+          <div className="flex shrink-0 flex-col">
           <SurfaceSeparator direction="horizontal" />
           <BottomSection />
           </div>
@@ -160,16 +162,13 @@ function DesktopTradingPage() {
         </div>
       </div>
 
-      <div className="items-stretch hidden min-[1150px]:flex">
+      {!compact && <div className="items-stretch flex">
       <SurfaceSeparator direction="vertical" />
         <DesktopBottomTabs />
         <SurfaceSeparator direction="vertical" />
-        <div className="flex flex-col">
-          <SurfaceSeparator direction="horizontal" />
-          <BottomSection />
-        </div>
+        <div className="w-[18.6vw] min-w-[320px] shrink-0 bg-surface" />
         <SurfaceSeparator direction="vertical" />
-      </div>
+      </div>}
     </div>
   );
 }

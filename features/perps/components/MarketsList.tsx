@@ -1,6 +1,10 @@
+import Image from "next/image";
 import { Table } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { TradingServiceError } from "./TradingServiceError";
+import { isPriceStale } from "@/features/perps/utils/priceFreshness";
 import * as React from "react";
+import { marketDisplaySymbol } from "@/features/perps/utils/marketDisplaySymbol";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Search, Star, X } from "lucide-react";
 import {
@@ -8,10 +12,10 @@ import {
   type ItemProps,
   type TableComponents,
 } from "react-virtuoso";
-import { TradingServiceError } from "./TradingServiceError";
-import { useMarkets } from "../hooks/useMarkets";
-import type { MarketInfo } from "../api/markets";
-import { useAllPrices } from "../hooks/useBinancePrices";
+import { useTradingMarkets, tradingMarketKey, venueLabel, type TradingMarket } from "@/features/perps/hooks/useTradingMarkets";
+import { useVenuePriceSelector, useVenuePrice } from "@/features/perps/hooks/useVenuePrices";
+import { useOrderFormStore } from "@/features/perps/stores/orderFormStore";
+import type { PriceData, Venue } from "@/features/perps/types";
 import { useFavoritesStore } from "../stores/favoritesStore";
 import {
   Drawer,
@@ -29,7 +33,6 @@ import {
   formatNumber,
 } from "../utils/formatting";
 import { useSymbolConfig } from "@/features/perps/hooks/useSymbolConfig";
-import { usePrice } from "@/features/perps/hooks/useBinancePrices";
 import { Skeleton, SkeletonContainer } from "@/components/ui/skeleton";
 import {
   cn,
@@ -57,9 +60,12 @@ import {
   useSelectTradeSymbol,
   useTradeSymbol,
 } from "@/features/perps/hooks/useSelectTradeSymbol";
-import { Popover, PopoverContent, PopoverTrigger, PopoverClose } from "@/components/ui/popover";
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
 import { partner } from "@/features/perps/config/partners";
+import { formatMarketFunding, formatMarketOpenInterest } from "./marketsListFormatting";
+import { MARKET_CATEGORIES, matchesMarketCategory, type MarketCategory } from "./marketCategories";
+import { useMarketCategories } from "@/features/perps/hooks/useMarketCategories";
 
 const MARKET_SORT_LABELS: Record<AssetSortKey, string> = {
   preferred: "preferred assets",
@@ -67,10 +73,12 @@ const MARKET_SORT_LABELS: Record<AssetSortKey, string> = {
   price: "price",
   change: "24h change",
   volume: "24h volume",
+  funding: "funding",
+  openInterest: "open interest",
 };
 
 const MARKET_HEADER_ROW_CLASS =
-  "sticky top-0 z-10 h-[30px] border-b border-edge/60 bg-base hover:!bg-base [&_th]:text-[12px] [&_th]:text-content-secondary";
+  "sticky top-0 z-10 h-[30px] border-b border-edge/60 bg-base hover:!bg-base [&_th]:text-[12px] [&_th]:text-content-muted";
 
 const DESKTOP_MARKET_COLUMN_WIDTHS = [
   "36px",
@@ -78,9 +86,12 @@ const DESKTOP_MARKET_COLUMN_WIDTHS = [
   "112px",
   "170px",
   "182px",
+  "130px",
+  "130px",
 ];
-const MOBILE_MARKET_COLUMN_WIDTHS = ["32px", "128px", "78px", "70px", "76px"];
+const MOBILE_MARKET_COLUMN_WIDTHS = ["32px", "128px", "78px", "70px", "76px", "130px", "130px"];
 const EMPTY_MARKET_PRIORITY_SYMBOLS: readonly string[] = [];
+const EMPTY_ORDER: string[] = [];
 
 type MarketTableSortState = {
   column: AssetSortKey;
@@ -116,6 +127,8 @@ const MOBILE_MARKET_HEADER_COLUMNS: MarketHeaderColumn[] = [
     label: "24h",
     className: "w-[76px] px-2",
   },
+  { column: "funding", label: "Funding", className: "px-2" },
+  { column: "openInterest", label: "Open Interest", className: "px-2" },
 ];
 
 const DESKTOP_MARKET_HEADER_COLUMNS: MarketHeaderColumn[] = [
@@ -139,6 +152,8 @@ const DESKTOP_MARKET_HEADER_COLUMNS: MarketHeaderColumn[] = [
     label: "24h Volume",
     className: "w-[182px] px-2",
   },
+  { column: "funding", label: "Funding", className: "px-2" },
+  { column: "openInterest", label: "Open Interest", className: "px-2" },
 ];
 
 function MarketSortableHead({
@@ -165,6 +180,7 @@ function MarketSortableHead({
       nextDirection={getNextDirection(column)}
       iconSize={12}
       className={className}
+      buttonClassName="text-content-muted hover:text-content"
     />
   );
 }
@@ -204,25 +220,42 @@ function MarketLeverageBadge({
   );
 }
 
-type MarketTableRowProps = ItemProps<MarketInfo> & {
+type MarketTableRowProps = ItemProps<TradingMarket> & {
   className?: string;
 };
+
+function VenueIcon({ venue, className }: { venue: Venue; className: string }) {
+  return (
+    <Image unoptimized
+      src={venue === "BINANCE" ? "/venue-logos/binance.png" : "/venue-logos/hyperliquid.svg"}
+      alt=""
+      width={16}
+      height={16}
+      className={cn("shrink-0 object-contain", className)}
+    />
+  );
+}
 
 function MarketRowCells({
   market,
   isMobile,
 }: {
-  market: MarketInfo;
+  market: TradingMarket;
   isMobile: boolean;
 }) {
   const symbol = market.symbol;
+  const venueDescription = market.venue && market.openEnabled === false ? "close only" : "";
   const baseAsset = market.baseAsset ?? "";
   const quoteAsset = market.quoteAsset ?? "";
+  const pairLabel = baseAsset && quoteAsset ? `${baseAsset}-${quoteAsset}` : symbol;
   const pricePrecision = market.pricePrecision ?? 2;
   const { maxLeverage, isLoading: isLeverageLoading } =
-    useSymbolConfig(symbol);
-  const priceData = usePrice(symbol);
-  const { priceChangePercent, volume24h, price } = priceData ?? {};
+    useSymbolConfig(symbol, market.venue);
+  const observedPrice = useVenuePrice(symbol, market.venue);
+  const priceData = market.venue && observedPrice?.venueStatistics?.venueSymbol !== market.venueSymbol ? undefined : observedPrice;
+  const price = priceData?.price;
+  const priceChangePercent = market.venue ? priceData?.venueStatistics?.priceChangePercent : priceData?.priceChangePercent;
+  const volume24h = market.venue ? priceData?.venueStatistics?.quoteVolume24h : priceData?.volume24h;
   const isPositive =
     priceChangePercent !== undefined && priceChangePercent >= 0;
   const changeColorClass =
@@ -232,7 +265,8 @@ function MarketRowCells({
         ? "text-up"
         : "text-down";
   const { toggleFavorite, isFavorite } = useFavoritesStore();
-  const fav = isFavorite(symbol);
+  const favoriteKey = tradingMarketKey(market);
+  const fav = isFavorite(favoriteKey);
   const hasPrice = !!price && price > 0;
   const hasVolume = volume24h !== undefined && Number.isFinite(volume24h);
 
@@ -263,6 +297,14 @@ function MarketRowCells({
     return `${sign}${formatNumber(absChange, { decimalScale })} / ${sign}${Math.abs(priceChangePercent).toFixed(2)}%`;
   }, [price, priceChangePercent]);
 
+  const stale = !priceData || isPriceStale(priceData);
+  const funding = stale ? undefined : priceData?.fundingRate;
+  const oi = stale ? undefined : priceData?.venueStatistics?.openInterestNotional;
+  const additionalCells = <>
+    <TableCell className="px-2 py-0 tabular-nums">{formatMarketFunding(funding, priceData?.fundingIntervalHours)}</TableCell>
+    <TableCell className="px-2 py-0 tabular-nums">{formatMarketOpenInterest(oi)}</TableCell>
+  </>;
+
   if (isMobile) {
     return (
       <>
@@ -271,7 +313,7 @@ function MarketRowCells({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              toggleFavorite(symbol);
+              toggleFavorite(favoriteKey);
             }}
             className="inline-flex h-9 w-8 items-center justify-center"
           >
@@ -287,7 +329,8 @@ function MarketRowCells({
         <TableCell className="w-[128px] px-2 py-0">
           <div className="flex h-9 min-w-0 items-center gap-1.5 whitespace-nowrap">
             <span className="min-w-0 truncate text-[14px] font-semibold text-content">
-              {symbol}
+              {pairLabel}
+              {venueDescription && <span className="block text-[11px] font-normal text-content-secondary">{venueDescription}</span>}
             </span>
             <MarketLeverageBadge
               maxLeverage={maxLeverage}
@@ -332,6 +375,7 @@ function MarketRowCells({
             </div>
           </SkeletonContainer>
         </TableCell>
+        {additionalCells}
       </>
     );
   }
@@ -343,7 +387,7 @@ function MarketRowCells({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            toggleFavorite(symbol);
+            toggleFavorite(favoriteKey);
           }}
           className="inline-flex h-[40px] w-8 items-center justify-center transition-transform hover:scale-110"
         >
@@ -362,7 +406,8 @@ function MarketRowCells({
         <div className="flex h-[40px] min-w-0 items-center whitespace-nowrap">
           <div className="flex min-w-0 items-center gap-1.5 leading-none">
             <span className="min-w-0 truncate text-[13px] font-semibold leading-none text-content">
-              {baseAsset}-{quoteAsset}
+              {pairLabel}
+              {venueDescription && <span className="block mt-1 text-[11px] font-normal text-content-secondary">{venueDescription}</span>}
             </span>
             <MarketLeverageBadge
               maxLeverage={maxLeverage}
@@ -409,6 +454,7 @@ function MarketRowCells({
           </span>
         </SkeletonContainer>
       </TableCell>
+      {additionalCells}
     </>
   );
 }
@@ -430,6 +476,7 @@ function SkeletonRow({ isMobile }: { isMobile: boolean }) {
         <TableCell className="w-[76px] px-2 py-0">
           <Skeleton className="h-3 w-10" />
         </TableCell>
+        <TableCell><Skeleton className="h-3 w-14" /></TableCell><TableCell><Skeleton className="h-3 w-14" /></TableCell>
       </TableRow>
     );
   }
@@ -451,6 +498,7 @@ function SkeletonRow({ isMobile }: { isMobile: boolean }) {
       <TableCell className="w-[182px] px-2 py-0">
         <Skeleton className="h-3 w-20" />
       </TableCell>
+      <TableCell><Skeleton className="h-3 w-14" /></TableCell><TableCell><Skeleton className="h-3 w-14" /></TableCell>
     </TableRow>
   );
 }
@@ -458,20 +506,46 @@ function SkeletonRow({ isMobile }: { isMobile: boolean }) {
 function MarketsListContent({
   variant,
   selectedSymbol,
+  selectedVenue,
   onSelectSymbol,
 }: {
   variant: MarketListVariant;
   selectedSymbol: string;
-  onSelectSymbol: (symbol: string) => void;
+  selectedVenue: Venue | null;
+  onSelectSymbol: (symbol: string, venue?: Venue) => void;
 }) {
   const { t } = useTranslation();
   const isMobile = variant === "mobile";
 
-  const { data: markets, isLoading, isUnavailable } = useMarkets();
-  const { data: prices = {} } = useAllPrices();
+  const { data: markets, isLoading, isUnavailable } = useTradingMarkets();
+  const showVenueLabels = markets.some(market => market.venue === "HYPERLIQUID");
+  const venues = useMemo(
+    () => (["BINANCE", "HYPERLIQUID"] as const).filter((venue) =>
+      markets.some((market) => market.venue === venue),
+    ),
+    [markets],
+  );
+  const [browsingVenue, setBrowsingVenue] = useState<Venue | null>(selectedVenue);
+  const activeVenue = browsingVenue && venues.includes(browsingVenue)
+    ? browsingVenue
+    : selectedVenue && venues.includes(selectedVenue)
+      ? selectedVenue
+      : venues[0] ?? null;
+  const venueMarkets = useMemo(
+    () => activeVenue ? markets.filter((market) => market.venue === activeVenue) : markets,
+    [markets, activeVenue],
+  );
   const prioritySymbols =
     partner.marketPreferences?.prioritySymbols ?? EMPTY_MARKET_PRIORITY_SYMBOLS;
   const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<MarketCategory>("All");
+  const categoryData = useMarketCategories(activeVenue, category !== "All");
+  const classifiedMarkets = activeVenue === "HYPERLIQUID"
+    ? venueMarkets.filter((market) => !!market.venueSymbol && categoryData.hyperliquid?.has(market.venueSymbol)).length : 0;
+  const isCategoryAvailable = (item: MarketCategory) => activeVenue !== "HYPERLIQUID" ||
+    item === "All" ||
+    (classifiedMarkets > 0 && (item === "Crypto" || item === "TradFi" || item === "Pre-IPO"));
+  const activeCategory = isCategoryAvailable(category) ? category : "All";
   const [sort, setSort] = useState<AssetSortState>(() =>
     getDefaultAssetSort(prioritySymbols),
   );
@@ -497,45 +571,54 @@ function MarketsListContent({
     [sort],
   );
 
-  const marketsBySymbol = useMemo(() => {
-    const map = new Map<string, MarketInfo>();
-    for (const m of markets ?? []) map.set(m.symbol, m);
-    return map;
-  }, [markets]);
-
-  const filtered = useMemo(() => {
-    let symbols = markets?.map((m) => m.symbol) ?? [];
-    if (search) {
-      const q = search.toUpperCase();
-      symbols = symbols.filter((s) => s.includes(q));
+  const rows = useMemo(() => venueMarkets.filter((m) =>
+    `${m.symbol} ${m.venueSymbol ?? ""}`.toLowerCase().includes(search.toLowerCase()) &&
+    matchesMarketCategory(m, activeCategory, categoryData.data, categoryData.observedAt, categoryData.hyperliquid),
+  ), [venueMarkets, search, activeCategory, categoryData.data, categoryData.observedAt, categoryData.hyperliquid]);
+  // Subscribe to the sorted order only: rows render their own live prices, so
+  // the list re-renders when the order changes, not on every price tick.
+  const selectOrder = useCallback((prices: Record<string, PriceData>) => {
+    const rowPrices: Record<string, PriceData> = {};
+    for (const m of rows) {
+      const price = prices[m.venue ? `${m.venue}:${m.symbol}` : m.symbol];
+      if (m.venue && price?.venueStatistics?.venueSymbol !== m.venueSymbol) continue;
+      if (price) rowPrices[tradingMarketKey(m)] = m.venue ? {
+        ...price,
+        fundingRate: isPriceStale(price) ? undefined : price.fundingRate,
+        venueStatistics: { ...price.venueStatistics, openInterestNotional: isPriceStale(price) ? undefined : price.venueStatistics?.openInterestNotional },
+        priceChangePercent: price.venueStatistics?.priceChangePercent ?? NaN,
+        volume24h: price.venueStatistics?.quoteVolume24h ?? NaN,
+      } : price;
     }
-    const sorted = sortAssetSymbols(
-      symbols,
-      prices,
-      sort,
-      prioritySymbols,
-    );
-    return sorted.map((s) => marketsBySymbol.get(s)!);
-  }, [markets, marketsBySymbol, search, prices, prioritySymbols, sort]);
+    const priorities = prioritySymbols.flatMap((symbol) => rows.filter((m) => m.symbol === symbol).map(tradingMarketKey));
+    return sortAssetSymbols(rows.map(tradingMarketKey), rowPrices, sort, priorities);
+  }, [rows, prioritySymbols, sort]);
+  const { data: order = EMPTY_ORDER } = useVenuePriceSelector(selectOrder);
+  const filtered = useMemo(() => {
+    const keyed = new Map(rows.map((m) => [tradingMarketKey(m), m]));
+    return order.flatMap((key) => { const market = keyed.get(key); return market ? [market] : []; });
+  }, [order, rows]);
 
-  const tableComponents = useMemo<TableComponents<MarketInfo>>(() => {
+  const tableComponents = useMemo<TableComponents<TradingMarket>>(() => {
     const columnWidths = isMobile
       ? MOBILE_MARKET_COLUMN_WIDTHS
       : DESKTOP_MARKET_COLUMN_WIDTHS;
     const MarketTableRow = React.forwardRef<
       HTMLTableRowElement,
       MarketTableRowProps
-    >(function MarketRow({ item, className, ...props }, ref) {
+    >(function MarketTableRow({ item, className, ...props }, ref) {
       const row = (
         <TableRow
           ref={ref}
           className={cn(
             isMobile ? "h-[48px]" : "h-[30px]",
             "cursor-pointer border-b border-edge/40 bg-base hover:bg-hover/80",
-            item.symbol === selectedSymbol && "bg-hover/80",
+            item.symbol === selectedSymbol && (item.venue ?? null) === selectedVenue && "bg-hover/80",
             className,
           )}
-          onClick={() => onSelectSymbol(item.symbol)}
+          aria-label={`${item.symbol}${showVenueLabels && item.venue ? ` · ${venueLabel(item.venue)}` : ""}`}
+          aria-selected={item.symbol === selectedSymbol && (item.venue ?? null) === selectedVenue}
+          onClick={() => onSelectSymbol(item.symbol, item.venue)}
           {...props}
         />
       );
@@ -578,7 +661,7 @@ function MarketsListContent({
       ); }),
       TableRow: MarketTableRow,
     };
-  }, [isMobile, onSelectSymbol, selectedSymbol]);
+  }, [isMobile, onSelectSymbol, selectedSymbol, selectedVenue, showVenueLabels]);
 
   const fixedHeaderContent = () => {
     if (isMobile) {
@@ -616,6 +699,54 @@ function MarketsListContent({
 
   return (
     <div className="h-full flex flex-col bg-base">
+      {venues.length > 1 && (
+        <div className="shrink-0 border-b border-edge px-3 py-3">
+          <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-content-muted">{t("Venue")}</div>
+          <div role="group" aria-label={t("Choose trading venue")} className="flex flex-wrap items-center gap-2">
+            {venues.map((venue) => (
+              <Button unstyled
+                key={venue}
+                type="button"
+                aria-pressed={activeVenue === venue}
+                onClick={() => {
+                  if (activeVenue === venue) return;
+                  setBrowsingVenue(venue);
+                  setSearch("");
+                  setCategory("All");
+                }}
+                className={cn(
+                  "relative inline-flex min-h-10 items-center justify-center gap-1.5 overflow-hidden rounded-md border px-3 text-[12px] font-semibold motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-content focus-visible:transition-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-center after:bg-accent-primary after:content-[''] motion-safe:after:transition-[transform,opacity] motion-safe:after:duration-150 motion-safe:after:ease-in-out focus-visible:after:transition-none",
+                  activeVenue === venue
+                    ? "border-content/30 bg-content/[0.08] text-content after:scale-x-100 after:opacity-100"
+                    : "border-edge text-content/70 after:scale-x-75 after:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover/60 [@media(hover:hover)_and_(pointer:fine)]:hover:text-content",
+                )}
+              >
+                <VenueIcon venue={venue} className="h-4 w-4" />
+                {venueLabel(venue)}
+                <span className={cn(
+                  "text-[11px] font-normal tabular-nums motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-in-out",
+                  activeVenue === venue ? "text-content/60" : "text-content-muted",
+                )}>
+                  {markets.filter((market) => market.venue === venue).length}
+                </span>
+              </Button>
+            ))}
+            {["Lighter", "dYdX"].map((venue) => (
+              <Button unstyled
+                key={venue}
+                type="button"
+                disabled
+                aria-label={`${venue} ${t("Coming soon")}`}
+                className="inline-flex min-h-10 cursor-not-allowed items-center gap-1.5 rounded-md border border-dashed border-edge/70 px-2.5 text-[12px] font-medium text-content-muted"
+              >
+                <Image unoptimized width={14} height={14} src={`/venue-logos/${venue === "Lighter" ? "lighter" : "dydx"}.svg`} alt="" className="h-3.5 w-3.5 object-contain opacity-50 grayscale" />
+                {venue}
+                <span aria-hidden="true" className="rounded-sm bg-hover/60 px-1 py-px text-[10px] font-medium">{t("Coming soon")}</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
       {/* Search */}
       <div className="px-3 py-2 border-b border-edge">
         <div className="relative">
@@ -626,7 +757,8 @@ function MarketsListContent({
           <Input
             type="text"
             inputSize="sm"
-            placeholder={t("Search...")}
+            aria-label={showVenueLabels && activeVenue ? `${t("Search markets on")} ${venueLabel(activeVenue)}` : t("Search markets")}
+            placeholder={showVenueLabels && activeVenue ? `${t("Search")} ${venueLabel(activeVenue)} ${t("markets...")}` : t("Search...")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-8"
@@ -634,9 +766,36 @@ function MarketsListContent({
         </div>
       </div>
 
+      <div role="group" aria-label={t("Market categories")} className="flex shrink-0 gap-1 overflow-x-auto border-b border-edge px-3 py-2">
+        {MARKET_CATEGORIES.filter(isCategoryAvailable).map((item) => (
+          <Button unstyled
+            key={item}
+            type="button"
+            aria-pressed={activeCategory === item}
+            onClick={() => setCategory(item)}
+            className={cn(
+              "min-h-9 shrink-0 rounded-md px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-content",
+              activeCategory === item ? "bg-hover text-content" : "text-content-muted enabled:hover:bg-hover/60 enabled:hover:text-content",
+            )}
+          >
+            {t(item)}
+          </Button>
+        ))}
+      </div>
+
+      {activeVenue === "HYPERLIQUID" && activeCategory !== "All" && classifiedMarkets < venueMarkets.length && (
+        <div className="shrink-0 px-4 py-2 text-xs text-content-muted">
+          {t("Some Hyperliquid markets may be missing from category results.")}
+        </div>
+      )}
+
       {/* Markets list */}
-      <div className="min-h-0 flex-1 overflow-x-hidden">
-        {isUnavailable ? <TradingServiceError /> : isLoading ? (
+      <div className="min-h-0 flex-1 overflow-x-auto">
+        {isUnavailable ? <TradingServiceError /> : categoryData.isError ? (
+          <div role="status" className="px-4 py-12 text-center text-sm text-content-secondary">
+            {t("Market category data unavailable for this venue")}
+          </div>
+        ) : isLoading || categoryData.isLoading ? (
           <Table containerProps={false}
             className={cn(
               "w-full max-w-full table-fixed border-separate border-spacing-0 text-[11px] tabular-nums",
@@ -657,9 +816,13 @@ function MarketsListContent({
               ))}
             </TableBody>
           </Table>
+        ) : filtered.length === 0 ? (
+          <div role="status" className="px-4 py-12 text-center text-sm text-content-secondary">
+            {t("No markets found")}
+          </div>
         ) : (
           <TableVirtuoso
-            className="page-scrollbar h-full w-full overflow-x-hidden overflow-y-auto"
+            className="admin-scrollbar h-full w-full min-w-[900px] overflow-x-hidden overflow-y-auto"
             data={filtered}
             minOverscanItemCount={50}
             components={tableComponents}
@@ -667,7 +830,7 @@ function MarketsListContent({
             itemContent={(_, market) => (
               <MarketRowCells market={market} isMobile={isMobile} />
             )}
-            computeItemKey={(_, market) => market.symbol}
+            computeItemKey={(_, market) => tradingMarketKey(market)}
             increaseViewportBy={160}
             style={{ height: "100%" }}
           />
@@ -678,42 +841,47 @@ function MarketsListContent({
 }
 
 function AssetTickerContent({
-  isMobile,
   symbol,
+  venue,
 }: {
-  isMobile: boolean;
   symbol: string;
+  venue: Venue | null;
 }) {
-  const displaySymbol = getDisplaySymbol(symbol);
+  const { data: markets } = useTradingMarkets();
+  const market = markets.find((entry) => entry.symbol === symbol && entry.venue === venue);
+  const displaySymbol = venue === "BINANCE" && market?.baseAsset && market.quoteAsset
+    ? `${market.baseAsset}-${market.quoteAsset}`
+    : venue ? marketDisplaySymbol({ symbol, venue, venueSymbol: market?.venueSymbol })
+    : getSymbolWithoutQuoteAsset(symbol);
 
   return (
     <div className="flex min-w-0 items-center gap-2">
       <TokenLogo
-        symbol={displaySymbol}
-        className={cn("shrink-0", isMobile ? "h-5 w-5" : "h-5 w-5")}
-        fallbackClassName="text-[10px]"
+        symbol={getDisplaySymbol(symbol)}
+        className="h-6 w-6 shrink-0"
+        fallbackClassName="text-xs"
       />
-      <div className="flex flex-col items-start">
-        <span
-          className={cn(
-            "min-w-0 truncate font-medium leading-none text-content",
-            "text-[20px] font-semibold",
-          )}
-        >
-          {getSymbolWithoutQuoteAsset(symbol)}
-        </span>
-        {isMobile && <MaxLeverageBadge symbol={symbol} />}
+      <div className="flex min-w-0 flex-col items-start">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-1">
+            <span className="min-w-0 truncate text-[20px] font-semibold leading-none text-content">
+              {displaySymbol}
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              size={22}
+              className="shrink-0 text-content-muted transition-colors duration-200 ease-in-out group-hover:text-content-secondary motion-reduce:transition-none"
+            />
+          </div>
+          <MaxLeverageBadge symbol={symbol} venue={venue} />
+        </div>
+        {venue && <span className="mt-1 text-[12px] text-content-secondary">{venueLabel(venue)}</span>}
       </div>
-      <ChevronDown
-        size={22}
-        className="shrink-0 text-content-muted transition-[color,transform] duration-200 ease-in-out group-hover:text-content-secondary"
-      />
-      {!isMobile && <MaxLeverageBadge symbol={symbol} />}
     </div>
   );
 }
 
-function AssetTicker({ symbol }: { symbol: string }) {
+function AssetTicker({ symbol, venue }: { symbol: string; venue: Venue | null }) {
   const isMobile = useIsMobile();
 
   return (
@@ -724,8 +892,8 @@ function AssetTicker({ symbol }: { symbol: string }) {
       )}
     >
       <AssetTickerContent
-        isMobile={isMobile}
         symbol={symbol}
+        venue={venue}
       />
     </div>
   );
@@ -734,6 +902,7 @@ function AssetTicker({ symbol }: { symbol: string }) {
 function useImmediateMarketSelection() {
   const { symbol: routeSymbol } = useTradeSymbol();
   const selectTradeSymbol = useSelectTradeSymbol();
+  const selectedVenue = useOrderFormStore((state) => state.venue);
   const [pendingSelection, setPendingSelection] = useState<{
     source: string;
     target: string;
@@ -760,30 +929,30 @@ function useImmediateMarketSelection() {
   }, [pendingSelection, routeSymbol]);
 
   const onSelectSymbol = useCallback(
-    (symbol: string) => {
+    (symbol: string, venue?: Venue) => {
       if (!compareSymbols(symbol, routeSymbol)) {
         setPendingSelection({ source: routeSymbol, target: symbol });
       }
-      selectTradeSymbol(symbol);
+      if (venue) selectTradeSymbol(symbol, venue); else selectTradeSymbol(symbol);
     },
     [routeSymbol, selectTradeSymbol],
   );
 
-  return { onSelectSymbol, selectedSymbol };
+  return { onSelectSymbol, selectedSymbol, selectedVenue };
 }
 
 export function MobileMarketsList() {
-  const { onSelectSymbol, selectedSymbol } = useImmediateMarketSelection();
+  const { onSelectSymbol, selectedSymbol, selectedVenue } = useImmediateMarketSelection();
 
   return (
     <Drawer>
-      <DrawerTrigger>
-        <AssetTicker symbol={selectedSymbol} />
+      <DrawerTrigger aria-label="Markets">
+        <AssetTicker symbol={selectedSymbol} venue={selectedVenue} />
       </DrawerTrigger>
       <DrawerContent
         showHandle={false}
         aria-describedby={undefined}
-        className="h-[100dvh] data-[vaul-drawer-direction=bottom]:max-h-dvh data-[vaul-drawer-direction=bottom]:rounded-none pt-0"
+        className="h-[100dvh] rounded-none pt-0"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <DrawerTitle className="sr-only">Markets</DrawerTitle>
@@ -802,6 +971,7 @@ export function MobileMarketsList() {
           <MarketsListContent
             variant="mobile"
             selectedSymbol={selectedSymbol}
+            selectedVenue={selectedVenue}
             onSelectSymbol={onSelectSymbol}
           />
         </div>
@@ -811,18 +981,18 @@ export function MobileMarketsList() {
 }
 
 export function DesktopMarketsList() {
-  const { onSelectSymbol, selectedSymbol } = useImmediateMarketSelection();
+  const { onSelectSymbol, selectedSymbol, selectedVenue } = useImmediateMarketSelection();
 
   return (
     <Popover>
-      <PopoverTrigger>
-        <AssetTicker symbol={selectedSymbol} />
+      <PopoverTrigger aria-label="Markets">
+        <AssetTicker symbol={selectedSymbol} venue={selectedVenue} />
       </PopoverTrigger>
       <PopoverContent
         align="start"
         sideOffset={8}
         onOpenAutoFocus={(event) => event.preventDefault()}
-        className="w-[720px] overflow-hidden p-0 duration-200 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1"
+        className="w-[980px] max-w-[calc(100vw-24px)] overflow-hidden p-0 duration-200 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1"
         style={{
           height: "calc(var(--radix-popover-content-available-height) - 20px)",
         }}
@@ -830,6 +1000,7 @@ export function DesktopMarketsList() {
         <MarketsListContent
           variant="desktop"
           selectedSymbol={selectedSymbol}
+            selectedVenue={selectedVenue}
           onSelectSymbol={onSelectSymbol}
         />
       </PopoverContent>
@@ -837,8 +1008,8 @@ export function DesktopMarketsList() {
   );
 }
 
-function MaxLeverageBadge({ symbol }: { symbol: string }) {
-  const { maxLeverage, isLoading } = useSymbolConfig(symbol);
+function MaxLeverageBadge({ symbol, venue }: { symbol: string; venue: Venue | null }) {
+  const { maxLeverage, isLoading } = useSymbolConfig(symbol, venue ?? undefined);
   const isMobile = useIsMobile();
   const leverage = normalizeLeverageBadgeValue(maxLeverage);
 
@@ -850,7 +1021,7 @@ function MaxLeverageBadge({ symbol }: { symbol: string }) {
     >
       <span
         className={cn(
-          "inline-flex h-[18px] w-full shrink-0 items-center justify-center text-[11px] font-semibold text-content-secondary",
+          "flex h-[18px] w-full shrink-0 items-center justify-center text-[11px] font-semibold text-content-secondary",
           isMobile ? "" : "bg-up/10 px-1.5 py-0.5 rounded",
         )}
       >

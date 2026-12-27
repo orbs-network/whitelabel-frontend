@@ -1,3 +1,4 @@
+import { useTeeConfig } from "./useTeeConfig";
 import { useEffect, useMemo, useCallback, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BINANCE_CONFIG, DEFAULT_PRICE_SOURCE } from "../config/constants";
@@ -256,7 +257,8 @@ export function useBinanceSocket() {
   // `markets` directly into deps would tear down + reopen these sockets on
   // every parent render. We only need to know whether markets exist, not
   // the array identity, so we collapse to a boolean here.
-  const hasMarkets = (markets?.length ?? 0) > 0;
+  const { data: config } = useTeeConfig();
+  const hasMarkets = !!config && !config.multiVenue && (markets?.length ?? 0) > 0;
   useEffect(() => {
     if (!hasMarkets || !isVisible) return;
 
@@ -343,8 +345,9 @@ export const useAllPrices = () => {
   }, [query, queryClient, queryKey]);
 };
 
-function usePriceQuery<TData = Record<string, PriceData>>(
+export function usePriceQuery<TData = Record<string, PriceData>>(
   select?: (prices: Record<string, PriceData>) => TData,
+  enabled = true,
 ) {
   const priceSource = DEFAULT_PRICE_SOURCE;
   const restUrl = BINANCE_CONFIG[priceSource].futuresRestUrl;
@@ -354,6 +357,7 @@ function usePriceQuery<TData = Record<string, PriceData>>(
     queryKey,
     queryFn: ({ signal }) => fetchPricesWithHedgerFallback(restUrl, signal),
     select,
+    enabled,
     staleTime: Infinity,
     refetchOnMount: false,
     refetchOnWindowFocus: "always",
@@ -390,7 +394,7 @@ export const usePrices = (symbols: readonly string[]) => {
     [normalizedSymbols],
   );
 
-  return usePriceQuery(selectPrices);
+  return usePriceQuery(selectPrices, normalizedSymbols.length > 0);
 };
 
 export const usePrice = (symbol?: string) => {

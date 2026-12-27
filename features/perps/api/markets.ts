@@ -1,6 +1,9 @@
 import apiClient from './client';
 
+export type MarketAdjustment = "close_only" | "in_progress";
+
 export interface MarketInfo {
+  adjustment?: MarketAdjustment;
   symbol: string;
   baseAsset: string;
   quoteAsset: string;

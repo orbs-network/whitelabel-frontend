@@ -1,17 +1,20 @@
-import { failureReason } from "@/features/perps/lib/failureReason";
 import { useMutation } from "@tanstack/react-query";
 import type { Order, OrderResponse, OrderSide, Position } from "@/features/perps/types";
 import { toDomainTickPrice } from "@/features/perps/utils/formatting";
 import { ACTIVE_ORDER_STATUSES } from "@/features/perps/config/constants";
 import { getFullCloseTpSlOrdersToReplace } from "@/features/perps/components/bottom-tabs/ClosePositionModals/utils";
-import type { CreateOrderInput } from "./useSubmitOrder";
+import type {
+  CreateOrderInput,
+  OrderReplacementInput,
+} from "./useSubmitOrder";
 import { useCancelOrder } from "./useCancelOrder";
-import { useSubmitOrder } from "./useSubmitOrder";
+import { getSubmitOrderErrorMessage, useSubmitOrder } from "./useSubmitOrder";
 import { useUserAccount } from "../useUserAccount";
 import { toast } from "sonner";
 import { useOnOrdersChangeCallback } from "./useOnOrdersChangeCallback";
 import { useOrderOperationsStore } from "@/features/perps/stores/orderOperationsStore";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
+import { marketIDFromOrder, marketIDFromPosition } from "@/features/perps/utils/venueMarkets";
 
 interface UpdateTpSlOrdersInput {
   position: Position;
@@ -37,6 +40,31 @@ function getCloseSide(position: Position): OrderSide {
 }
 
 type TpSlRole = "take-profit" | "stop-loss";
+
+/**
+ * The failure toast text for a TP/SL update: which leg failed and the
+ * backend's reason, plus a note when the other leg was already set, so a
+ * half-protected position is not mistaken for an unchanged one.
+ */
+export function describeTpSlFailure(
+  failedRole: TpSlRole | undefined,
+  placedRoles: TpSlRole[],
+  reason: string,
+  t: (value: string) => string,
+) {
+  const label =
+    failedRole === "take-profit"
+      ? t("Take profit not set")
+      : failedRole === "stop-loss"
+        ? t("Stop loss not set")
+        : undefined;
+  const placed = placedRoles
+    .filter((role) => role !== failedRole)
+    .map((role) =>
+      t(role === "take-profit" ? "The take profit was set." : "The stop loss was set."),
+    );
+  return [label ? `${label}: ${reason}` : reason, ...placed].join(" ");
+}
 
 const TP_LIMIT_ORDER_TYPES = new Set(["TAKE_PROFIT", "TAKE_PROFIT_LIMIT"]);
 const SL_LIMIT_ORDER_TYPES = new Set(["STOP", "STOP_LOSS_LIMIT"]);
@@ -84,6 +112,7 @@ function buildDesiredTpSlOrder({
   const useLimit = limitPriceEnabled && hasPositivePrice(limitPrice);
   return {
     symbol: position.symbol,
+    market: marketIDFromPosition(position),
     orderType:
       role === "take-profit"
         ? useLimit
@@ -153,10 +182,25 @@ function isAttachedFixedSizeTpSlOrder(order: Order | undefined): order is Order 
   );
 }
 
-function replacementOrderId(order: Order | undefined) {
+// The replaced order's own identity travels with the intent: the embedded
+// cancel signature commits to the clientOrderId and market of the order being
+// replaced, not to those of the new order.
+// Schema-v2 TEE forbids atomic replacement of an attached exit without a fresh
+// signed parent bracket (matching editOrderUtils.ts), including migrated
+// legacy-v1 attached TP/SL orders that still carry numeric orderIds; those
+// must cancel and recreate as a standalone stop order instead.
+function replacementIntent(
+  order: Order | undefined,
+): OrderReplacementInput | undefined {
   if (!isAttachedFixedSizeTpSlOrder(order)) return undefined;
+  if (order.venue) return undefined;
   if (!/^\d+$/.test(order.orderId)) return undefined;
-  return BigInt(order.orderId) > 0n ? order.orderId : undefined;
+  if (BigInt(order.orderId) <= 0n) return undefined;
+  return {
+    orderId: order.orderId,
+    clientOrderId: order.clientOrderId,
+    market: marketIDFromOrder(order),
+  };
 }
 
 export function buildTpSlLegUpdate({
@@ -190,7 +234,7 @@ export function buildTpSlLegUpdate({
 }): {
   ordersToCancel: Order[];
   orderToSubmit?: CreateOrderInput;
-  replacementOrderId?: string;
+  replacement?: OrderReplacementInput;
 } {
   if (
     lockExistingFullPosition &&
@@ -226,14 +270,14 @@ export function buildTpSlLegUpdate({
     return { ordersToCancel: [] };
   }
 
-  const replacementId = orderToSubmit
-    ? replacementOrderId(existingOrder)
+  const replacement = orderToSubmit
+    ? replacementIntent(existingOrder)
     : undefined;
-  if (replacementId) {
+  if (replacement) {
     return {
       ordersToCancel: [],
       orderToSubmit,
-      replacementOrderId: replacementId,
+      replacement,
     };
   }
 
@@ -242,6 +286,7 @@ export function buildTpSlLegUpdate({
     position.symbol,
     closeSide,
     role,
+    position.venue,
   );
   const ordersToCancel = isFullClose
     ? addOrderOnce(fullCloseOrdersToReplace, existingOrder)
@@ -334,6 +379,7 @@ export function useUpdateTpSlOrders() {
         role: TpSlRole;
         response: OrderResponse;
       }> = [];
+      let currentRole: TpSlRole | undefined;
       const hasCancellations = updates.some(
         (update) => update.ordersToCancel.length > 0,
       );
@@ -343,6 +389,7 @@ export function useUpdateTpSlOrders() {
 
       try {
         for (const update of updates) {
+          currentRole = update.role;
           for (const order of update.ordersToCancel) {
             await cancelOrder({
               orderId: order.orderId,
@@ -354,14 +401,13 @@ export function useUpdateTpSlOrders() {
             const response = await submitOrder({
               input: {
                 ...update.orderToSubmit,
-                replacement: update.replacementOrderId
-                  ? { orderId: update.replacementOrderId }
-                  : undefined,
+                replacement: update.replacement,
               },
             });
             submittedOrders.push({ role: update.role, response });
           }
         }
+        currentRole = undefined;
         await refetchOrders();
         toast.success(t("Modified order"), {
           id: toastId,
@@ -376,7 +422,16 @@ export function useUpdateTpSlOrders() {
         } catch (refetchError) {
           console.error(refetchError);
         }
-        toast.error(t("Modify failed"), { description: failureReason(error), id: toastId, duration: 6000 });
+        toast.error(t("Modify failed"), {
+          id: toastId,
+          description: describeTpSlFailure(
+            currentRole,
+            submittedOrders.map((order) => order.role),
+            getSubmitOrderErrorMessage(error, t),
+            t,
+          ),
+          duration: 8000,
+        });
         throw error;
       } finally {
         if (hasCancellations) {

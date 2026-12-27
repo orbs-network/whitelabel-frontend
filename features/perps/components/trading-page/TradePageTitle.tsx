@@ -1,12 +1,13 @@
 import { useEffect, useMemo } from "react";
 
-import { usePrice } from "@/features/perps/hooks/useBinancePrices";
+import { getPartnerDocumentTitle } from "@/features/perps/config/partners";
+import { useSelectedMarketPrice } from "@/features/perps/hooks/useVenuePrices";
 import { useTradeSymbol } from "@/features/perps/hooks/useSelectTradeSymbol";
 import { getTradePageDocumentTitle } from "./tradeDocumentTitle";
 
-export default function TradePageTitle() {
+export function TradePageTitle() {
   const { symbol, market } = useTradeSymbol();
-  const priceData = usePrice(symbol);
+  const priceData = useSelectedMarketPrice(symbol);
   const price = priceData?.markPrice ?? priceData?.price ?? null;
   const pricePrecision = market?.pricePrecision ?? 2;
 
@@ -24,5 +25,13 @@ export default function TradePageTitle() {
     document.title = title;
   }, [title]);
 
+  useEffect(() => {
+    return () => {
+      document.title = getPartnerDocumentTitle();
+    };
+  }, []);
+
   return null;
 }
+
+export default TradePageTitle;

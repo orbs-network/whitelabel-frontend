@@ -37,10 +37,19 @@ registered Perps referral. Resolve differing IDs before rebuilding.
 See [Swap configuration](SWAP.md) for
 product-specific settings.
 
-Next.js forwards Perps REST requests under `/api/v1/*` in all environments.
+Next.js forwards Perps REST requests under `/api/v1/*` and the public v2
+methods listed in `app/api/v2/[...path]/route.ts` to the same Perps API.
 The browser calls the DEX origin, so REST does not require adding the DEX
 domain to the Perps CORS allowlist. Binance market streams connect directly
 from the browser. If Binance REST fails, price snapshots fall back to Perps REST.
+
+The app checks `/api/v2/capabilities` for the global partner. A 404 with a
+single-venue TEE configuration selects the existing Binance flow. Other errors
+or conflicting versions block new orders. With v2, the picker requires matching
+market identities and opening policies from the API and TEE. Venue data selects
+the network for Binance and Hyperliquid streams. Charts, books, positions and
+signed orders retain the selected venue. Account and portfolio reads use the
+authorized session.
 
 Visible tabs refresh account data every 4 seconds with positions or open orders
 and every 15 seconds otherwise. Trade and order history refresh every 10 seconds
@@ -106,3 +115,10 @@ Run `yarn test` for the Spot, Perps and shared UI tests. Run `yarn typecheck`,
 
 With both products enabled and the server running, run `yarn test:routes`.
 Set `TEST_ORIGIN` if the server uses a different address from `http://localhost:3000`.
+
+For the read-only Perps browser check, run `yarn playwright install chromium`
+once, then `node --test tests/perps-markets.mjs` against the running app.
+Set `TEST_CHROME_CHANNEL=chrome` to use installed Chrome or `TEST_ORIGIN` to
+change the origin. The check requires Binance exchange info and the public
+Perps market catalogue. It opens the market selector on desktop and mobile,
+changes categories, visits Swap and returns to ETH without connecting a wallet.

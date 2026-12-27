@@ -4,8 +4,6 @@ import { useOrderFormStore } from '@/features/perps/stores/orderFormStore';
 import { useTradeSymbol } from '@/features/perps/hooks/useSelectTradeSymbol';
 import { LevelRow, ROW_MIN_HEIGHT_PX, ROW_GAP_PX } from './LevelRow';
 import { CenterRow } from './CenterRow';
-import { useMarkets } from '@/features/perps/hooks/useMarkets';
-import { TradingServiceError } from '../TradingServiceError';
 import { OrderBookSkeleton } from './Skeleton';
 import { DenomDropdown } from './DenomDropdown';
 import { GroupingDropdown, type GroupingOptionIndex } from './GroupingDropdown';
@@ -14,6 +12,7 @@ import {
   type Denom,
 } from './denominate';
 import { useSelectedOrderBook } from '@/features/perps/hooks/useOrderBook';
+import { useHyperliquidGroupedBook } from '@/features/perps/hooks/useHyperliquidGroupedBook';
 import { buildGroupingTicks, groupLevels } from '@/features/perps/utils/book';
 import type { OrderBookLevel } from '@/features/perps/types';
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
@@ -372,7 +371,6 @@ export function OrderBook({
 } = {}) {
   const { t } = useTranslation();
   const { data, status } = useSelectedOrderBook();
-  const { isUnavailable } = useMarkets();
   const onOrderBookPrice = useOrderFormStore((s) => s.onOrderBookPrice);
   const { market } = useTradeSymbol();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -412,6 +410,7 @@ export function OrderBook({
   );
   const resolvedGroupingIndex = resolveGroupingIndex(groupingTicks, groupingIndex);
   const groupingTick = groupingTicks[resolvedGroupingIndex] ?? groupingTicks[1] ?? 0;
+  const { book: groupedVenueBook, isLoading: groupedBookLoading } = useHyperliquidGroupedBook(groupingTick, referencePrice);
   const effectiveVisibleLevels = visibleLevels;
 
   useEffect(() => {
@@ -438,14 +437,14 @@ export function OrderBook({
   }, [compact, mobileSideBySide]);
 
   const groupedAsks = useMemo(() => {
-    const asks = data?.asks ?? [];
+    const asks = groupedVenueBook?.asks ?? data?.asks ?? [];
     return groupingTick > 0 ? groupLevels(asks, groupingTick, 'ask') : asks;
-  }, [data?.asks, groupingTick]);
+  }, [data?.asks, groupedVenueBook?.asks, groupingTick]);
 
   const groupedBids = useMemo(() => {
-    const bids = data?.bids ?? [];
+    const bids = groupedVenueBook?.bids ?? data?.bids ?? [];
     return groupingTick > 0 ? groupLevels(bids, groupingTick, 'bid') : bids;
-  }, [data?.bids, groupingTick]);
+  }, [data?.bids, groupedVenueBook?.bids, groupingTick]);
 
   const visibleAsks = useMemo(
     () =>
@@ -472,7 +471,11 @@ export function OrderBook({
 
   return (
     <div ref={containerRef} data-testid="order-book" className="flex flex-col h-full">
-      {isUnavailable ? <TradingServiceError /> : <>
+      {status === 'error' && !data && (
+        <span role="status" className="px-2 py-1 text-xs text-content-muted">
+          {t("Order book temporarily unavailable")}
+        </span>
+      )}
       {!compact && (
         <div className="flex h-[32px] items-center gap-2 border-b border-edge px-2">
           <div className="flex min-w-0 flex-1 items-center" data-orderbook-slot="left">
@@ -508,7 +511,7 @@ export function OrderBook({
       )}
 
       {compact ? (
-        !data ? (
+        !data || groupedBookLoading ? (
           <CompactOrderBookSkeleton levels={effectiveVisibleLevels} />
         ) : (
           <CompactOrderBook
@@ -528,7 +531,7 @@ export function OrderBook({
           />
         )
       ) : mobileSideBySide ? (
-        !data ? (
+        !data || groupedBookLoading ? (
           <>
             <div className="grid h-8 grid-cols-2 gap-0.5 border-b border-edge px-1 text-[10px] text-content-muted">
               <div className="grid grid-cols-[1fr_0.76fr] items-center pr-1">
@@ -563,7 +566,7 @@ export function OrderBook({
             {!compact && <span className="flex-1 text-right">{totalHeader}</span>}
           </div>
 
-          {!data ? (
+          {!data || groupedBookLoading ? (
             <OrderBookSkeleton levels={effectiveVisibleLevels} compact={compact} />
           ) : (
             <>
@@ -604,7 +607,6 @@ export function OrderBook({
           )}
         </>
       )}
-      </>}
     </div>
   );
 }

@@ -94,6 +94,14 @@ export function useSubmitOrderSuccessTitle(symbol = "") {
 
   return useCallback(
     (response: OrderResponse, input: SubmitOrderSuccessInput) => {
+      if (response.status === "RECONCILING") {
+        return t(input.reduceOnly || input.closePosition
+          ? "Close submitted. Waiting for fill confirmation."
+          : "Order submitted. Waiting for fill confirmation.");
+      }
+      if (response.status === "PARTIALLY_FILLED") {
+        return t("The order was only partially filled");
+      }
       const isFilled = response.status === "FILLED";
       if (isFilled) {
         return formatFillMessage(response, input);

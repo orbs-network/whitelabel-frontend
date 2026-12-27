@@ -58,6 +58,15 @@ export type PriceSource = typeof DEFAULT_PRICE_SOURCE;
 // silently dropping kline/markPrice/ticker frames.
 // See https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams
 export const BINANCE_CONFIG = {
+  // Only v2 feeds with an explicit backend network may use testnet.
+  testnet: {
+    restUrl: 'https://testnet.binance.vision',
+    wsUrl: 'wss://stream.testnet.binance.vision/ws',
+    futuresRestUrl: 'https://testnet.binancefuture.com',
+    futuresMarketWsUrl: 'wss://stream.binancefuture.com/ws',
+    futuresPublicWsUrl: 'wss://stream.binancefuture.com/ws',
+  },
+
   mainnet: {
     futuresRestUrl: 'https://fapi.binance.com',
     futuresMarketWsUrl: 'wss://fstream.binance.com/market/ws',

@@ -46,7 +46,7 @@ import {
   useIsHedgerAddress,
 } from "@/features/perps/hooks/useHedgerAccounting";
 import { useLegacyHedgerAccount } from "@/features/perps/hooks/useLegacyHedgerAccount";
-import { MIN_WITHDRAWAL_AMOUNT } from "@/features/perps/config/constants";
+import { MIN_WITHDRAWAL_AMOUNT, WITHDRAWAL_FEE_AMOUNT } from "@/features/perps/config/constants";
 
 interface WithdrawModalProps {
   trigger?: ReactNode;
@@ -131,6 +131,16 @@ export function WithdrawModal({ trigger }: WithdrawModalProps) {
     ? 0n
     : getWithdrawalFee(scaledAmount, maxWithdrawable, isMax);
 
+  const hasWithdrawIntent =
+    scaledAmount > 0n || (!isTreasury && isMax && maxWithdrawable > 0n);
+  const displayedWithdrawalFee = isTreasury
+    ? 0n
+    : hasWithdrawIntent
+      ? withdrawalFee
+      : maxWithdrawable > 0n && maxWithdrawable < WITHDRAWAL_FEE_AMOUNT
+        ? maxWithdrawable
+        : WITHDRAWAL_FEE_AMOUNT;
+
   const handleMaxClick = useCallback(() => {
     if (maxWithdrawable > 0n) {
       const maxAmount = fromScaledPrice(maxPayout);
@@ -142,8 +152,6 @@ export function WithdrawModal({ trigger }: WithdrawModalProps) {
   const hasEnoughBalance = isTreasury
     ? scaledAmount > 0n && scaledAmount <= maxWithdrawable
     : hasEnoughForWithdrawal(scaledAmount, maxWithdrawable, isMax);
-  const hasWithdrawIntent =
-    scaledAmount > 0n || (!isTreasury && isMax && maxWithdrawable > 0n);
   const belowMinimum =
     hasWithdrawIntent &&
     (isTreasury
@@ -289,7 +297,7 @@ export function WithdrawModal({ trigger }: WithdrawModalProps) {
                     className="h-3 w-16"
                   />
                 ) : (
-                  `${formatNumber(withdrawalFee, { scaled: "price" })} ${collateralSymbol}`
+                  `${formatNumber(displayedWithdrawalFee, { scaled: "price" })} ${collateralSymbol}`
                 )}
               </span>
             </div>

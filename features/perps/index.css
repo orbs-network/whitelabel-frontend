@@ -268,3 +268,49 @@ html[data-partner][data-layout="perps"] {
     }
   }
 }
+
+.market-picker-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.market-picker-scrollbar::-webkit-scrollbar {
+  display: block;
+  height: 4px;
+  width: 4px;
+}
+
+.market-picker-scrollbar::-webkit-scrollbar-track,
+.market-picker-scrollbar::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+.market-picker-scrollbar:hover,
+.market-picker-scrollbar:focus-within {
+  scrollbar-color: rgb(var(--perps-scrollbar)) transparent;
+}
+
+.market-picker-scrollbar:hover::-webkit-scrollbar-thumb,
+.market-picker-scrollbar:focus-within::-webkit-scrollbar-thumb {
+  background: rgb(var(--perps-scrollbar));
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .market-picker-scrollbar,
+  .market-picker-scrollbar:hover,
+  .market-picker-scrollbar:focus-within {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+}
+
+@media (hover: none) {
+  .market-picker-scrollbar {
+    scrollbar-color: rgb(var(--perps-scrollbar)) transparent;
+  }
+
+  .market-picker-scrollbar::-webkit-scrollbar-thumb {
+    background: rgb(var(--perps-scrollbar));
+  }
+}

@@ -21,6 +21,6 @@ export function detectFills(previous: number | undefined, trades: TradeItem[]) {
 }
 
 // REST trade rows omit the order ID. Match one local confirmation per fill.
-export function fillKey(account: string, trade: Pick<TradeItem, "symbol" | "side" | "quantity">) {
-  return [account.toLowerCase(), trade.symbol, trade.side.toUpperCase(), trade.quantity].join(":");
+export function fillKey(account: string, trade: Pick<TradeItem, "symbol" | "side" | "quantity" | "venue" | "venueSymbol">) {
+  return [account.toLowerCase(), trade.venue, trade.venueSymbol, trade.symbol, trade.side.toUpperCase(), trade.quantity].join(":");
 }

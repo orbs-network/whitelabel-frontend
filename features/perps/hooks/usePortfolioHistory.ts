@@ -1,4 +1,5 @@
 import { hasUnavailableWithdrawalAccounting } from "@/features/perps/lib/transactionAccounting";
+import { fundingRowKey } from "@/features/perps/lib/fundingHistory";
 import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import {
@@ -75,11 +76,15 @@ function hasNextCursor(cursor: PortfolioLedgerHistoryCursor | null) {
   return cursor !== null;
 }
 
-function uniqueHistoryRows<T extends { id: number }>(rows: T[]) {
-  const seen = new Set<number>();
+function uniqueHistoryRows<T extends { id: number }>(
+  rows: T[],
+  rowKey: (row: T) => number | string = (row) => row.id,
+) {
+  const seen = new Set<number | string>();
   return rows.filter((row) => {
-    if (seen.has(row.id)) return false;
-    seen.add(row.id);
+    const key = rowKey(row);
+    if (seen.has(key)) return false;
+    seen.add(key);
     return true;
   });
 }
@@ -140,7 +145,7 @@ export function usePortfolioHistory(
         pages.flatMap((page) => page.transactions),
       ),
       orders: uniqueHistoryRows(pages.flatMap((page) => page.orders)),
-      funding: uniqueHistoryRows(pages.flatMap((page) => page.funding)),
+      funding: uniqueHistoryRows(pages.flatMap((page) => page.funding), fundingRowKey),
     }),
     [pages],
   );

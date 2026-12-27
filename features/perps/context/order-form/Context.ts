@@ -15,6 +15,10 @@ export type OrderFormContextValue = {
     feeRateBps?: number;
     orderSizingBrackets: OrderSizingMMBracket[];
     orderSizingStepSize?: string;
+    // Decimals of the selected venue's size step (HL szDecimals on Hyperliquid).
+    orderSizingQuantityPrecision: number;
+    // The selected venue's minimum order value in USD, when known.
+    orderSizingMinNotional?: string;
     orderSizingPrices: Record<string, PriceData>;
     orderSizingTeeConfig?: SystemConfig;
     currentPrice: number;

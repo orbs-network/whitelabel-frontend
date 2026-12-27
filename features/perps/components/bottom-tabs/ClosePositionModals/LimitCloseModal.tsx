@@ -1,6 +1,6 @@
-import { failureReason } from "@/features/perps/lib/failureReason";
 import { getCollateralSymbol } from "@/features/perps/utils/collateralDisplay";
-import { useMemo, useState } from "react";
+import { getSymbolAdjustmentErrorDescription } from "@/features/perps/lib/symbolAdjustment";
+import { useCallback, useMemo, useState } from "react";
 import BN from "perps-bignumber";
 import {
   Dialog,
@@ -14,11 +14,13 @@ import { AuthGuardButton } from "@/features/perps/components/AuthGuardButton";
 import { Button } from "@/components/ui/button";
 import { useCancelOrder } from "@/features/perps/hooks/mutations/useCancelOrder";
 import {
+  getSubmitOrderErrorMessage,
   getSubmitOrderErrorTitle,
   useSubmitOrder,
 } from "@/features/perps/hooks/mutations/useSubmitOrder";
 import { useSubmitOrderSuccessTitle } from "@/features/perps/hooks/useFormatFillMessage";
-import { usePrice } from "@/features/perps/hooks/useBinancePrices";
+import { marketIDFromPosition } from "@/features/perps/utils/venueMarkets";
+import { useVenuePrice } from "@/features/perps/hooks/useVenuePrices";
 import { useSymbolOrderBook } from "@/features/perps/hooks/useOrderBook";
 import {
   domainPriceNotional,
@@ -59,9 +61,7 @@ export function LimitCloseModal({
   const { t } = useTranslation();
   const orders = useUserAccount().data?.orders;
   const { mutateAsync: submitOrder } = useSubmitOrder();
-  const getSubmitOrderSuccessTitle = useSubmitOrderSuccessTitle(
-    position.symbol,
-  );
+  const showOrderResult = useSubmitOrderSuccessTitle(position.symbol);
   const { mutateAsync: refetchOrders } = useOnOrdersChangeCallback();
   const { mutateAsync: cancelOrder, isPending: isCancelling } =
     useCancelOrder();
@@ -72,11 +72,23 @@ export function LimitCloseModal({
     (state) => state.endOrderReplacement,
   );
   const hidePnl = useUserPreferencesStore((state) => state.hidePnl);
-  const { data: orderBook } = useSymbolOrderBook(position.symbol);
-  const priceData = usePrice(position.symbol);
+  const { data: orderBook } = useSymbolOrderBook(position.symbol, position.venue);
+  const priceData = useVenuePrice(position.symbol, position.venue);
   const market = useMarket(position.symbol);
   const [price, setPrice] = useState("");
   const [sizePercent, setSizePercent] = useState(100);
+  const [typedQuantity, setTypedQuantity] = useState<bigint | undefined>();
+  // Every opening starts from a fresh form (empty price, 100 % size): nothing
+  // typed in an earlier opening may decide what this one signs.
+  const [opening, setOpening] = useState({ isOpen, count: 0 });
+  if (opening.isOpen !== isOpen) {
+    setOpening({ isOpen, count: opening.count + (isOpen ? 1 : 0) });
+    if (isOpen) {
+      setPrice("");
+      setSizePercent(100);
+      setTypedQuantity(undefined);
+    }
+  }
 
   const markPrice = priceData?.price ?? 0;
   const baseAsset = useMemo(() => getBaseAsset(position.symbol), [position.symbol]);
@@ -84,8 +96,8 @@ export function LimitCloseModal({
   const pricePrecision = market?.pricePrecision ?? 2;
 
   const closeParams = useMemo(
-    () => resolveCloseParams(absQuantity, sizePercent, qtyPrecision),
-    [absQuantity, sizePercent, qtyPrecision],
+    () => resolveCloseParams(absQuantity, sizePercent, qtyPrecision, typedQuantity),
+    [absQuantity, sizePercent, qtyPrecision, typedQuantity],
   );
 
   const hasValidPrice = useMemo(() => {
@@ -99,9 +111,10 @@ export function LimitCloseModal({
             orders ?? [],
             position.symbol,
             isLong ? "SELL" : "BUY",
+            position.venue,
           )
         : [],
-    [closeParams.isFullClose, orders, position.symbol, isLong],
+    [closeParams.isFullClose, orders, position.symbol, position.venue, isLong],
   );
 
   const estimatedPnl = useMemo(() => {
@@ -121,23 +134,26 @@ export function LimitCloseModal({
     position.entryPrice,
   ]);
 
-  const handleMid = () => {
+  const handleMid = useCallback(() => {
     if (orderBook?.midPrice) {
       setPrice(orderBook.midPrice.toFixed(pricePrecision));
     }
-  };
+  }, [orderBook, pricePrecision]);
 
   const { mutateAsync: handleConfirm, isPending: isSubmitting } = useMutation({
     mutationFn: async () => {
       if (!hasValidPrice || !closeParams.isValid) return;
-      const input = buildLimitCloseOrderInput({
-        position,
-        isLong,
-        quantity: closeParams.quantity,
-        price,
-        pricePrecision,
-        isFullClose: closeParams.isFullClose,
-      });
+      const input = {
+        ...buildLimitCloseOrderInput({
+          position,
+          isLong,
+          quantity: closeParams.quantity,
+          price,
+          pricePrecision,
+          isFullClose: closeParams.isFullClose,
+        }),
+        market: marketIDFromPosition(position),
+      };
       const toastId = toast.loading(t("Order submitted"));
       const hasReplacements = replacementOrders.length > 0;
       if (hasReplacements) {
@@ -154,10 +170,7 @@ export function LimitCloseModal({
         }
         const response = await submitOrder({ input });
         await refetchOrders();
-        toast.success(getSubmitOrderSuccessTitle(response, input), {
-          id: toastId,
-          duration: 4000,
-        });
+        toast.success(showOrderResult(response, input), { id: toastId, duration: 4000 });
         onClose();
       } catch (error) {
         if (hasReplacements) {
@@ -167,9 +180,9 @@ export function LimitCloseModal({
             console.error(refetchError);
           }
         }
-        toast.error(getSubmitOrderErrorTitle(input, t), {
-          description: failureReason(error),
+        toast.error(getSubmitOrderErrorTitle(input, t, error), {
           id: toastId,
+          description: getSymbolAdjustmentErrorDescription(error, t) ?? getSubmitOrderErrorMessage(error, t),
           duration: 6000,
         });
       } finally {
@@ -196,7 +209,7 @@ export function LimitCloseModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
+        <div className="space-y-3 p-5 pb-0">
           <NumericField
             value={price}
             onValueChange={(v) => setPrice(v.value)}
@@ -215,10 +228,14 @@ export function LimitCloseModal({
           />
 
           <CloseSizeInput
+            key={opening.count}
             absQuantity={absQuantity}
             markPrice={markPrice}
             baseAsset={baseAsset}
-            onValueChange={(_v, pct) => setSizePercent(pct)}
+            onValueChange={(_v, pct, typed) => {
+              setSizePercent(pct);
+              setTypedQuantity(typed);
+            }}
           />
 
           {estimatedPnl !== null && (

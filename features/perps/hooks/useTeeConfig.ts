@@ -24,9 +24,10 @@ export function teeConfigRefetchInterval(
   return status === "error" ? TEE_CONFIG_ERROR_REFETCH_INTERVAL_MS : false;
 }
 
-export function useTeeConfig() {
+export function useTeeConfig(enabled = true) {
   return useQuery({
     queryKey: TEE_CONFIG_KEY,
+    enabled,
     queryFn: async ({ signal }) => {
       const response = await fetchAdminConfig(signal);
       if (!response.config) {
@@ -35,7 +36,6 @@ export function useTeeConfig() {
       return response.config;
     },
     retry: TEE_CONFIG_RETRY_COUNT,
-    retryOnMount: false,
     retryDelay: teeConfigRetryDelay,
     refetchInterval: (query) => teeConfigRefetchInterval(query.state.status),
     refetchIntervalInBackground: false,

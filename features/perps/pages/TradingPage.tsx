@@ -1,3 +1,5 @@
+import { useMultiVenueCapabilities } from "../hooks/useMultiVenueCapabilities";
+import { useVenueMarketData } from "../hooks/useVenueMarketData";
 import { useFillNotifications } from "../hooks/useFillNotifications";
 import { useBinanceSocket } from "../hooks/useBinancePrices";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -11,6 +13,8 @@ import { useMarkets } from "@/features/perps/hooks/useMarkets";
 const Listeners = () => {
   // Initialize data fetching and WebSocket connections
   useMarkets();
+  const capabilities = useMultiVenueCapabilities();
+  useVenueMarketData(capabilities.enabled);
   useFillNotifications();
   useBinanceSocket();
   useOrderBookSocket();

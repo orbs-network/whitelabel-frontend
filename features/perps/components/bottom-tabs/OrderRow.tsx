@@ -11,7 +11,7 @@ import {
   getTriggerConditionDirection,
 } from "./utils";
 import { useCancelOrder } from "@/features/perps/hooks/mutations/useCancelOrder";
-import { usePrice } from "@/features/perps/hooks/useBinancePrices";
+import { useVenuePrice } from "@/features/perps/hooks/useVenuePrices";
 import {
   domainPriceToBigInt,
   domainPriceToDisplayNumber,
@@ -134,11 +134,11 @@ function TriggerCondition({ order }: { order: Order }) {
 }
 
 function useOrderData(order: Order) {
-  const currentPrice = usePrice(order.symbol)?.price || 0;
+  const currentPrice = useVenuePrice(order.symbol, order.venue)?.price || 0;
   const { mutate: cancelOrder, isPending: isCancelling } = useCancelOrder();
 
   const derived = useMemo(() => {
-    const symbolShort = getDisplaySymbol(order.symbol);
+    const symbolShort = `${getDisplaySymbol(order.symbol)}${order.venue ? ` · ${order.venue === "HYPERLIQUID" ? "HL" : "BINANCE"}` : ""}`;
     const triggerPrice =
       order.stopPrice > 0n
         ? domainPriceToDisplayNumber(order.stopPrice)
@@ -147,7 +147,7 @@ function useOrderData(order: Order) {
           : 0;
     const distance = computeOrderDistance(currentPrice, triggerPrice);
     return { symbolShort, triggerPrice, distance };
-  }, [order.symbol, order.stopPrice, order.price, currentPrice]);
+  }, [order.symbol, order.venue, order.stopPrice, order.price, currentPrice]);
 
   return useMemo(() => {
     return { ...derived, currentPrice, cancelOrder, isCancelling };
@@ -175,6 +175,8 @@ export function MobileOrderCard({
     <MarketAmount
       amount={order.quantity}
       symbol={order.symbol}
+      venue={order.venue}
+      venueSymbol={order.venueSymbol}
       scaled="quantity"
       suffix={` ${symbolShort}`}
     />
@@ -189,6 +191,7 @@ export function MobileOrderCard({
       value: (
         <SymbolSelectorButton
           symbol={order.symbol}
+          venue={order.venue}
           isClose={direction.label.startsWith("Close")}
           className="text-[12px] font-bold leading-[15px]"
         >
@@ -313,7 +316,7 @@ export function OrderCells({ order, readOnly = false }: OrderRowProps) {
   const canEditPrice = !readOnly && canEditOrderPrice(order);
   const isFullPositionProtection = isFullPositionTpSlOrder(order);
   const numericSizeValue = (
-    <MarketAmount amount={order.quantity} symbol={order.symbol} scaled="quantity" />
+    <MarketAmount amount={order.quantity} symbol={order.symbol} venue={order.venue} venueSymbol={order.venueSymbol} scaled="quantity" />
   );
   const sizeValue = isFullPositionProtection
     ? t("Close Position")
@@ -334,6 +337,7 @@ export function OrderCells({ order, readOnly = false }: OrderRowProps) {
       <TableCell>
         <SymbolSelectorButton
           symbol={order.symbol}
+          venue={order.venue}
           isClose={direction.label.startsWith("Close")}
           tone={symbolTone}
           className="text-[12px] font-semibold"

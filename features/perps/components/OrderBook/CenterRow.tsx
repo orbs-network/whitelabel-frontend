@@ -20,7 +20,7 @@ export function CenterRow({
   if (compact) {
     return (
       <div className="flex flex-shrink-0 items-center justify-center gap-1 border-y border-edge/30 bg-surface/30 px-1 py-1 text-[10px] text-content-muted">
-        <span>{t("Spread")}</span>
+        <span title={t("Based on the ungrouped best bid and ask")}>{t("Actual spread")}</span>
         <span className="text-content">{hasValidSpread ? formatPrice(spread) : '—'}</span>
       </div>
     );
@@ -28,7 +28,7 @@ export function CenterRow({
 
   return (
     <div className="flex items-center justify-between py-1 border-y border-edge/30 bg-surface/30 px-3 flex-shrink-0 text-[11px] text-content-muted">
-      <span>{t("Spread")}</span>
+      <span title={t("Based on the ungrouped best bid and ask")}>{t("Actual spread")}</span>
       <span className="text-content">{hasValidSpread ? formatPrice(spread) : '—'}</span>
       <span>{hasValidSpread ? `${spreadPercent.toFixed(3)}%` : '—'}</span>
     </div>

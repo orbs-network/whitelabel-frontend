@@ -6,7 +6,7 @@ import { isSameAddress } from "@/features/perps/utils/address";
 export const HEDGER_ACCOUNTING_QUERY_KEY = ["hedgerAccounting"];
 
 export function useIsHedgerAddress(address?: string | null) {
-  const { data: teeConfig, isError } = useTeeConfig();
+  const { data: teeConfig, isError } = useTeeConfig(!!address);
   const isResolved = !address || !!teeConfig || isError;
   return {
     isHedger: isSameAddress(address, teeConfig?.hedgerAddress),
