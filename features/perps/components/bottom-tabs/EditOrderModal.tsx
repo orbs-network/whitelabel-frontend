@@ -133,7 +133,7 @@ export function EditOrderModal({
             {t(isSizeMode ? "size" : "price")}.
           </p>
 
-          <AuthGuardButton className="w-full">
+          <AuthGuardButton className="w-full" canOpenPosition={!order.reduceOnly && !order.closePosition}>
             <Button
               type="button"
               onClick={handleConfirm}

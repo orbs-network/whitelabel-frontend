@@ -1,6 +1,8 @@
 "use client";
 
 import "./spot-form.css";
+import { PerpsLoading } from "./perps-loading";
+import { isPerpsRoute } from "@/lib/products";
 import { usePathname } from "@/lib/navigation";
 import { FORM_TABS } from "@/lib/consts";
 import { FormActionPanel } from "@/components/form-action-panel";
@@ -81,7 +83,9 @@ function LoadingTradingForm() {
 
 /** Static markup: visible before the wallet and trading providers hydrate. */
 export function AppLoading() {
-  const isOrders = getTradingPathname(usePathname()).startsWith("/orders");
+  const pathname = usePathname();
+  if (isPerpsRoute(pathname)) return <PerpsLoading />;
+  const isOrders = getTradingPathname(pathname).startsWith("/orders");
   return (
     <div data-app-loading role="status" aria-busy="true" className="app-shell flex-1 text-foreground">
       <span className="sr-only">{isOrders ? "Loading activity…" : "Loading trading interface…"}</span>

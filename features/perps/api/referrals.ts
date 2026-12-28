@@ -47,6 +47,17 @@ export function normalizePartnerId(partnerId: string) {
   return partnerId.trim();
 }
 
+function validCode(code: unknown): code is string {
+  return typeof code === "string" && /^[A-Z0-9_-]{1,30}$/.test(code);
+}
+
+function validLink(link: LinkedReferralCodeSummary, user: string): boolean {
+  return !!link && validCode(link.code) && typeof link.referrerAddress === "string" &&
+    /^0x[0-9a-f]{40}$/i.test(link.referrerAddress) &&
+    link.referrerAddress.toLowerCase() !== user.toLowerCase() &&
+    Number.isSafeInteger(link.linkedAt) && link.linkedAt > 0;
+}
+
 export async function linkReferralCode(
   request: LinkReferralCodeRequest,
   signal?: AbortSignal,
@@ -56,7 +67,13 @@ export async function linkReferralCode(
     request,
     { signal },
   );
-  return response.data;
+  const link = response.data;
+  if (!validLink(link, request.user) || link.partnerId !== request.partnerId ||
+      typeof link.userAddress !== "string" || link.userAddress.toLowerCase() !== request.user.toLowerCase() ||
+      link.code !== normalizeReferralCode(request.code)) {
+    throw new Error("The referral link could not be confirmed.");
+  }
+  return link;
 }
 
 /** Validate the backend response before treating a code as registered. */
@@ -94,5 +111,11 @@ export async function getUserReferralSummary(
       signal,
     },
   );
-  return response.data;
+  const summary = response.data;
+  if (!summary || !Array.isArray(summary.referredUsers) ||
+      (summary.linkedCode !== undefined && !validLink(summary.linkedCode, address)) ||
+      (summary.createdCode !== undefined && !validCode(summary.createdCode?.code))) {
+    throw new Error("Invalid referral summary.");
+  }
+  return summary;
 }

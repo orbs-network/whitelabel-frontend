@@ -52,7 +52,7 @@ export function useMarketClosePosition(position: Position) {
           ? getPositionTpSlOrders(position, orders ?? [])
           : [];
       const hasTpSl = tpSlOrders.length > 0;
-      let tpSlFailed = 0;
+      let tpSlFailed = tpSlOrders.length;
       if (hasTpSl) beginOrderReplacement();
       try {
         if (hasTpSl) {

@@ -1,6 +1,6 @@
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
-import { Link } from "react-router-dom";
-import { usePathname } from "@/lib/navigation";
+import { Link, useMatch } from "react-router-dom";
+import { portfolioPath } from "@/lib/products";
 import { useAppQueryParams } from "../../hooks/useAppQueryParams";
 import { HeaderControls } from "@/components/trading-shell";
 import { DepositModal } from "@/features/perps/components/DepositModal";
@@ -22,11 +22,11 @@ export function HeaderActions() {
   const { address: walletAddress } = useAccount();
   const activeAddress = useActiveAddress();
   const { queryString } = useAppQueryParams();
-  const path = usePathname();
+  const portfolio = useMatch(portfolioPath);
   const pending = isPartnerApprovalPending();
   return (
     <HeaderControls links={
-      <Link to={"/portfolio" + queryString} aria-current={path === "/portfolio" ? "page" : undefined}>
+      <Link to={portfolioPath + queryString} aria-current={portfolio ? "page" : undefined}>
         {t("header.portfolio")}
       </Link>
     }>

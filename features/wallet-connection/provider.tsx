@@ -9,7 +9,7 @@ import { orbsPartner } from "@/lib/partners/orbs";
 
 const OrbsConnectModal = lazy(() => import("./orbs-connect-modal").then(mod => ({ default: mod.OrbsConnectModal })));
 const WalletConnectionContext = createContext<{ openConnectModal?: () => void }>({});
-const enabled = Boolean(process.env.NEXT_PUBLIC_PROJECT_ID?.trim()) && hasOrbsConnectModal(orbsPartner);
+const enabled = Boolean(process.env.VITE_WALLETCONNECT_PROJECT_ID?.trim()) && hasOrbsConnectModal(orbsPartner);
 
 export function WalletConnectionProvider({ children }: { children: ReactNode }) {
   const standard = useConnectModal();

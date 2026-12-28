@@ -13,9 +13,9 @@ export type {
 } from './types';
 
 export const publicEnvironment = resolvePublicEnvironment({
-  NEXT_DEX_ID: perpsEnabled ? process.env.NEXT_DEX_ID : undefined,
-  NEXT_PUBLIC_BUILDER_NAME: process.env.NEXT_PUBLIC_BUILDER_NAME,
-  NEXT_PUBLIC_PROJECT_ID: process.env.NEXT_PUBLIC_PROJECT_ID,
+  VITE_PERPS_DEX_ID: perpsEnabled ? process.env.VITE_PERPS_DEX_ID : undefined,
+  VITE_BUILDER_NAME: process.env.VITE_BUILDER_NAME,
+  VITE_WALLETCONNECT_PROJECT_ID: process.env.VITE_WALLETCONNECT_PROJECT_ID,
 });
 
 export const partner: PartnerConfig = createPartnerConfig(PARTNER_ID);

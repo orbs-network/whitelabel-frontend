@@ -1,3 +1,4 @@
+import { useAffiliateGate } from "@/features/perps/hooks/useAffiliateGate";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { Order, OrderResponse } from "@/features/perps/types";
@@ -57,6 +58,7 @@ export function preserveMultiVenueBracketOnParentReplacement(
 export function useUpdateOrder() {
   const { t } = useTranslation();
   const { mutateAsync: cancelOrder } = useCancelOrder();
+  const ensureAffiliate = useAffiliateGate();
   const { mutateAsync: submitOrder } = useSubmitOrder();
   const { mutateAsync: refetchOrders } = useOnOrdersChangeCallback();
   const beginOrderReplacement = useOrderOperationsStore(
@@ -79,6 +81,7 @@ export function useUpdateOrder() {
           userAccount?.orders ?? [],
         );
         if (!effectiveInput.replacement) {
+          if (!effectiveInput.reduceOnly && !effectiveInput.closePosition) await ensureAffiliate();
           await cancelOrder({
             orderId,
             silent: true,

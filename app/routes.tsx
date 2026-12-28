@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation, useMatch } from "react-router-dom";
 import { AppLoading } from "@/components/app-loading";
-import { perpsEnabled, spotEnabled, tradingHome } from "@/lib/products";
+import { isPerpsRoute, perpsEnabled, portfolioPath, spotEnabled, tradingHome } from "@/lib/products";
 import { isSpotDebugMode } from "@/lib/spot/api";
 import { ORDER_INSPECTOR_PATH } from "@/lib/developer-routes";
 import { getAppConfig } from "@/lib/partners/config";
@@ -16,12 +16,15 @@ const Developer = lazy(() => import("./(spot)/dev/layout"));
 const Inspector = lazy(() => import("@developer-inspector").then(m => ({ default: m.Eip712Inspector })));
 const Trade = lazy(() => import("@/features/perps/pages/TradingPage").then(m => ({ default: m.TradingPage })));
 const Portfolio = lazy(() => import("@/features/perps/pages/PortfolioPage").then(m => ({ default: m.PortfolioPage })));
-const tools = process.env.NEXT_PUBLIC_DEVELOPER_TOOLS !== "false";
+const tools = process.env.VITE_DEVELOPER_TOOLS !== "false";
 const { brand } = getAppConfig();
 
-function Home() {
+function Home({ to = tradingHome }: { to?: string }) {
   const { search, hash } = useLocation();
-  return <Navigate replace to={{ pathname: tradingHome, search, hash }} />;
+  return <>
+    <Navigate replace to={{ pathname: to, search, hash }} />
+    <AppLoading />
+  </>;
 }
 
 function LegacyDeveloperRoute() {
@@ -29,7 +32,7 @@ function LegacyDeveloperRoute() {
   const params = new URLSearchParams(search);
   params.delete("dev");
   const inspector = pathname === "/developers/eip712";
-  const docs = process.env.NEXT_PUBLIC_SPOT_DOCS_URL || "https://docs.orbs.com";
+  const docs = process.env.VITE_SPOT_DOCS_URL || "https://docs.orbs.com";
   const page = pathname === "/developers/orders-sink/react" ? "react" : "direct";
   const debug = isSpotDebugMode(params);
   useEffect(() => {
@@ -41,22 +44,24 @@ function LegacyDeveloperRoute() {
 
 export function AppRoutes() {
   const { pathname } = useLocation();
+  const portfolio = !!useMatch(portfolioPath);
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (pathname.startsWith("/trade/")) return;
-    const page = pathname === "/portfolio" ? "Portfolio" : pathname.includes("/orders/") ? "Order details"
+    if (!portfolio && pathname.startsWith("/trade/")) return;
+    const page = portfolio ? "Portfolio" : pathname.includes("/orders/") ? "Order details"
       : pathname.endsWith("/eip712") ? "Order preview" : pathname.startsWith("/dev") ? "Developer playground"
       : pathname === "/orders" ? "Orders" : "";
     document.title = page ? page + " | " + brand.name : brand.metadata.title;
-  }, [pathname]);
+  }, [pathname, portfolio]);
 
-  return <Suspense fallback={<AppLoading />}>
+  return <Suspense key={isPerpsRoute(pathname) ? "perps" : "spot"} fallback={<AppLoading />}>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/trade" element={<Home />} />
+      {perpsEnabled && <Route path="/portfolio" element={<Home to={portfolioPath} />} />}
       {perpsEnabled ? <Route element={<Perps><Outlet /></Perps>}>
         <Route path="/trade/:symbolSlug" element={<Trade />} />
-        <Route path="/portfolio" element={<Portfolio />} />
+        <Route path={portfolioPath} element={<Portfolio />} />
       </Route> : <>
         <Route path="/trade/*" element={<Home />} />
         <Route path="/portfolio/*" element={<Home />} />

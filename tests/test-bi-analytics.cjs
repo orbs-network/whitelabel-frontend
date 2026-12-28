@@ -89,17 +89,17 @@ test("Quick startup shares SDK configuration and skips the fallback chain while 
 test("a platform selects launch even with a different partner configured", t => {
   const original = process.env;
   t.after(() => { process.env = original; });
-  process.env = { ...original, NEXT_PARTNER: "quick", NEXT_DEX_ID: " denisDex1 " };
+  process.env = { ...original, VITE_SPOT_PARTNER: "quick", VITE_SPOT_DEX_ID: " denisDex1 " };
   const { getActiveSpotPartner, getSpotPlatform } = load("lib/partners/spot.ts", {});
   assert.equal(getActiveSpotPartner(), "launch");
   assert.equal(getSpotPlatform(getActiveSpotPartner()), "denisDex1");
   assert.equal(getSpotPlatform("quick"), undefined);
-  process.env.NEXT_DEX_ID = "   ";
+  process.env.VITE_SPOT_DEX_ID = "   ";
   assert.equal(getActiveSpotPartner(), "quick");
   assert.equal(getSpotPlatform("launch"), undefined);
-  delete process.env.NEXT_DEX_ID;
+  delete process.env.VITE_SPOT_DEX_ID;
   assert.equal(getActiveSpotPartner(), "quick");
-  delete process.env.NEXT_PARTNER;
+  delete process.env.VITE_SPOT_PARTNER;
   assert.equal(getActiveSpotPartner(), "launch");
 });
 
@@ -153,7 +153,7 @@ test("the page's Thena configuration excludes launch-only networks and uses Then
 test("Launch overrides require explicit debug mode and stay scoped to the original query", async t => {
   const previousWindow = global.window;
   const env = process.env;
-  process.env = { ...env, NEXT_DEX_ID: "configured", NEXT_PUBLIC_DEVELOPER_TOOLS: "true" };
+  process.env = { ...env, VITE_SPOT_DEX_ID: "configured", VITE_DEVELOPER_TOOLS: "true" };
   global.window = { location: { search: "?debug=true&platformId=demo1" } };
   t.after(() => {
     process.env = env;
@@ -176,7 +176,7 @@ test("Launch overrides require explicit debug mode and stay scoped to the origin
     global.window.location.search = search;
     assert.equal(config.getSpotPlatform("launch"), "configured");
   }
-  process.env.NEXT_PUBLIC_DEVELOPER_TOOLS = "false";
+  process.env.VITE_DEVELOPER_TOOLS = "false";
   global.window.location.search = "?debug=true&platformId=demo1";
   assert.equal(config.getSpotPlatform("launch"), "configured");
 });
@@ -184,7 +184,7 @@ test("Launch overrides require explicit debug mode and stay scoped to the origin
 test("an external deployment can use Launch and a platform ID in debug mode", t => {
   const previousWindow = global.window;
   const env = process.env;
-  process.env = { ...env, NEXT_PARTNER: "external", NEXT_DEX_ID: "", NEXT_PUBLIC_DEVELOPER_TOOLS: "true" };
+  process.env = { ...env, VITE_SPOT_PARTNER: "external", VITE_SPOT_DEX_ID: "", VITE_DEVELOPER_TOOLS: "true" };
   global.window = { location: { search: "?debug=true&partner=launch&platformId=demo1" } };
   t.after(() => {
     process.env = env;

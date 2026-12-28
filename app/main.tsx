@@ -18,7 +18,7 @@ const perpsStyles = getProductStyles(partner.styles, perpsTheme);
 
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
-    <ErrorBoundary fallbackRender={({ error, resetErrorBoundary }) => <TradingError error={error} reset={resetErrorBoundary} />}>
+    <ErrorBoundary fallback={<TradingError />}>
       <Providers partnerBrand={partner.brand} spotStyles={spotStyles} perpsStyles={perpsStyles}>
         <TradingShell brand={partner.brand}><AppRoutes /></TradingShell>
       </Providers>

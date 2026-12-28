@@ -1,14 +1,14 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useMatch } from "react-router-dom";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useSearchParams } from "@/lib/navigation";
 import { Popover, PopoverTrigger, PopoverContent, PopoverAnchor } from "@/components/ui/popover";
 import { ArrowLeftRight, ChartCandlestick, ChartPie, ChevronDown, Moon, Sun } from "lucide-react";
 import { preserveFormTabInHref, useSelectedFormTab } from "@/lib/hooks/use-form-tab";
-import { perpsEnabled, spotEnabled, tradingHome } from "@/lib/products";
+import { isPerpsRoute, perpsEnabled, portfolioPath, spotEnabled, tradingHome } from "@/lib/products";
 import { BrandMark } from "./brand-mark";
 import { restoreLanguage } from "@/features/perps/i18n";
 import { LanguagePopover } from "./language-popover";
@@ -59,20 +59,21 @@ export function TradingShell({ brand, children }: { brand: PartnerBrand; childre
   const { theme, setTheme } = useTheme();
   const path = usePathname();
   const search = useSearchParams().toString();
-  const portfolio = path === "/portfolio";
-  const perps = portfolio || path.startsWith("/trade/");
+  const portfolio = !!useMatch(portfolioPath);
+  const market = !portfolio && path.startsWith("/trade/");
+  const perps = isPerpsRoute(path);
   const orders = path === "/orders" || path.startsWith("/orders/");
   const spot = path === "/swap" || path.startsWith("/dev") || orders;
   const { selectedTab } = useSelectedFormTab();
   const current = search ? path + "?" + search : path;
   const swapHref = orders ? preserveFormTabInHref("/swap", selectedTab.value) : spot ? current : "/swap";
-  const tradeHref = path.startsWith("/trade/") ? current : "/trade/BTC";
+  const tradeHref = market ? current : tradingHome;
   const dark = theme === "dark";
   return (
     <HeaderSlots.Provider value={{ links, actions }}>
       <div className="trading-shell" data-testid="app-shell">
         <header className="trading-header">
-          <Link to={tradingHome} className="trading-brand" aria-label={brand.name + " home"}>
+          <Link to={perps ? tradingHome : "/swap"} className="trading-brand" aria-label={brand.name + " home"}>
             <BrandMark brand={brand} />
           </Link>
           <nav aria-label="Products" className="product-tabs">
@@ -89,7 +90,7 @@ export function TradingShell({ brand, children }: { brand: PartnerBrand; childre
                     }
                   }}
                   onPointerLeave={leaveMenu}>
-                  <Link to={tradeHref} aria-current={perps && !portfolio ? "page" : undefined} onClick={() => changeMenu(false)}>
+                  <Link to={tradeHref} aria-current={market ? "page" : undefined} onClick={() => changeMenu(false)}>
                     <ChartCandlestick size={17} aria-hidden />Perps
                   </Link>
                   <PopoverTrigger data-hover="text" aria-label="Perps menu" onClick={event => {
@@ -112,7 +113,7 @@ export function TradingShell({ brand, children }: { brand: PartnerBrand; childre
                   onClickCapture={event => {
                     if (event.target instanceof Element && event.target.closest("a")) changeMenu(false);
                   }}>
-                  <Link to={tradeHref} aria-current={path.startsWith("/trade/") ? "page" : undefined}>
+                  <Link to={tradeHref} aria-current={market ? "page" : undefined}>
                     <ChartCandlestick size={18} aria-hidden />{t("header.trade")}
                   </Link>
                   <div className="portfolio-item">

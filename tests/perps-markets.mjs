@@ -90,7 +90,7 @@ test("A signed-out portfolio viewer never submits a signed account request", asy
   });
   const capabilities = page.waitForResponse(response =>
     response.url() === apiBase + "/api/v2/capabilities");
-  await page.goto(new URL("/portfolio?readonly=1&v=" + encodeURIComponent(btoa(viewer)), origin).href, { waitUntil: "domcontentloaded" });
+  await page.goto(new URL("/trade/portfolio?readonly=1&v=" + encodeURIComponent(btoa(viewer)), origin).href, { waitUntil: "domcontentloaded" });
   const response = await capabilities;
   const portfolio = page.getByTestId("portfolio-page-content");
   await portfolio.waitFor();

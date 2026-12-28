@@ -2,13 +2,15 @@ import { failureReason } from "@/features/perps/lib/failureReason";
 import { useCallback, useRef, useState } from "react";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { useAccount, useConfig } from "wagmi";
+import { getAccount } from "wagmi/actions";
+import { resolveCurrentPartnerChainKey } from "../config/constants";
 import { useAuthStore } from "../stores/authStore";
 import { useAuthSession } from "./useAuthSession";
 import { signLogin } from "../utils/signing";
 import { login as apiLogin } from "../api/auth";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { publicEnvironment } from "@/features/perps/config/partners";
-import { verifyAffiliateCode } from "@/features/perps/hooks/useAffiliateCodeStatus";
+import { verifyAffiliateReferral } from "./useAffiliateGate";
 import { useWalletConnectModal } from "@/features/wallet-connection/provider";
 import { toast } from "sonner";
 import { useAppQueryParams } from "./useAppQueryParams";
@@ -74,8 +76,14 @@ export function useAuth() {
         throw new Error(t("Wallet chain is still loading"));
       }
 
-      await verifyAffiliateCode(queryClient, publicEnvironment.affiliateId, 0);
-      if (connectionVersion !== getWalletConnectionVersion()) return;
+      const isCurrentLogin = () => {
+        const wallet = getAccount(config);
+        return connectionVersion === getWalletConnectionVersion() && wallet.isConnected &&
+          wallet.address === address && wallet.chainId === chainId &&
+          resolveCurrentPartnerChainKey() === partnerChain.partnerChainKey;
+      };
+      await verifyAffiliateReferral(queryClient, address, publicEnvironment.affiliateId, "login");
+      if (!isCurrentLogin()) return;
 
       const nextSessionKey = generatePrivateKey();
       const sessionAccount = privateKeyToAccount(nextSessionKey);
@@ -101,7 +109,7 @@ export function useAuth() {
           sessionExpiresAt,
           timestamp,
         });
-        if (connectionVersion !== getWalletConnectionVersion()) return;
+        if (!isCurrentLogin()) return;
 
         toast.loading(t("Establishing connection..."), {
           id: toastId,
@@ -119,7 +127,7 @@ export function useAuth() {
           timestamp: Number(timestamp),
           signature,
         });
-        if (connectionVersion !== getWalletConnectionVersion()) return;
+        if (!isCurrentLogin()) return;
 
         // stayConnected persists in localStorage for 7 days. Otherwise, use sessionStorage for 24 hours.
         setAuth({

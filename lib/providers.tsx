@@ -15,6 +15,7 @@ import { QueryProvider } from "./query-provider";
 import { useWagmiConfig } from "./wagmi-config";
 import { WalletReturnReconnect } from "@/features/wallet-connection/return-reconnect";
 import { WalletConnectionProvider } from "@/features/wallet-connection/provider";
+import { isPerpsRoute } from "@/lib/products";
 import { AppLoading } from "@/components/app-loading";
 import { PendingSwapMonitor } from "@/features/swap/activity";
 import { OrderFillMonitor } from "@/features/order-history/order-fill-monitor";
@@ -51,7 +52,7 @@ export function Providers({ children, partnerBrand, spotStyles, perpsStyles }: {
   const [queryClient] = useState(createQueryClient);
   const { theme } = useTheme();
   const isMobile = useIsMobile("(max-width: 767px)");
-  const partnerStyles = /^\/(trade|portfolio)(\/|$)/.test(usePathname()) ? perpsStyles : spotStyles;
+  const partnerStyles = isPerpsRoute(usePathname()) ? perpsStyles : spotStyles;
   const walletTheme = useMemo(() => {
     const colors = getThemeStyles(partnerStyles, theme).colors;
     return (theme === "dark" ? darkTheme : lightTheme)({ accentColor: colors.primary, accentColorForeground: colors.primaryForeground });

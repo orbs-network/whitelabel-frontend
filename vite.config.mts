@@ -1,3 +1,4 @@
+import { publicSettings } from "./scripts/public-env";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 import react from "@vitejs/plugin-react";
@@ -16,17 +17,6 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const walletBarrel = /@rainbow-me[/\\]rainbowkit[/\\]dist[/\\]wallets[/\\]walletConnectors[/\\]index\.js$/;
 const walletExports = ["coinbase", "injected", "metaMask", "phantom", "rabby", "rainbow", "safe", "walletConnect"]
   .map(name => `export { ${name}Wallet } from "./${name}Wallet/${name}Wallet.js";`).join("\n");
-
-// Only these fields enter the browser. Never forward process.env wholesale.
-const publicFields = [
-  "APP_ID", "APP_NAME", "APP_WORDMARK", "APP_TRADING_LABEL", "APP_BUILDER_NAME",
-  "APP_LOGO_URL", "APP_LOGO_ALT", "APP_ICON_URL", "APP_APPLE_ICON_URL", "APP_TITLE",
-  "APP_DESCRIPTION", "APP_DEFAULT_THEME", "APP_PRIMARY_COLOR", "APP_THEME_LIGHT", "APP_THEME_DARK",
-  "NEXT_PARTNER", "NEXT_DEX_ID", "NEXT_PUBLIC_PROJECT_ID", "NEXT_PUBLIC_ENABLE_SPOT",
-  "NEXT_PUBLIC_ENABLE_PERPS", "NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_ORBS_CONNECT_MODAL",
-  "NEXT_PUBLIC_DEVELOPER_TOOLS", "NEXT_PUBLIC_SPOT_DOCS_URL", "SPOT_BRAND_PREVIEW",
-  "VITE_RPC_URLS", "VITE_RPC_GATEWAY",
-];
 
 /** Development-only proxy for the public backend defined in apiEndpoints.ts. */
 function createDevProxy(): Record<string, ProxyOptions> {
@@ -65,22 +55,18 @@ export default defineConfig(({ mode, command, isPreview }) => {
   if (env.RPC_URL || env.RPC_URLS) {
     throw new Error("Private RPC_URL/RPC_URLS cannot be bundled. Remove them and use a browser-safe VITE_RPC_GATEWAY or VITE_RPC_URLS.");
   }
-  env.NEXT_DEX_ID = env.VITE_DEX_ID ?? env.NEXT_DEX_ID;
-  env.APP_NAME = env.VITE_APP_NAME ?? env.APP_NAME;
-  env.APP_LOGO_URL = env.VITE_LOGO_URL ?? env.APP_LOGO_URL;
-  env.NEXT_PUBLIC_PROJECT_ID = env.VITE_WALLETCONNECT_PROJECT_ID ?? env.NEXT_PUBLIC_PROJECT_ID;
-  if (env.NEXT_PUBLIC_ENABLE_SPOT === "false" && env.NEXT_PUBLIC_ENABLE_PERPS === "false") {
+  const devServer = command === "serve" && !isPreview;
+  const settings = publicSettings(env, devServer);
+  if (settings.VITE_ENABLE_SPOT === "false" && settings.VITE_ENABLE_PERPS === "false") {
     throw new Error("Enable at least one trading product.");
   }
-  if (env.NEXT_PUBLIC_ENABLE_PERPS !== "false") resolvePublicEnvironment(env);
-  const settings = Object.fromEntries(publicFields.map(key => [key, env[key] ?? ""]));
+  if (settings.VITE_ENABLE_PERPS !== "false") resolvePublicEnvironment(settings);
   const urls = getRpcUrls(settings.VITE_RPC_URLS);
   const gateway = getRpcGateway(settings.VITE_RPC_GATEWAY);
   Object.assign(settings, {
-    NEXT_PUBLIC_RPC_CHAIN_IDS: gateway ? "" : Object.keys(urls ?? {}).join(","),
-    NEXT_PUBLIC_TRADING_NAME: settings.APP_NAME || "Orbs",
-    NEXT_PUBLIC_TRADING_LOGO: settings.APP_LOGO_URL || (settings.APP_NAME || settings.APP_ID ? "" : "/orbs-logo.svg"),
-    NEXT_PUBLIC_BUILDER_NAME: settings.APP_BUILDER_NAME,
+    VITE_RPC_CHAIN_IDS: gateway ? "" : Object.keys(urls ?? {}).join(","),
+    VITE_TRADING_NAME: settings.APP_NAME || "Orbs",
+    VITE_TRADING_LOGO: settings.APP_LOGO_URL || (settings.APP_NAME || settings.APP_ID ? "" : "/orbs-logo.svg"),
   });
   const partner = getAppConfig(settings);
   const { brand, styles } = partner;
@@ -90,7 +76,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
   const customTheme = spotStyles !== styles || settings.APP_PRIMARY_COLOR || settings.APP_THEME_LIGHT || settings.APP_THEME_DARK;
   const css = spotStyles === perpsStyles ? getPartnerThemeCss(styles)
     : [getPartnerThemeCss(spotStyles, "reference"), getPartnerThemeCss(perpsStyles, "perps")].join("\n");
-  const tools = settings.NEXT_PUBLIC_DEVELOPER_TOOLS !== "false";
+  const tools = settings.VITE_DEVELOPER_TOOLS !== "false";
   const escape = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
   return {
     envPrefix: [],
@@ -121,7 +107,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       transformIndexHtml(html) {
         const { title, description, url } = brand.metadata;
         return html.replace('<html lang="en"', () =>
-          `<html lang="en" class="${theme}" data-partner="${escape(partner.id)}"${customTheme ? ' data-custom-theme="true"' : ''} data-spot-platform="${escape(settings.NEXT_DEX_ID)}" data-spot-partner="${escape(settings.NEXT_PARTNER)}"`
+          `<html lang="en" class="${theme}" data-partner="${escape(partner.id)}"${customTheme ? ' data-custom-theme="true"' : ''} data-spot-platform="${escape(settings.VITE_SPOT_DEX_ID)}" data-spot-partner="${escape(settings.VITE_SPOT_PARTNER)}"`
         ).replace("<title>Trading</title>", () => [
           '<title>' + escape(title) + '</title>',
           '<meta name="description" content="' + escape(description) + '">',
@@ -145,7 +131,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
     server: {
       port: 3000,
       fs: { strict: true },
-      proxy: command === "serve" && !isPreview ? createDevProxy() : undefined,
+      proxy: devServer ? createDevProxy() : undefined,
     },
     build: { target: "es2022" },
   };

@@ -1,12 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Clock3, WifiOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { isPartnerApprovalPending } from '@/features/perps/config/partners/availability';
-import { useDexRegistrationNotice } from '@/features/perps/hooks/useAffiliateCodeStatus';
-import { useIsMobile } from '@/features/perps/hooks/useIsMobile';
 import { useMarkets } from '@/features/perps/hooks/useMarkets';
 import { useTranslation } from '@/features/perps/hooks/useSafeTranslation';
-import { DexUrlNotice } from './DexUrlNotice';
 import { Button } from '@/components/ui/button';
 
 import {
@@ -14,18 +10,13 @@ import {
   SERVER_UNAVAILABLE_EVENT,
 } from "@/features/perps/lib/serverAvailability";
 
-/** Reserve mobile status space; keep approval and service connectivity independent. */
-export function ServerUnavailableBanner() {
+export function ServerUnavailableBanner({ originPending }: { originPending: boolean }) {
   const [unavailable, setUnavailable] = useState(false);
   const { t } = useTranslation();
-  const isMobile = useIsMobile();
-  const pending = isPartnerApprovalPending();
-  const { status: affiliateStatus, builderDexId } = useDexRegistrationNotice();
-  const showPending = isMobile && (pending || affiliateStatus === "pending");
   const markets = useMarkets();
   const queryClient = useQueryClient();
   const connectionError = unavailable || markets.hasServiceError;
-  const showStatus = showPending || connectionError || !!builderDexId;
+  const showStatus = !originPending && connectionError;
   const bannerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -61,15 +52,7 @@ export function ServerUnavailableBanner() {
     <section ref={bannerRef} role="status" aria-live="polite"
       className="sticky top-[var(--app-header-height)] z-40 shrink-0 border-b border-edge bg-surface text-content"
       data-testid="app-availability-status">
-      {builderDexId && <div className="px-3 py-2 text-center">
-        <DexUrlNotice dexId={builderDexId} />
-      </div>}
-      {showPending && <div className="flex items-center gap-2 px-3 py-2 text-xs" data-testid="mobile-activation-status">
-        <Clock3 aria-hidden="true" size={16} className="shrink-0 text-accent-primary" />
-        <p>{pending ? t('Waiting for dPERPS team activation.')
-          : t('Trading will be available soon once dex will be approved.')}</p>
-      </div>}
-      {connectionError && <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-edge px-3 py-2 text-xs" data-testid="trading-connection-error">
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-edge px-3 py-2 text-xs" data-testid="trading-connection-error">
         <WifiOff aria-hidden="true" size={16} className="shrink-0 text-content-secondary" />
         <p>{t('Unable to reach trading services.')}</p>
         <Button variant="outline" size="xs"
@@ -79,7 +62,7 @@ export function ServerUnavailableBanner() {
           }}>
           {t('Retry')}
         </Button>
-      </div>}
+      </div>
     </section>
   );
 }

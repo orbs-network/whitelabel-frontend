@@ -75,14 +75,14 @@ function getAbsoluteUrl(value?: string) {
 
 function getAppOrigin() {
   return (
-    getAbsoluteUrl(process.env.NEXT_PUBLIC_APP_URL) ??
+    getAbsoluteUrl(process.env.VITE_APP_URL) ??
     (typeof window === "undefined" ? undefined : window.location.origin)
   );
 }
 
 export const useWagmiConfig = ({ partnerBrand }: WagmiConfigOptions) => {
   const { iconSrc, metadata, name } = partnerBrand;
-  const projectId = process.env.NEXT_PUBLIC_PROJECT_ID?.trim() ?? "";
+  const projectId = process.env.VITE_WALLETCONNECT_PROJECT_ID?.trim() ?? "";
   const customConnectModal = Boolean(projectId) && hasOrbsConnectModal(orbsPartner);
 
   return useMemo(() => {

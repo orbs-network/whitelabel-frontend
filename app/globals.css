@@ -394,3 +394,9 @@ body:has([data-developer-spotlight-root]) [data-developer-trigger] {
     transform: translate3d(0, var(--initial-transform, 100%), 0);
   }
 }
+
+/* The full-page error replaces both trading layouts and their scroll areas. */
+html:has([data-trading-error]),
+body:has([data-trading-error]) {
+  scrollbar-gutter: auto;
+}

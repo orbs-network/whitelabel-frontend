@@ -54,7 +54,7 @@ function Footer() {
         </a>
         <nav className="col-start-3 row-start-1 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
           <a
-            href={isSpot ? process.env.NEXT_PUBLIC_SPOT_DOCS_URL || "https://docs.orbs.com" : partner.docsUrl}
+            href={isSpot ? process.env.VITE_SPOT_DOCS_URL || "https://docs.orbs.com" : partner.docsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-foreground transition-colors"

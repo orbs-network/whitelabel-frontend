@@ -1,14 +1,10 @@
 import { failureReason } from "@/features/perps/lib/failureReason";
 import { useLayoutEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "@/features/perps/hooks/useRoute";
 import { toast } from "sonner";
 import type { Address } from "viem";
 import { useAccount } from "wagmi";
-import { normalizeReferralCode } from "@/features/perps/api/referrals";
-import { publicEnvironment } from "@/features/perps/config/partners";
 import { useAffiliateCodeStatus } from "@/features/perps/hooks/useAffiliateCodeStatus";
-import { useAuth } from "@/features/perps/hooks/useAuth";
 import { useCurrentPartnerChain } from "@/features/perps/hooks/useCurrentPartnerChain";
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
 import { useSwitchToSupportedChain } from "@/features/perps/hooks/useSwitchToSupportedChain";
@@ -22,24 +18,18 @@ export function TermsAcceptanceModal() {
   const { address, status } = useAccount();
   const { chainId } = useCurrentPartnerChain();
   const { registrationSatisfied } = useAffiliateCodeStatus();
-  const location = useLocation();
   if (!address || status !== "connected" || !registrationSatisfied) return null;
 
-  const urlCode = normalizeReferralCode(new URLSearchParams(location.search).get("ref"));
-  const code = publicEnvironment.affiliateId || (/^[A-Z0-9_-]{1,30}$/.test(urlCode) ? urlCode : "");
-  return <WalletTerms key={`${address}:${chainId}:${code}`} address={address} code={code} chainId={chainId} />;
+  return <WalletTerms key={`${address}:${chainId}`} address={address} chainId={chainId} />;
 }
 
-function WalletTerms({ address, code, chainId }: { address: Address; code: string; chainId: number }) {
+function WalletTerms({ address, chainId }: { address: Address; chainId: number }) {
   const { t } = useTranslation();
   const { chainId: walletChainId } = useAccount();
-  const { logout, isDisconnecting } = useAuth();
   const { isSwitching, shouldSwitchChain, switchChainName, switchToSupportedChain } = useSwitchToSupportedChain();
   const accepted = useFirstInteractionStore((s) => hasAcceptedTermsInState(s.termsAcceptances, address));
-  const gateRequested = useAffiliateGateStore((s) => s.requestedFor === address.toLowerCase());
-  const referral = useTermsReferral(address, code);
-  const urlReferral = !!code && !publicEnvironment.affiliateId;
-  const navigate = useNavigate();
+  // Order failures can require re-enabling, but only an explicit Enable Trading opens the dialog.
+  const open = useAffiliateGateStore((s) => s.requestedFor === address.toLowerCase() && !!s.continuation);
   const active = useRef(true);
   useLayoutEffect(() => {
     active.current = true;
@@ -50,25 +40,14 @@ function WalletTerms({ address, code, chainId }: { address: Address; code: strin
     };
   }, [address]);
 
-  const open = !accepted || gateRequested || urlReferral;
-  const clearUrlReferral = () => {
-    if (!urlReferral) return;
-    const url = new URL(window.location.href);
-    if (normalizeReferralCode(url.searchParams.get("ref")) !== code) return;
-    url.searchParams.delete("ref");
-    navigate(url.pathname + url.search + url.hash, { replace: true });
-  };
-
+  const referral = useTermsReferral(address, open);
   const dismiss = () => {
-    if (gateRequested) useAffiliateGateStore.getState().dismiss();
-    if (accepted) clearUrlReferral();
-    else void logout();
+    if (open) useAffiliateGateStore.getState().dismiss();
   };
   const submit = useMutation({
     mutationFn: async () => {
       if (referral.status === "unlinked") {
-        const result = await referral.signAndLink(chainId, () => active.current);
-        if (result === "owner") return "owner";
+        return referral.signAndLink(chainId, () => active.current);
       }
       return referral.status;
     },
@@ -77,13 +56,13 @@ function WalletTerms({ address, code, chainId }: { address: Address; code: strin
       if (!accepted) {
         useFirstInteractionStore.getState().markTermsAccepted({ address, timestamp: Date.now() });
         toast.success(t("Terms accepted"));
-      } else if (submittedStatus === "unlinked") {
+      } else if (submittedStatus === "newly-linked") {
         toast.success(t("Referral Code Linked"));
       }
-      clearUrlReferral();
-      if (gateRequested) {
+      if (open) {
         const gate = useAffiliateGateStore.getState();
-        if (submittedStatus === "owner" || submittedStatus === "unlinked" || submittedStatus === "linked") gate.complete();
+        if (submittedStatus === "none" || submittedStatus === "owner" ||
+            submittedStatus === "newly-linked" || submittedStatus === "linked") gate.complete();
         else gate.dismiss();
       }
     },
@@ -96,14 +75,18 @@ function WalletTerms({ address, code, chainId }: { address: Address; code: strin
 
   const needsLink = referral.status === "unlinked";
   const lookupFailed = referral.status === "error";
-  const busy = submit.isPending || isSwitching || isDisconnecting;
+  const busy = submit.isPending || isSwitching;
   const switchBeforeSigning = needsLink && shouldSwitchChain;
+  const canClose = (accepted || import.meta.env.DEV) && !busy;
+  function handleOpenChange(next: boolean) {
+    if (!next && canClose) dismiss();
+  }
   return (
-    <Dialog dismissible={accepted && !busy} open={open} onOpenChange={(next) => { if (!next && accepted && !busy) dismiss(); }}>
+    <Dialog dismissible={canClose} open={open} onOpenChange={handleOpenChange}>
       {open && <TermsAcceptanceForm
         accepted={accepted}
+        canClose={canClose}
         referral={referral}
-        code={code}
         switchChainName={switchBeforeSigning ? switchChainName : undefined}
         pending={busy}
         disabled={(lookupFailed && referral.retrying) || (needsLink && !walletChainId)}
@@ -113,7 +96,6 @@ function WalletTerms({ address, code, chainId }: { address: Address; code: strin
           else submit.mutate();
         }}
         onDismiss={dismiss}
-        onSkipReferral={urlReferral && !accepted && referral.status !== "linked" && referral.status !== "owner" ? clearUrlReferral : undefined}
       />}
     </Dialog>
   );

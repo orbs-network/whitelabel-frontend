@@ -8,6 +8,7 @@ import { useAuthStore } from "@/features/perps/stores/authStore";
 import { HeaderControls } from "./trading-shell";
 import { useCopyToClipboard } from "@/lib/hooks/use-copy-to-clipboard";
 import { type ComponentProps, useState } from "react";
+import { portfolioPath } from "@/lib/products";
 import { usePathname } from "@/lib/navigation";
 import { ChevronDownIcon, CopyIcon, LogOutIcon, WalletIcon, ArrowUpRight } from "lucide-react";
 import { useConnection, useConfig } from "wagmi";
@@ -93,12 +94,12 @@ const WalletAccountPopover = ({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <NavPillButton
-          className="max-w-[138px] pr-2.5"
+          className="pr-2.5"
           aria-label={`Open wallet menu for ${displayName}`}
           data-wallet-account-trigger
         >
           <WalletAvatar label={displayName} />
-          <span data-wallet-account-label className="min-w-0 truncate">{displayName}</span>
+          <span data-wallet-account-label className="shrink-0">{displayName}</span>
           <ChevronDownIcon
             aria-hidden="true"
             className={cn(
@@ -154,7 +155,7 @@ export function SpotNavigation() {
   const developer = pathname.startsWith("/developers");
   const playground = usePathname().startsWith("/dev");
   return (
-    <HeaderControls links={<Link to="/portfolio">{t("header.portfolio")}</Link>}>
+    <HeaderControls links={<Link to={portfolioPath}>{t("header.portfolio")}</Link>}>
       {!developer && !pathname.startsWith("/orders") && <>
         <PartnerSelector />
         <TradeNetworkSelector />

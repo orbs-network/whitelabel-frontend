@@ -37,7 +37,7 @@ function readTheme(value: string | undefined, name: string): ThemeOverride {
 function publicBrandSettings(): Record<string, string | undefined> {
   return {
     APP_APPLE_ICON_URL: process.env.APP_APPLE_ICON_URL,
-    APP_BUILDER_NAME: process.env.APP_BUILDER_NAME,
+    VITE_BUILDER_NAME: process.env.VITE_BUILDER_NAME,
     APP_DEFAULT_THEME: process.env.APP_DEFAULT_THEME,
     APP_DESCRIPTION: process.env.APP_DESCRIPTION,
     APP_ICON_URL: process.env.APP_ICON_URL,
@@ -51,7 +51,7 @@ function publicBrandSettings(): Record<string, string | undefined> {
     APP_TITLE: process.env.APP_TITLE,
     APP_TRADING_LABEL: process.env.APP_TRADING_LABEL,
     APP_WORDMARK: process.env.APP_WORDMARK,
-    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    VITE_APP_URL: process.env.VITE_APP_URL,
   };
 }
 
@@ -79,7 +79,7 @@ export function getAppConfig(env = publicBrandSettings()): PartnerConfig {
     brand: {
       ...orbsPartner.brand,
       name: brandName,
-      builderName: env.APP_BUILDER_NAME?.trim() || undefined,
+      builderName: env.VITE_BUILDER_NAME?.trim() || undefined,
       tradingLabel: env.APP_TRADING_LABEL || (isCustomBrand ? "Trade" : "dSPOT"),
       navWordmark: env.APP_WORDMARK || (isCustomBrand ? "" : orbsPartner.brand.navWordmark),
       logoSrc: env.APP_LOGO_URL || (isCustomBrand ? undefined : orbsPartner.brand.logoSrc),
@@ -90,7 +90,7 @@ export function getAppConfig(env = publicBrandSettings()): PartnerConfig {
       metadata: {
         title: env.APP_TITLE || (isCustomBrand ? brandName : orbsPartner.brand.metadata.title),
         description: env.APP_DESCRIPTION || (isCustomBrand ? `Trade tokens on ${brandName}.` : orbsPartner.brand.metadata.description),
-        url: env.NEXT_PUBLIC_APP_URL || (isCustomBrand ? undefined : orbsPartner.brand.metadata.url),
+        url: env.VITE_APP_URL || (isCustomBrand ? undefined : orbsPartner.brand.metadata.url),
       },
     },
     styles: {

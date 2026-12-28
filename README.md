@@ -14,29 +14,37 @@ Use Node 22.12+ and Yarn Classic. Run `yarn install --frozen-lockfile` and
 | --- | --- |
 | `/`, `/trade` | Default BTC market |
 | `/trade/ETH` | ETH perpetual market |
-| `/portfolio` | Perps account |
+| `/trade/portfolio` | Perps account (legacy `/portfolio` redirects here) |
 | `/swap`, `/swap?tab=twap` | Swap and advanced orders |
 | `/orders` | Swap activity |
 
 ## Configuration
 
-Both products default to enabled. Set `NEXT_PUBLIC_ENABLE_SPOT=false` for Perps only
-or `NEXT_PUBLIC_ENABLE_PERPS=false` for Swap only in `.env`. Restart the dev server
+Both products default to enabled. Set `VITE_ENABLE_SPOT=false` for Perps only
+or `VITE_ENABLE_PERPS=false` for Swap only in `.env`. Restart the dev server
 or rebuild before deploying. Disabled product links redirect to the enabled product.
 At least one product must be enabled.
 
 Use the root `.env.example`. All app settings are public and compiled at build time.
-The existing public names remain supported. `VITE_DEX_ID`, `VITE_APP_NAME`,
-`VITE_LOGO_URL` and `VITE_WALLETCONNECT_PROJECT_ID` take precedence over
-`NEXT_DEX_ID`, `APP_NAME`, `APP_LOGO_URL` and `NEXT_PUBLIC_PROJECT_ID`, respectively.
-APP_NAME, APP_LOGO_URL, APP_BUILDER_NAME
-and NEXT_PUBLIC_PROJECT_ID apply to both products. Use one public `NEXT_DEX_ID` for both
-products. Spot preserves its case for attribution and order history. Perps
-uppercases it for referral checks and accepts 1–30 letters (A–Z), digits,
-underscores or hyphens. Leave it blank for the unconfigured reference app.
-When migrating, replace `NEXT_PLATFORM` and `NEXT_PUBLIC_DEX_ID` with `NEXT_DEX_ID`.
-Keep the exact Spot spelling and confirm the uppercased code matches the
-registered Perps referral. Resolve differing IDs before rebuilding.
+Set the two product IDs independently in your local environment and hosting settings.
+
+- `VITE_SPOT_DEX_ID` preserves the exact platform ID for quotes, submissions and history.
+- `VITE_PERPS_DEX_ID` is the registered Perps referral. It is uppercased and must
+  contain 1–30 ASCII letters, digits, underscores or hyphens when set. Perps ignores referral codes in URL query parameters.
+- `VITE_BUILDER_NAME`, `VITE_WALLETCONNECT_PROJECT_ID` and `VITE_APP_URL` apply
+  to both products. `VITE_APP_NAME` and `VITE_LOGO_URL` override `APP_NAME` and `APP_LOGO_URL`.
+
+For existing deployments, migrate each product to its registered ID. If both
+used one ID, copy it to both fields. A missing field falls back to `VITE_DEX_ID`
+or `NEXT_DEX_ID`, then the older product-specific `NEXT_PLATFORM` (Spot) or
+`NEXT_PUBLIC_DEX_ID` (Perps). An explicitly blank field opts out of fallback.
+Remove obsolete values once local and hosted settings match.
+
+Replace `NEXT_PUBLIC_` with `VITE_` for product flags, app URL, developer
+tools, the Orbs connect modal and Spot docs URL. Use `VITE_SPOT_PARTNER` for
+`NEXT_PARTNER`, `VITE_WALLETCONNECT_PROJECT_ID` for `NEXT_PUBLIC_PROJECT_ID`
+and `VITE_BUILDER_NAME` for `APP_BUILDER_NAME`. The build still accepts old names.
+
 Spot uses public RPCs by default. Partners can configure browser-safe
 `VITE_RPC_URLS` or point `VITE_RPC_GATEWAY` at an external gateway that keeps
 provider credentials private. Remove legacy `RPC_URL` and `RPC_URLS` before
@@ -79,7 +87,7 @@ Use [whitelabel-launch](https://github.com/orbs-network/agent-skills/blob/master
 for a new site and [whitelabel-update](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-update/SKILL.md)
 for template updates. To add [Spot](https://github.com/orbs-network/agent-skills/blob/master/skills/add-spot/SKILL.md)
 or [Perps](https://github.com/orbs-network/agent-skills/blob/master/skills/add-perps/SKILL.md),
-reuse the checkout, ID and URL. Ask whether the new product should reuse the existing
+reuse the checkout and URL, preserving the existing product’s ID. Ask whether the new product should reuse the existing
 theme or have its own palette. Keep the site name, logo and mode switch shared.
 Rebuild and redeploy to the same URL, then verify both products there.
 
@@ -116,6 +124,10 @@ the framework preset to Vite and remove any override pointing to `.next`.
 The app needs no server functions. Configure public settings before building
 and rebuild after changes. Check API and WebSocket access from each site origin.
 
+Developer tools default to off in builds and on in the development server.
+Set `VITE_DEVELOPER_TOOLS=true` in `.env.development.local` to override an
+explicit false setting for local development only.
+
 For a local build, use `.env.production.local` or shell variables. The latter
 take precedence. Keep env files out of Git.
 
@@ -131,6 +143,13 @@ Run `yarn test` for the Spot, Perps and shared UI tests. Run `yarn typecheck`,
 
 For browser tests run `yarn playwright install chromium` once or set
 `TEST_CHROME_CHANNEL=chrome` to use installed Chrome.
+Before enabling Perps, run `yarn check:perps-origin https://your-domain.example`
+for each deployment origin. This checks public API reads and the WebSocket
+handshake in an isolated browser without logging in or placing orders.
+If blocked, have the authorized operator approve the registered DEX website
+in the Perps admin panel and rerun the check. A passing local proxy test
+does not verify production access.
+
 With both products enabled and the app running, run `yarn test:routes`.
 Set `TEST_ORIGIN` if the server uses a different address from `http://localhost:3000`.
 

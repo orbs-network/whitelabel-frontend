@@ -16,13 +16,13 @@ and the version-matched skills bundled with the installed SDK.
 
 Copy `.env.example` to `.env.local` and configure your brand before building.
 The app uses the default public RPC endpoint from each chain definition without
-additional setup. Set `NEXT_PUBLIC_PROJECT_ID` to enable
+additional setup. Set `VITE_WALLETCONNECT_PROJECT_ID` to enable
 WalletConnect and mobile pairing; without it, browser-injected wallets and Safe
 apps can still connect. `APP_ID` identifies the fork in RPC requests; give each
 deployment a stable, unique ID. Every fork uses the reference layout independently
-of `APP_ID` and `NEXT_PARTNER`. Set `APP_NAME`, `APP_WORDMARK`, `APP_LOGO_URL`, `APP_LOGO_ALT`,
+of `APP_ID` and `VITE_SPOT_PARTNER`. Set `APP_NAME`, `APP_WORDMARK`, `APP_LOGO_URL`, `APP_LOGO_ALT`,
 `APP_ICON_URL`, `APP_APPLE_ICON_URL`, `APP_TITLE`, `APP_DESCRIPTION`,
-`APP_TRADING_LABEL` and `NEXT_PUBLIC_APP_URL` for your brand and wallet metadata. Put local images in
+`APP_TRADING_LABEL` and `VITE_APP_URL` for your brand and wallet metadata. Put local images in
 `public/` and refer to them by an absolute path such as `/brand/logo.svg`.
 Leave the optional wordmark empty if the logo already contains your name.
 
@@ -44,14 +44,13 @@ values; avoid semicolons or braces. Settings are applied at build time: rebuild
 when changing them. Keep secrets out of all branding and browser settings.
 
 
-Set `NEXT_DEX_ID` to your platform ID to tag quotes and submissions and filter order history.
-A nonblank platform ID selects `launch` by default. Without a platform ID, `NEXT_PARTNER` defaults to `launch`.
+Set `VITE_SPOT_DEX_ID` to your platform ID to tag quotes and submissions and filter order history.
+A nonblank platform ID selects `launch` by default. Without a platform ID, `VITE_SPOT_PARTNER` defaults to `launch`.
 With developer tools enabled, open `?debug=true` to switch partners or select Launch and apply
 a platform ID (`?debug=true&partner=launch&platformId=example`). Choose **Reset** to restore the configured ID. Switching away from Launch removes the override.
 Both values are public and included in the rendered page. Reload the page after editing them in local development.
 Confirm that the partner is enabled for the chains you intend to support
-before live trading. The developer playground remains available at `/dev` in
-local and deployed builds, including the Demo and SDK examples.
+before live trading. The developer playground at `/dev` includes the Demo and SDK examples when enabled.
 
 Spot SDK analytics is disabled for playground clients.
 
@@ -86,9 +85,9 @@ builds ignore these overrides.
 
 ## Deploy your fork
 
-1. In `.env.local`, set your brand and `NEXT_PARTNER`. To enable WalletConnect,
-   create a partner-owned project, set `NEXT_PUBLIC_PROJECT_ID`, and allow the
-   exact site origin in its dashboard. Set `NEXT_PUBLIC_APP_URL` to that origin.
+1. In `.env.local`, set your brand and `VITE_SPOT_PARTNER`. To enable WalletConnect,
+   create a partner-owned project, set `VITE_WALLETCONNECT_PROJECT_ID`, and allow the
+   exact site origin in its dashboard. Set `VITE_APP_URL` to that origin.
 2. Leave RPC settings empty to use public endpoints. Browser reads check
    `eth_chainId`, retry rate limits and use fallback URLs where available.
    Providers see the user's IP and wallet address. Public endpoints can throttle
@@ -120,9 +119,12 @@ on your fork, you can start with a prompt such as:
 > Choose sensible defaults for missing visual details and show me the local
 > preview.
 
-For partner builds set `NEXT_PUBLIC_DEVELOPER_TOOLS=false` locally and in the host build environment. This disables the developer routes and partner/backend query overrides. The reference build retains its existing behavior when the setting is absent.
+Production builds disable developer routes and partner/backend query overrides by default.
+With no setting, `yarn dev` enables them. If you copied `.env.example`, set
+`VITE_DEVELOPER_TOOLS=true` in `.env.development.local` for local development only.
+Keep `VITE_DEVELOPER_TOOLS=false` on partner deployments.
 
-For Portal launches, set `APP_BUILDER_NAME` to the confirmed public builder name in both build and runtime environments. Leave it empty for an unbranded reference build. Run `SPOT_BRAND_PREVIEW=false yarn dev` and verify the regular trading page, including the exact “Operated by: ” footer, on desktop and mobile before uploading. Keep the wallet disconnected.
+For Portal launches, set `VITE_BUILDER_NAME` to the confirmed public builder name in the build environment. Leave it empty for an unbranded reference build. Run `SPOT_BRAND_PREVIEW=false yarn dev` and verify the regular trading page, including the exact “Operated by: ” footer, on desktop and mobile before uploading. Keep the wallet disconnected.
 
 For diagnostics only, run `SPOT_BRAND_PREVIEW=true yarn dev` to review the configured brand mark, palette and swap panels locally. This view mounts no wallet or trading providers. Restart normally for live interface checks. Production always uses the regular setup checks.
 
@@ -195,7 +197,7 @@ Open [the developer playground](http://localhost:3000/dev). Select a pair, enter
 and choose **Demo** to step through the integration without signing or submitting.
 Use `/dev?tab=twap` for advanced orders and `/dev/orders?mockorders=true` for sample history.
 For WalletConnect, allow the exact site origin in the Reown project dashboard;
-`NEXT_PUBLIC_APP_URL` supplies wallet metadata and does not replace that allowlist.
+`VITE_APP_URL` supplies wallet metadata and does not replace that allowlist.
 
 ```bash
 yarn typecheck  # Includes the standalone TypeScript examples

@@ -10,6 +10,7 @@ import { useAffiliateGate } from "../useAffiliateGate";
 import { useMultiVenueCapabilities } from "../useMultiVenueCapabilities";
 import { createOrder, createOrderV2 } from "../../api/orders";
 import { generateClientOrderId, generateRequestId } from "../../api/client";
+import { useAuthStore } from "../../stores/authStore";
 import { useAuthSession } from "../useAuthSession";
 import { signOrder, signOrderV2, signBracketOrder, signBracketOrderV2, signCancel, signCancelOrderV2 } from "../../utils/signing";
 import type { MarketID, OrderResponse, OrderResponseV2, OrderType, OrderSide, TimeInForce } from "../../types";
@@ -379,9 +380,8 @@ export function useSubmitOrder() {
       if (adjustment && isOrderBlockedByAdjustment(adjustment, !!(input.closePosition || input.reduceOnly))) {
         throw new Error(t(adjustmentMessage(adjustment)));
       }
-      if (!input.reduceOnly && !input.closePosition) {
-        await ensureAffiliate();
-      }
+      // Only orders that can open or increase exposure require a referral.
+      if (!input.reduceOnly && !input.closePosition) await ensureAffiliate();
 
       if (validationFn) {
         await validationFn();
@@ -390,7 +390,14 @@ export function useSubmitOrder() {
       const isClose = input.closePosition || false;
       const serverRequestId = generateRequestId();
 
-      if (resolveCurrentPartnerChainKey() !== partnerChainKey) throw new Error(t("Wallet chain is still loading"));
+      // The user may have switched networks or ended the session during the referral lookup.
+      const assertCurrentSession = () => {
+        if (resolveCurrentPartnerChainKey() !== partnerChainKey) throw new Error(t("Wallet chain is still loading"));
+        if (useAuthStore.getState().getSession(address, partnerChainKey)?.sessionKey !== sessionKey) {
+          throw new Error(t("Sign in required"));
+        }
+      };
+      assertCurrentSession();
       const send = async (): Promise<OrderResponse> => {
         if (input.market) {
           if (input.skipRiskEngine) {
@@ -454,6 +461,7 @@ export function useSubmitOrder() {
               }
             : undefined;
 
+          assertCurrentSession();
           const rawResponse = await createOrderV2({
             requestId: serverRequestId,
             order: {
@@ -497,6 +505,7 @@ export function useSubmitOrder() {
           chainId,
         );
 
+        assertCurrentSession();
         const response = await createOrder({
           requestId: serverRequestId,
           user: address,

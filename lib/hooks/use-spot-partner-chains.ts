@@ -16,7 +16,7 @@ export function useSpotPartnerChains(enabled = true) {
   const shouldFilter = enabled && knownPartner && (isDebugMode || partner !== Partners.External);
   const query = useSpotPartners(shouldFilter);
   const chains = useMemo(() => {
-    const ids = process.env.NEXT_PUBLIC_RPC_CHAIN_IDS;
+    const ids = process.env.VITE_RPC_CHAIN_IDS;
     const configured = ids ? new Set(ids.split(",").map(Number)) : undefined;
     const available = configured ? SPOT_CHAINS.filter(chain => configured.has(chain.id)) : SPOT_CHAINS;
     return shouldFilter ? getPartnerChains(available, query.data ?? [], partner) : available;

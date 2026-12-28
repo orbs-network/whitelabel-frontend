@@ -7,7 +7,8 @@ import {
   QueryClientProvider,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { PerpsLoading } from "@/components/perps-loading";
+import { useOriginActivation } from "./hooks/useOriginActivation";
 import { ToastContainer } from "./components/ToastContainer";
 import { toast } from "sonner";
 import { useTranslation } from "./hooks/useSafeTranslation";
@@ -105,6 +106,16 @@ function WalletConnectionRecovery() {
   return null;
 }
 
+function PerpsAvailability() {
+  const originPending = useOriginActivation();
+  return (
+    <>
+      <ServerUnavailableBanner originPending={originPending} />
+      <ToastContainer originPending={originPending} />
+    </>
+  );
+}
+
 export default function PerpsShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   useEffect(() => {
@@ -123,13 +134,12 @@ export default function PerpsShell({ children }: { children: ReactNode }) {
       </>}
       <Listeners />
       <HeaderActions />
-      <ServerUnavailableBanner />
+      <PerpsAvailability />
       <RouteErrorBoundary>
-        <Suspense fallback={<Loader2 aria-label="Loading" className="m-auto size-8 animate-spin text-spinner" />}>
+        <Suspense fallback={<PerpsLoading />}>
           {children}
         </Suspense>
       </RouteErrorBoundary>
-      <ToastContainer />
     </QueryClientProvider>
   );
 }

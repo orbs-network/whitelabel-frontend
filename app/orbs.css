@@ -1020,8 +1020,7 @@ html[data-layout="reference"] [data-spot-order-navigation] :is(a, [data-order-ta
 html[data-layout="reference"] [data-form-container] { border-radius: 28px; }
 @media (max-width: 767px) {
   html[data-layout="reference"] [data-history-view-tabs] { width: 100%; }
-  html[data-layout="reference"] [data-wallet-account-trigger] { min-width: 0; max-width: 124px; flex-shrink: 1; }
-  html[data-layout="reference"] [data-wallet-account-label] { flex-shrink: 1; overflow: hidden; }
+  html[data-layout="reference"] [data-wallet-account-trigger] { min-width: 0; }
 }
 @media (max-width: 767px) {
   html[data-layout="reference"] body:has([data-app-header] [data-partner-selector]) #main-content { padding-top: 160px; }

@@ -2,31 +2,34 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useConfig } from "wagmi";
 import { getAccount, signTypedData } from "wagmi/actions";
 import type { Address } from "viem";
-import { getUserReferralSummary, linkReferralCode, normalizeReferralCode } from "@/features/perps/api/referrals";
+import { linkReferralCode, normalizeReferralCode } from "@/features/perps/api/referrals";
 import { partner, publicEnvironment } from "@/features/perps/config/partners";
 import { getWalletConnectionVersion } from "@/features/perps/lib/walletDisconnect";
 import { buildLinkReferralCodeTypedData } from "@/features/perps/utils/signing";
 import { ownsReferralCode } from "../lib/referralOwner";
 import { useAffiliateCodeStatus, verifyAffiliateCode } from "./useAffiliateCodeStatus";
-import { AFFILIATE_SUMMARY_STALE_TIME_MS } from "./useAffiliateGate";
+import { referralSummaryQuery } from "./useAffiliateGate";
 
 export interface TermsReferralState {
-  status: "none" | "owner" | "loading" | "error" | "linked" | "mismatch" | "unlinked";
+  status: "none" | "owner" | "loading" | "error" | "linked" | "unlinked";
   linkedCode: string;
 }
 
-export function useTermsReferral(address: Address, code: string) {
+export function useTermsReferral(address: Address, enabled = true) {
+  const code = publicEnvironment.affiliateId;
   const config = useConfig();
   const queryClient = useQueryClient();
   const { creatorAddress } = useAffiliateCodeStatus();
   const owner = ownsReferralCode(address, code, creatorAddress);
-  const summaryKey = ["referralSummary", partner.id, address] as const;
+  const summaryQuery = referralSummaryQuery(address);
   const summary = useQuery({
-    queryKey: summaryKey,
-    queryFn: ({ signal }) => getUserReferralSummary(partner.id, address, signal),
-    enabled: !!code && !owner,
-    staleTime: AFFILIATE_SUMMARY_STALE_TIME_MS,
-    retry: 1,
+    ...summaryQuery,
+    enabled: enabled && !!code && !owner,
+    staleTime: query => query.state.data?.linkedCode?.code ||
+      ownsReferralCode(address, code, creatorAddress, query.state.data?.createdCode?.code)
+      ? Infinity : 60_000,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 
   const linkedCode = normalizeReferralCode(summary.data?.linkedCode?.code);
@@ -37,7 +40,6 @@ export function useTermsReferral(address: Address, code: string) {
     if (!summary.isSuccess) return "loading";
     if (ownsReferralCode(address, code, creatorAddress, summary.data.createdCode?.code)) return "owner";
     if (!linkedCode) return "unlinked";
-    if (publicEnvironment.affiliateId && linkedCode !== code) return "mismatch";
     return "linked";
   }
 
@@ -51,9 +53,14 @@ export function useTermsReferral(address: Address, code: string) {
       }
     }
 
-    const creator = await verifyAffiliateCode(queryClient, publicEnvironment.affiliateId, 0);
+    const creator = await verifyAffiliateCode(queryClient, code, 0);
     assertCurrentWallet();
-    if (ownsReferralCode(address, code, creator, summary.data?.createdCode?.code)) return "owner";
+    if (ownsReferralCode(address, code, creator)) return "owner";
+    // The wallet may have linked elsewhere while the dialog was open.
+    const current = await queryClient.fetchQuery(summaryQuery);
+    assertCurrentWallet();
+    if (ownsReferralCode(address, code, creator, current.createdCode?.code)) return "owner";
+    if (normalizeReferralCode(current.linkedCode?.code)) return "linked";
     const timestamp = Date.now();
     const signature = await signTypedData(config, {
       ...buildLinkReferralCodeTypedData({
@@ -63,13 +70,17 @@ export function useTermsReferral(address: Address, code: string) {
     });
     assertCurrentWallet();
     try {
-      await linkReferralCode({ partnerId: partner.id, user: address, code, timestamp, signature });
-    } finally {
+      const link = await linkReferralCode({ partnerId: partner.id, user: address, code, timestamp, signature });
+      queryClient.setQueryData(summaryQuery.queryKey, {
+        ...current, linkedCode: { code, linkedAt: link.linkedAt, referrerAddress: link.referrerAddress },
+      });
+    } catch (error) {
       // A lost response can still mean the backend recorded the link.
-      void queryClient.invalidateQueries({ queryKey: summaryKey });
+      void queryClient.invalidateQueries({ queryKey: summaryQuery.queryKey });
+      throw error;
     }
     assertCurrentWallet();
-    return "linked";
+    return "newly-linked";
   }
 
   function retry() {

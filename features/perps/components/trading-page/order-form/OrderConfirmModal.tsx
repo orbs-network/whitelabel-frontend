@@ -282,7 +282,7 @@ function useOrderButton(isSubmitting: boolean) {
     t,
   ]);
 
-  return { isDisabled, isFlipOrder, syncingFunding, text, buyButtonVariant } as const;
+  return { isDisabled, isFlipOrder, needsOpeningFunding, syncingFunding, text, buyButtonVariant } as const;
 }
 
 export function OrderConfirmModal() {
@@ -291,7 +291,7 @@ export function OrderConfirmModal() {
   const { side, venue, uiOrderType, price, stopPrice, sizeValue, sizeSource, marginPercent } = useOrderFormStore();
   const { symbol } = useTradeSymbol();
   const { mutate, isPending: isSubmitting } = useSubmitFormOrder();
-  const { isDisabled, isFlipOrder, syncingFunding, text, buyButtonVariant } = useOrderButton(isSubmitting);
+  const { isDisabled, isFlipOrder, needsOpeningFunding, syncingFunding, text, buyButtonVariant } = useOrderButton(isSubmitting);
   const { skipOpenOrderConfirm: skipConfirm } = useUserPreferencesStore();
   const marketKey = `${symbol}:${venue ?? ""}`;
   // The rejection box belongs to the inputs that were refused: any edit (side, tab, price, size) clears it,
@@ -345,6 +345,7 @@ export function OrderConfirmModal() {
     <>
       <AuthGuardButton
         className="w-full"
+        canOpenPosition={needsOpeningFunding}
         connectOrEnableVariant="themed"
         variant={side === "BUY" ? buyButtonVariant : "tradeShort"}
       >

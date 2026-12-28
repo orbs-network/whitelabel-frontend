@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { PerpsLoading } from "@/components/perps-loading";
 import { loadPartnerChains } from './config/partners/loadChains';
 import { useTranslation } from './hooks/useSafeTranslation';
 
@@ -26,30 +26,23 @@ export function PartnerBootstrap({ children, load = loadPartnerChains }: {
     if (status === 'error' && attempt > 0) retryRef.current?.focus();
   }, [attempt, status]);
 
-  const screen = (
+  const loading = <PerpsLoading label={t('Loading supported chains…')} />;
+  if (status === 'loading') return loading;
+  if (status === 'ready') return <Suspense fallback={loading}>{children}</Suspense>;
+
+  return (
     <main className="flex min-h-dvh items-center justify-center bg-base p-6 text-content">
       <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-        {status !== 'error' ? (
-          <div role="status" className="flex items-center gap-2 text-content-secondary">
-            <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin motion-reduce:animate-none" />
-            <span className="sr-only">{t('Loading supported chains…')}</span>
-          </div>
-        ) : (
-          <>
-            <p role="alert">{t('Unable to load supported chains. Please try again.')}</p>
-            <Button unstyled
-              ref={retryRef}
-              type="button"
-              className="rounded bg-button-primary px-4 py-2 text-content-inverse hover:bg-button-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              onClick={() => { setStatus('loading'); setAttempt((value) => value + 1); }}
-            >
-              {t('Retry')}
-            </Button>
-          </>
-        )}
+        <p role="alert">{t('Unable to load supported chains. Please try again.')}</p>
+        <Button unstyled
+          ref={retryRef}
+          type="button"
+          className="rounded bg-button-primary px-4 py-2 text-content-inverse hover:bg-button-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          onClick={() => { setStatus('loading'); setAttempt((value) => value + 1); }}
+        >
+          {t('Retry')}
+        </Button>
       </div>
     </main>
   );
-
-  return status === 'ready' ? <Suspense fallback={screen}>{children}</Suspense> : screen;
 }

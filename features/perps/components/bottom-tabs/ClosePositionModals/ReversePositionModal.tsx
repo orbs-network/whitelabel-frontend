@@ -94,7 +94,7 @@ export function ReversePositionModal({
             checked={skipClosePositionConfirm}
             onCheckedChange={setSkipClosePositionConfirm}
           />
-          <AuthGuardButton className="w-full">
+          <AuthGuardButton className="w-full" canOpenPosition>
             <Button
               type="button"
               onClick={handleConfirm}

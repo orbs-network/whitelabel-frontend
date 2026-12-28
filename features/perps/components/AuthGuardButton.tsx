@@ -1,7 +1,7 @@
 import { getCollateralSymbol } from "@/features/perps/utils/collateralDisplay";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { PendingTradingButton } from "./PendingTradingButton";
+import { disabledTradingStyle, PendingTradingButton } from "./PendingTradingButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "../hooks/useAuth";
 import { cn } from "@/features/perps/lib/utils";
@@ -22,8 +22,11 @@ import { useShouldShowMobileQrRescanPrompt } from "@/features/perps/hooks/useSho
 import { useSwitchToSupportedChain } from "@/features/perps/hooks/useSwitchToSupportedChain";
 import { useTargetChain } from "@/features/perps/hooks/useTargetChain";
 import { DepositForm } from "./deposit/DepositForm";
-import { useFirstInteractionStore } from "@/features/perps/stores/firstInteractionStore";
-import { AFFILIATE_SUMMARY_STALE_TIME_MS, useAffiliateGate } from "@/features/perps/hooks/useAffiliateGate";
+import { hasAcceptedTermsInState, useFirstInteractionStore } from "@/features/perps/stores/firstInteractionStore";
+import { Skeleton } from "@/components/ui/skeleton";
+import { publicEnvironment } from "@/features/perps/config/partners";
+import { useTermsReferral } from "@/features/perps/hooks/useTermsReferral";
+import type { Address } from "viem";
 import { useAffiliateCodeStatus } from "@/features/perps/hooks/useAffiliateCodeStatus";
 import { useAffiliateGateStore } from "@/features/perps/stores/affiliateGateStore";
 import { useLatestRef } from "@/features/perps/hooks/useLatestRef";
@@ -43,6 +46,7 @@ interface AuthGuardButtonProps {
   showMobileQrRescanMessage?: boolean;
   /** Forces the enable-trading flow even when a local session already exists. */
   forceLogin?: boolean;
+  canOpenPosition?: boolean;
   onAuthenticated?: () => void;
 }
 
@@ -64,10 +68,13 @@ function isBlockingAuthGuardState(state: AuthGuardState) {
   return state !== "ready" && state !== "hidden-mobile-rescan";
 }
 
-function useAuthGuardState(showMobileQrRescanMessage: boolean): AuthGuardState {
+function useAuthGuardState(showMobileQrRescanMessage: boolean, canOpenPosition: boolean): AuthGuardState {
   const isResolvingChain = useIsWalletChainResolving();
   const { isConnected, hasSharedSession } = useAuth();
   const { isAuthenticated } = useAuthSession();
+  const { address } = useAccount();
+  const needsReferral = useAffiliateGateStore(s => canOpenPosition && s.requestedFor === address?.toLowerCase());
+  const needsTerms = useFirstInteractionStore(s => !!address && !hasAcceptedTermsInState(s.termsAcceptances, address));
   const shouldLogin = useShouldLogin();
   const mobileQrSessionNeedsRescan = useShouldShowMobileQrRescanPrompt();
   const { shouldSwitchChain } = useSwitchToSupportedChain();
@@ -92,7 +99,7 @@ function useAuthGuardState(showMobileQrRescanMessage: boolean): AuthGuardState {
     return "connect";
   }
 
-  if (!isAuthenticated || shouldLogin === true) {
+  if (!isAuthenticated || shouldLogin === true || needsReferral || needsTerms) {
     return "enable-trading";
   }
 
@@ -190,7 +197,7 @@ function EnableTradingButton({
       onClick={onOpen}
       disabled={disabled}
       isLoading={isLoggingIn}
-      className={cn("py-2", className)}
+      className={cn("py-2", className, disabled && disabledTradingStyle)}
     >
       {isLoggingIn ? t("Confirm in Wallet") : t("Enable Trading")}
     </Button>
@@ -272,7 +279,42 @@ function EstablishConnectionContent({
   );
 }
 
+function EnableTradingCheck({ address, open, onUnlinked, children }: {
+  open: boolean;
+  address: Address;
+  onUnlinked: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const referral = useTermsReferral(address, open);
+  useEffect(() => {
+    if (open && referral.status === "unlinked") onUnlinked();
+  }, [open, referral.status, onUnlinked]);
+
+  if (referral.status === "linked" || referral.status === "owner") return children;
+  const failed = referral.status === "error";
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="text-center">{t("Enable Trading")}</DialogTitle>
+        <DialogDescription className={failed ? "text-center" : "sr-only"}>
+          {failed ? t("Unable to verify the referral code. Please retry.") : t("Loading...")}
+        </DialogDescription>
+      </DialogHeader>
+      {failed ? <Button onClick={referral.retry}>{t("Retry")}</Button> : (
+        <div aria-busy="true" className="flex flex-col items-center gap-4">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-5 w-1/2" />
+          <Skeleton className="h-9 w-full" />
+        </div>
+      )}
+    </>
+  );
+}
+
 function AuthModal({
+  onUnlinked,
   modalOpen,
   onDepositSuccess,
   onEstablishConnection,
@@ -282,6 +324,7 @@ function AuthModal({
   stayConnected,
   isLoggingIn,
 }: {
+  onUnlinked: () => void;
   modalOpen: boolean;
   onDepositSuccess: () => void;
   onEstablishConnection: () => void;
@@ -291,33 +334,34 @@ function AuthModal({
   stayConnected: boolean;
   isLoggingIn: boolean;
 }) {
+  const { address } = useAccount();
+  const connection = (
+    <EstablishConnectionContent
+      onStayConnectedChange={onStayConnectedChange}
+      onSubmit={onEstablishConnection}
+      stayConnected={stayConnected}
+      isLoggingIn={isLoggingIn}
+    />
+  );
   return (
     <Dialog open={modalOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         {showDepositAfterEnable ? (
-          <FirstEnableDepositContent
-            onDepositSuccess={onDepositSuccess}
-          />
-        ) : (
-          <EstablishConnectionContent
-            onStayConnectedChange={onStayConnectedChange}
-            onSubmit={onEstablishConnection}
-            stayConnected={stayConnected}
-            isLoggingIn={isLoggingIn}
-          />
-        )}
+          <FirstEnableDepositContent onDepositSuccess={onDepositSuccess} />
+        ) : address && publicEnvironment.affiliateId ? (
+          <EnableTradingCheck open={modalOpen} address={address} onUnlinked={onUnlinked}>{connection}</EnableTradingCheck>
+        ) : connection}
       </DialogContent>
     </Dialog>
   );
 }
 
-function useEnableTradingModal(onAuthenticated?: () => void) {
+function useEnableTradingModal(registrationSatisfied: boolean, onAuthenticated?: () => void) {
   const { address, isConnected } = useAccount();
   const currentWallet = useLatestRef({ address, isConnected });
   const activeRef = useRef(true);
-  const checkingRef = useRef(false);
-  const ensureAffiliate = useAffiliateGate(AFFILIATE_SUMMARY_STALE_TIME_MS);
   const { login, isLoggingIn } = useAuth();
+  const { isAuthenticated } = useAuthSession();
   useEffect(() => {
     activeRef.current = true;
     return () => { activeRef.current = false; };
@@ -358,29 +402,40 @@ function useEnableTradingModal(onAuthenticated?: () => void) {
     shouldShowFirstEnableDepositPrompt,
   ]);
 
-  const openEnableTradingModal = useCallback(() => {
-    if (checkingRef.current) return;
-    checkingRef.current = true;
-    const originalAddress = address?.toLowerCase();
-    const openIfCurrent = () => {
-      if (!activeRef.current || currentWallet.current.isConnected !== isConnected ||
-          currentWallet.current.address?.toLowerCase() !== originalAddress) return;
-      setShowDepositAfterEnable(false);
-      setModalOpen(true);
-    };
-    void ensureAffiliate().then(openIfCurrent).catch(() => {
-      if (activeRef.current && useAffiliateGateStore.getState().requestedFor === originalAddress) {
-        useAffiliateGateStore.getState().setContinuation(openIfCurrent);
+  const requestTerms = useCallback(() => {
+    if (!registrationSatisfied || !address || !isConnected) return;
+    setModalOpen(false);
+    useAffiliateGateStore.getState().request(address, () => {
+      if (!isAuthenticated && activeRef.current && currentWallet.current.isConnected && currentWallet.current.address === address &&
+          useFirstInteractionStore.getState().hasAcceptedTerms(address)) {
+        setModalOpen(true);
       }
-    }).finally(() => { checkingRef.current = false; });
-  }, [address, currentWallet, ensureAffiliate, isConnected]);
+    });
+  }, [address, currentWallet, isAuthenticated, isConnected, registrationSatisfied]);
+
+  const ensureTermsAccepted = useCallback(() => {
+    if (!registrationSatisfied || !address || !isConnected) return false;
+    if (useFirstInteractionStore.getState().hasAcceptedTerms(address)) return true;
+    requestTerms();
+    return false;
+  }, [address, isConnected, registrationSatisfied, requestTerms]);
+
+  const openEnableTradingModal = useCallback(() => {
+    setShowDepositAfterEnable(false);
+    if (useAffiliateGateStore.getState().requestedFor === address?.toLowerCase()) {
+      requestTerms();
+      return;
+    }
+    if (ensureTermsAccepted()) setModalOpen(true);
+  }, [address, ensureTermsAccepted, requestTerms]);
 
   const establishConnection = useCallback(() => {
+    if (!ensureTermsAccepted()) return;
     login({
       stayConnected,
       onSuccess: handleEnableTradingSuccess,
     });
-  }, [handleEnableTradingSuccess, login, stayConnected]);
+  }, [ensureTermsAccepted, handleEnableTradingSuccess, login, stayConnected]);
 
   return {
     establishConnection,
@@ -388,19 +443,14 @@ function useEnableTradingModal(onAuthenticated?: () => void) {
     isLoggingIn,
     modalOpen,
     openEnableTradingModal,
+    onUnlinked: requestTerms,
     setStayConnected,
     showDepositAfterEnable,
     stayConnected,
   };
 }
 
-function useAuthPassthroughClick({
-  guardState,
-  openEnableTradingModal,
-}: {
-  guardState: AuthGuardState;
-  openEnableTradingModal: () => void;
-}) {
+function useAuthPassthroughClick(guardState: AuthGuardState) {
   const { connect } = useAuth();
   const { switchToSupportedChain } = useSwitchToSupportedChain();
 
@@ -416,14 +466,11 @@ function useAuthPassthroughClick({
         case "connect":
           connect();
           break;
-        case "enable-trading":
-          openEnableTradingModal();
-          break;
         default:
           break;
       }
     },
-    [connect, guardState, openEnableTradingModal, switchToSupportedChain],
+    [connect, guardState, switchToSupportedChain],
   );
 }
 
@@ -511,19 +558,18 @@ export function AuthGuardButton({
   passthrough = false,
   showMobileQrRescanMessage = true,
   forceLogin = false,
+  canOpenPosition = false,
   onAuthenticated,
 }: AuthGuardButtonProps) {
-  const { registrationSatisfied, status: dexStatus } = useAffiliateCodeStatus();
-  const resolvedGuardState = useAuthGuardState(showMobileQrRescanMessage);
+  const { registrationSatisfied, status: dexStatus, reportedCreator } = useAffiliateCodeStatus();
+  const resolvedGuardState = useAuthGuardState(showMobileQrRescanMessage, canOpenPosition);
   const guardState = forceLogin ? "enable-trading" : resolvedGuardState;
   const needsAuth = isBlockingAuthGuardState(guardState);
-  const enableTradingModal = useEnableTradingModal(onAuthenticated);
-  const handlePassthroughClick = useAuthPassthroughClick({
-    guardState,
-    openEnableTradingModal: enableTradingModal.openEnableTradingModal,
-  });
+  const enableTradingModal = useEnableTradingModal(registrationSatisfied, onAuthenticated);
+  const handlePassthroughClick = useAuthPassthroughClick(guardState);
   const authModal = (
     <AuthModal
+      onUnlinked={enableTradingModal.onUnlinked}
       modalOpen={enableTradingModal.modalOpen}
       onDepositSuccess={() => enableTradingModal.handleModalOpenChange(false)}
       onEstablishConnection={enableTradingModal.establishConnection}
@@ -541,13 +587,13 @@ export function AuthGuardButton({
 
   if (guardState === "enable-trading" && !registrationSatisfied) {
     if (dexStatus === "pending") {
-      return <PendingTradingButton className={className} variant={connectOrEnableVariant ?? variant} />;
+      return <PendingTradingButton reportedCreator={reportedCreator} className={className} variant={connectOrEnableVariant ?? variant} />;
     }
     return <EnableTradingButton className={className} variant={connectOrEnableVariant ?? variant}
       disabled onOpen={enableTradingModal.openEnableTradingModal} />;
   }
 
-  if (passthrough && needsAuth) {
+  if (passthrough && needsAuth && guardState !== "enable-trading") {
     return (
       <AuthPassthrough authModal={authModal} onClick={handlePassthroughClick}>
         {children}

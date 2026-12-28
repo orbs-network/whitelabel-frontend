@@ -34,12 +34,12 @@ import { useTargetChain } from "@/features/perps/hooks/useTargetChain";
 import { useUserAccount } from "@/features/perps/hooks/useUserAccount";
 import { useAppQueryParams } from "@/features/perps/hooks/useAppQueryParams";
 import {
-  getWithdrawalFee,
   getWithdrawalMaxPayout,
   getWithdrawalTotalDebit,
   hasEnoughForWithdrawal,
   isAboveWithdrawalMaximum,
   isBelowWithdrawalMinimum,
+  isWithdrawalDustDrain,
 } from "@/features/perps/utils/withdrawalAmounts";
 import {
   useHedgerAccounting,
@@ -127,19 +127,8 @@ export function WithdrawModal({ trigger }: WithdrawModalProps) {
   const totalDebit = isTreasury
     ? scaledAmount
     : getWithdrawalTotalDebit(scaledAmount, maxWithdrawable, isMax);
-  const withdrawalFee = isTreasury
-    ? 0n
-    : getWithdrawalFee(scaledAmount, maxWithdrawable, isMax);
-
   const hasWithdrawIntent =
     scaledAmount > 0n || (!isTreasury && isMax && maxWithdrawable > 0n);
-  const displayedWithdrawalFee = isTreasury
-    ? 0n
-    : hasWithdrawIntent
-      ? withdrawalFee
-      : maxWithdrawable > 0n && maxWithdrawable < WITHDRAWAL_FEE_AMOUNT
-        ? maxWithdrawable
-        : WITHDRAWAL_FEE_AMOUNT;
 
   const handleMaxClick = useCallback(() => {
     if (maxWithdrawable > 0n) {
@@ -147,7 +136,7 @@ export function WithdrawModal({ trigger }: WithdrawModalProps) {
       setAmount(maxAmount);
       setIsMax(true);
     }
-  }, [maxPayout, maxWithdrawable]);
+  }, [maxPayout, maxWithdrawable, setAmount, setIsMax]);
 
   const hasEnoughBalance = isTreasury
     ? scaledAmount > 0n && scaledAmount <= maxWithdrawable
@@ -290,17 +279,16 @@ export function WithdrawModal({ trigger }: WithdrawModalProps) {
           {!isTreasury && (
             <div className="flex items-center justify-between text-xs text-content-muted">
               <span>{t("Withdrawal fee")}</span>
-              <span>
-                {isWithdrawAmountLoading ? (
-                  <InlineValueSkeleton
-                    testId="withdraw-fee-skeleton"
-                    className="h-3 w-16"
-                  />
-                ) : (
-                  `${formatNumber(displayedWithdrawalFee, { scaled: "price" })} ${collateralSymbol}`
-                )}
-              </span>
+              <span>{formatNumber(WITHDRAWAL_FEE_AMOUNT, { scaled: "price" })} {collateralSymbol}</span>
             </div>
+          )}
+          {!isTreasury && !isWithdrawAmountLoading && isWithdrawalDustDrain(scaledAmount, maxWithdrawable, isMax) && (
+            <p role="alert" className="text-xs text-warning">
+              {t("Max will use your entire available balance of {{amount}} as the fee. You will receive 0 {{symbol}}.", {
+                amount: `${formatNumber(totalDebit, { scaled: "price" })} ${collateralSymbol}`,
+                symbol: collateralSymbol,
+              })}
+            </p>
           )}
           {scaledAmount > 0n && (
             <div className="flex items-center justify-between text-xs text-content-muted">

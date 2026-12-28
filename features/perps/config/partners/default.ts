@@ -13,8 +13,8 @@ function tradingTheme(mode: keyof typeof orbsColors) {
 export const tradingThemes = { light: tradingTheme("light"), dark: tradingTheme("dark") };
 
 export const defaultPartner: Omit<PartnerConfig, 'id'> = {
-  name: process.env.NEXT_PUBLIC_TRADING_NAME || 'Orbs',
-  logoUrl: process.env.NEXT_PUBLIC_TRADING_LOGO ?? '/orbs-logo.svg',
+  name: process.env.VITE_TRADING_NAME || 'Orbs',
+  logoUrl: process.env.VITE_TRADING_LOGO ?? '/orbs-logo.svg',
   chains: [],
   docsUrl: 'https://docs.orbs.network/v3/protocols/perpetual-hub',
   supportUrl: 'https://www.orbs.com/contact/',

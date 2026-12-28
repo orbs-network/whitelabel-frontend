@@ -12,7 +12,7 @@ export function AppLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "t
   const searchParams = useSearchParams();
   const { isDeveloperPlayground } = useDeveloperMode();
   let nextHref = href;
-  if (process.env.NEXT_PUBLIC_DEVELOPER_TOOLS !== "false" && href.startsWith("/") && !href.startsWith("//")) {
+  if (process.env.VITE_DEVELOPER_TOOLS !== "false" && href.startsWith("/") && !href.startsWith("//")) {
     nextHref = isDeveloperPlayground ? getPlaygroundHref(href) : href;
     const url = new URL(nextHref, "https://app.local");
     if (searchParams.get("debug") === "true") {

@@ -1,5 +1,4 @@
 import { BrandPreview } from "@/components/brand-preview";
-import { SpotApprovalToast } from "@/components/spot-approval-toast";
 import { SpotNavigation } from "@/components/navigation";
 import { Toaster } from "@/components/ui/sonner";
 import { getConfiguredSpotPlatform, isSpotPartnerIdentifier } from "@/lib/partners/spot";
@@ -10,13 +9,13 @@ import { SpotProviders } from "@/lib/providers";
 export default function SpotLayout({ children }: { children: React.ReactNode }) {
   const partner = getAppConfig();
   const spotPlatform = getConfiguredSpotPlatform();
-  const spotPartner = process.env.NEXT_PARTNER?.trim();
-  const rpcChainIds = process.env.NEXT_PUBLIC_RPC_CHAIN_IDS;
+  const spotPartner = process.env.VITE_SPOT_PARTNER?.trim();
+  const rpcChainIds = process.env.VITE_RPC_CHAIN_IDS;
   const missingSetup = [
     ...(rpcChainIds && !SPOT_CHAINS.some(chain => rpcChainIds.split(",").includes(String(chain.id)))
       ? ["a supported trading network in VITE_RPC_URLS"] : []),
     ...(!spotPlatform && spotPartner && !isSpotPartnerIdentifier(spotPartner)
-      ? ["a valid NEXT_PARTNER"] : []),
+      ? ["a valid VITE_SPOT_PARTNER"] : []),
   ];
 
   return (
@@ -32,7 +31,6 @@ export default function SpotLayout({ children }: { children: React.ReactNode }) 
           </main>
         ) : <SpotProviders>
           <Toaster />
-          <SpotApprovalToast />
           <div className="app-shell flex flex-1 flex-col font-sans text-foreground">
             <a
               href="#main-content"
