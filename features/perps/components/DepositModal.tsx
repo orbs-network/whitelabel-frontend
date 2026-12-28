@@ -39,7 +39,7 @@ export function DepositModal({ trigger }: DepositModalProps) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {trigger ?? (
-          <Button unstyled className="flex h-full items-center gap-1 rounded-lg border border-[var(--perps-button-primary-border)] bg-[var(--perps-button-primary-bg)] px-2.5 py-1.5 text-xs font-medium text-content-inverse transition-all hover:bg-[var(--perps-button-primary-bg-hover)]">
+          <Button unstyled className="flex h-full items-center gap-1 rounded-lg border border-[var(--perps-button-primary-border)] bg-[var(--perps-button-primary-bg)] px-2.5 py-1.5 text-[13px] font-medium text-content-inverse transition-all hover:bg-[var(--perps-button-primary-bg-hover)]">
             <Plus size={12} />
             {t("Deposit")}
           </Button>

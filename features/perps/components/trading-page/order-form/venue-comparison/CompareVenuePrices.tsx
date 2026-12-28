@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { useId, useMemo, useState } from "react";
 import BN from "perps-bignumber";
@@ -71,7 +70,7 @@ function VenueRow({ row, onSelect, loading, betterFunding }: { row: VenueCompari
           className="inline-flex min-h-8 w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left text-content outline-none"
           onClick={(event) => { event.stopPropagation(); onSelect(market); }}
         >
-          <Image unoptimized
+          <img
             src={market.venue === "BINANCE" ? "/venue-logos/binance.png" : "/venue-logos/hyperliquid.svg"}
             alt=""
             width={20}
@@ -154,7 +153,7 @@ function ComparisonContent({ symbol, onSelect }: { symbol: string; onSelect: (ma
         <span className="font-medium text-content-muted">{t("Coming soon")}</span>
         {COMING_SOON_VENUES.map((venue) => (
           <span key={venue.name} translate="no" className="inline-flex items-center gap-1.5 text-content-muted">
-            <Image unoptimized src={venue.logo} alt="" width={16} height={16} className="h-4 w-4 shrink-0 object-contain opacity-50 grayscale" />
+            <img src={venue.logo} alt="" width={16} height={16} className="h-4 w-4 shrink-0 object-contain opacity-50 grayscale" />
             {venue.name}
           </span>
         ))}

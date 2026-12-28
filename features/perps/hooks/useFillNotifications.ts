@@ -1,3 +1,4 @@
+import { useAccountSocket } from "./useAccountSocket";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { detectFills, fillKey } from "../lib/accountPolling";
@@ -22,6 +23,7 @@ export function useFillNotifications() {
   const { data: markets } = useMarkets();
   const pending = useOrderOperationsStore((state) => state.pendingOrderReplacementCount > 0);
   const enabled = isAuthenticated && !readOnly && address && address === portfolio;
+  useAccountSocket(enabled ? address : undefined);
   const account = enabled ? `${chain}:${address}` : null;
   const { data, hasSnapshot } = useTradeHistory(enabled ? address : null);
   const cursor = useRef<{ account: string; latest: number } | null>(null);

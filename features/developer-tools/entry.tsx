@@ -1,6 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { lazy } from "react";
 import { useDeveloperMode } from "@/lib/hooks/use-developer-mode";
 import { useIsSwapTab } from "@/lib/hooks/use-form-tab";
 import type { ComponentType } from "react";
@@ -12,14 +12,14 @@ function withDeveloperMode<Props extends object>(Component: ComponentType<Props>
     return isDeveloperPlayground ? <Component {...props} /> : null;
   };
 }
-const PlaygroundQuoteTrigger = dynamic(() => import("./spot-swap-developer-trigger").then(m => m.SpotSwapQuoteDeveloperTrigger), { ssr: false });
+const PlaygroundQuoteTrigger = lazy(() => import("./spot-swap-developer-trigger").then(m => ({ default: m.SpotSwapQuoteDeveloperTrigger })));
 export function SpotSwapQuoteDeveloperTrigger() {
   const { isDeveloperPlayground } = useDeveloperMode();
   const isSwapTab = useIsSwapTab();
   return isDeveloperPlayground && isSwapTab ? <PlaygroundQuoteTrigger /> : null;
 }
-export const SpotSwapDeveloperTrigger = withDeveloperMode(dynamic(() => import("./spot-swap-developer-trigger").then(m => m.SpotSwapDeveloperTrigger), { ssr: false }));
-export const LiveOrderFlowTrigger = withDeveloperMode(dynamic(() => import("./live-order-flow-trigger").then(m => m.LiveOrderFlowTrigger), { ssr: false }));
-export const FetchOrdersDeveloperButton = withDeveloperMode(dynamic(() => import("./order-history-actions").then(m => m.FetchOrdersDeveloperButton), { ssr: false }));
-export const DeveloperNavigation = withDeveloperMode(dynamic(() => import("./navigation").then(m => m.DeveloperNavigation), { ssr: false }));
-export const DeveloperMoreNavigation = withDeveloperMode(dynamic(() => import("./navigation").then(m => m.DeveloperMoreNavigation), { ssr: false }));
+export const SpotSwapDeveloperTrigger = withDeveloperMode(lazy(() => import("./spot-swap-developer-trigger").then(m => ({ default: m.SpotSwapDeveloperTrigger }))));
+export const LiveOrderFlowTrigger = withDeveloperMode(lazy(() => import("./live-order-flow-trigger").then(m => ({ default: m.LiveOrderFlowTrigger }))));
+export const FetchOrdersDeveloperButton = withDeveloperMode(lazy(() => import("./order-history-actions").then(m => ({ default: m.FetchOrdersDeveloperButton }))));
+export const DeveloperNavigation = withDeveloperMode(lazy(() => import("./navigation").then(m => ({ default: m.DeveloperNavigation }))));
+export const DeveloperMoreNavigation = withDeveloperMode(lazy(() => import("./navigation").then(m => ({ default: m.DeveloperMoreNavigation }))));

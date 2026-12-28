@@ -36,7 +36,7 @@ export function DesktopLeverageModal() {
               type="button"
               variant="secondary"
               size="sm"
-              className="h-8 gap-1 px-4 pr-3 text-[14px]"
+              className="h-8 gap-1 px-4 pr-3"
             >
               {leverage || '20'}x
               <ChevronDown size={18} className="text-content-muted" />

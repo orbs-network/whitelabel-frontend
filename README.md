@@ -1,14 +1,14 @@
 # Orbs trading
 
-Perps and Swap share one Next.js App Router project, one React root and one
-Wagmi connection and RainbowKit wallet chooser. The persistent navbar, theme
+Perps and Swap share a static Vite app with React Router, one React root, one
+Wagmi connection and one RainbowKit wallet chooser. The persistent navbar, theme
 switch and footer live in `components/trading-shell.tsx`. Both products use
-`lib/partners/orbs-colors.ts` for light and dark colors. The route groups keep
+`lib/partners/orbs-colors.ts` for light and dark colors. The product layouts keep
 trading query caches independent. Perps authorization is still required.
 
 Use Node 22.12+ and Yarn Classic. Run `yarn install --frozen-lockfile` and
 `yarn dev`, then open http://localhost:3000. Use `yarn build` followed by
-`yarn start` for the production server.
+`yarn preview` to test the production build at http://localhost:4173.
 
 | URL | Feature |
 | --- | --- |
@@ -25,8 +25,11 @@ or `NEXT_PUBLIC_ENABLE_PERPS=false` for Swap only in `.env`. Restart the dev ser
 or rebuild before deploying. Disabled product links redirect to the enabled product.
 At least one product must be enabled.
 
-Use the root `.env.example`. Keep RPC credentials server-side. NEXT_PUBLIC_
-values are included in browser assets. APP_NAME, APP_LOGO_URL, APP_BUILDER_NAME
+Use the root `.env.example`. All app settings are public and compiled at build time.
+The existing public names remain supported. `VITE_DEX_ID`, `VITE_APP_NAME`,
+`VITE_LOGO_URL` and `VITE_WALLETCONNECT_PROJECT_ID` take precedence over
+`NEXT_DEX_ID`, `APP_NAME`, `APP_LOGO_URL` and `NEXT_PUBLIC_PROJECT_ID`, respectively.
+APP_NAME, APP_LOGO_URL, APP_BUILDER_NAME
 and NEXT_PUBLIC_PROJECT_ID apply to both products. Use one public `NEXT_DEX_ID` for both
 products. Spot preserves its case for attribution and order history. Perps
 uppercases it for referral checks and accepts 1–30 letters (A–Z), digits,
@@ -34,14 +37,24 @@ underscores or hyphens. Leave it blank for the unconfigured reference app.
 When migrating, replace `NEXT_PLATFORM` and `NEXT_PUBLIC_DEX_ID` with `NEXT_DEX_ID`.
 Keep the exact Spot spelling and confirm the uppercased code matches the
 registered Perps referral. Resolve differing IDs before rebuilding.
-See [Swap configuration](SWAP.md) for
-product-specific settings.
+Spot uses public RPCs by default. Partners can configure browser-safe
+`VITE_RPC_URLS` or point `VITE_RPC_GATEWAY` at an external gateway that keeps
+provider credentials private. Remove legacy `RPC_URL` and `RPC_URLS` before
+building. Never copy secret URLs into public settings. See [Swap configuration](SWAP.md).
 
-Next.js forwards Perps REST requests under `/api/v1/*` and the public v2
-methods listed in `app/api/v2/[...path]/route.ts` to the same Perps API.
-The browser calls the DEX origin, so REST does not require adding the DEX
-domain to the Perps CORS allowlist. Binance market streams connect directly
-from the browser. If Binance REST fails, price snapshots fall back to Perps REST.
+During local development, `yarn dev` forwards Perps REST through `/__backend`
+and the account WebSocket through `/__backend-ws`. These paths target the live
+public backend. Use read-only checks unless you intend to trade. Spot RPCs and
+exchange market streams still connect directly.
+
+In preview and production the browser calls `https://perps-api.orbs.network`
+directly for all Perps REST requests, including authenticated reads and writes.
+Allow each deployment origin on
+the backend for both REST and WebSocket upgrades. CORS must permit GET,
+POST, DELETE and preflight OPTIONS with Content-Type, Authorization,
+X-Partner-ID, X-Partner-Chain-Key and X-Chain-ID. Include CORS headers on
+error responses too, especially the v2 capabilities 404. Binance and
+Hyperliquid streams also connect directly from the browser.
 
 The app checks `/api/v2/capabilities` for the global partner. A 404 with a
 single-venue TEE configuration selects the existing Binance flow. Other errors
@@ -51,10 +64,14 @@ the network for Binance and Hyperliquid streams. Charts, books, positions and
 signed orders retain the selected venue. Account and portfolio reads use the
 authorized session.
 
+Visible signed-in tabs subscribe to orders, positions and fills at
+`wss://perps-api.orbs.network/ws` using a session signature. Events trigger
+fresh REST reads for the active account. Polling also reconciles missed
+events and continues if the socket is unavailable.
+
 Visible tabs refresh account data every 4 seconds with positions or open orders
 and every 15 seconds otherwise. Trade and order history refresh every 10 seconds
 while mounted. Signed-in users receive fill notifications from new trade IDs.
-No Perps WebSocket relay or origin configuration is needed.
 
 ## Branding and updates
 
@@ -76,7 +93,7 @@ See [branding](SWAP.md) for shared settings.
 
 ## Code layout
 
-- `app/` defines routes, layouts and server endpoints.
+- `app/` defines client routes and layouts.
 - `features/swap/` and `features/advanced-order/` own their forms and submission flows.
 - `features/order-history/` shares the Activity view between the modal and `/orders`.
 - `lib/spot/` and `lib/swap/` contain SDK integration, execution and recovery logic.
@@ -90,35 +107,33 @@ Keep workflow content and transaction logic in the feature. Add reusable
 variants to the shared controls. Use `Button unstyled` for custom triggers
 that supply their own layout and styles.
 
-## Deploy a local build to Vercel
+## Static deployment
 
-Install the Vercel CLI, run `vercel login`, then `vercel link` to select the
-project for this checkout. Keep production values in the local Next.js env
-files, such as `.env.production.local`. Shell variables take precedence.
-The first build pulls missing project settings. The script temporarily sets
-aside Vercel's cached production env during the build.
+Run `yarn build` and publish `dist/` at the origin root. Serve existing files
+first and rewrite other paths to `/index.html` so refreshing a market or order
+link works. Vercel and Netlify rules are included. For existing projects, switch
+the framework preset to Vite and remove any override pointing to `.next`.
+The app needs no server functions. Configure public settings before building
+and rebuild after changes. Check API and WebSocket access from each site origin.
 
-- `yarn deploy --dry-run` shows the project and commands without building or publishing.
-- `yarn deploy --build-only` builds and checks `.vercel/output` locally.
-- `yarn deploy` builds locally and publishes the prebuilt output to **production**.
+For a local build, use `.env.production.local` or shell variables. The latter
+take precedence. Keep env files out of Git.
 
-Keep env files out of Git. The script strips env file references from function
-manifests and rejects env files in the output. Public settings are compiled
-into the app. The script forwards configured branding, partner and RPC values
-to Vercel functions for this deployment by name. Keep secrets out of public
-settings. Review existing project variables for any additional runtime defaults.
+- `yarn deploy --build-only` builds and checks the static Vercel package locally.
+- To publish, install the Vercel CLI, run `vercel login` and `vercel link` in this checkout.
+- `yarn deploy --dry-run` shows the linked project and commands.
+- `yarn deploy` rebuilds locally and publishes the prebuilt output to **production**.
 
 ## Checks
 
 Run `yarn test` for the Spot, Perps and shared UI tests. Run `yarn typecheck`,
 `yarn lint` and `yarn check:public` before publishing.
 
-With both products enabled and the server running, run `yarn test:routes`.
+For browser tests run `yarn playwright install chromium` once or set
+`TEST_CHROME_CHANNEL=chrome` to use installed Chrome.
+With both products enabled and the app running, run `yarn test:routes`.
 Set `TEST_ORIGIN` if the server uses a different address from `http://localhost:3000`.
 
-For the read-only Perps browser check, run `yarn playwright install chromium`
-once, then `node --test tests/perps-markets.mjs` against the running app.
-Set `TEST_CHROME_CHANNEL=chrome` to use installed Chrome or `TEST_ORIGIN` to
-change the origin. The check requires Binance exchange info and the public
+For the read-only Perps browser check, run `node --test tests/perps-markets.mjs`. The check requires Binance exchange info and the public
 Perps market catalogue. It opens the market selector on desktop and mobile,
 changes categories, visits Swap and returns to ETH without connecting a wallet.

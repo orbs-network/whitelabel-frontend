@@ -127,7 +127,7 @@ function ConnectingButton({ className, variant }: AuthActionButtonProps) {
       type="button"
       variant={variant}
       isLoading
-      className={cn("py-2 font-bold text-sm", className)}
+      className={cn("py-2", className)}
     >
       {t("Connecting...")}
     </Button>
@@ -147,7 +147,7 @@ function SwitchChainButton({ className, variant }: AuthActionButtonProps) {
         void switchToSupportedChain();
       }}
       isLoading={isSwitching}
-      className={cn("py-2 font-bold text-sm", className)}
+      className={cn("py-2", className)}
     >
       {t("Switch to")} {switchChainName}
     </Button>
@@ -164,7 +164,7 @@ function ConnectButton({ className, variant }: AuthActionButtonProps) {
       variant={variant}
       onClick={connect}
       isLoading={isConnecting}
-      className={cn("py-2 font-bold text-sm", className)}
+      className={cn("py-2", className)}
     >
       {t("Connect")}
     </Button>
@@ -190,7 +190,7 @@ function EnableTradingButton({
       onClick={onOpen}
       disabled={disabled}
       isLoading={isLoggingIn}
-      className={cn("py-2 font-bold text-sm", className)}
+      className={cn("py-2", className)}
     >
       {isLoggingIn ? t("Confirm in Wallet") : t("Enable Trading")}
     </Button>

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "@/lib/use-translations";
 import { partner, publicEnvironment } from "@/features/perps/config/partners";
 import { useTheme } from "@/lib/theme";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation";
 import "@/features/perps/i18n";
 
 function Footer() {

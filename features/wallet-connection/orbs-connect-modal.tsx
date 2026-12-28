@@ -21,7 +21,6 @@ function ConnectorIcon({ source }: { source: WalletState["connector"]["iconUrl"]
   }, [source]);
   return resolved
     // Wallet artwork comes from the configured RainbowKit connectors.
-    // eslint-disable-next-line @next/next/no-img-element
     ? <img src={resolved} alt="" width={28} height={28} className="size-7 shrink-0 object-contain" />
     : <WalletIcon aria-hidden="true" className="size-7 shrink-0 text-muted-foreground" />;
 }
@@ -67,7 +66,6 @@ export function OrbsConnectModal({ open, onOpenChange, onMoreWallets, onCloseAut
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <div data-connect-brand>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/orbs-logo.svg" alt="" width={28} height={28} />
           <span>Orbs</span>
         </div>

@@ -1,6 +1,7 @@
 {
   "buildCommand": "yarn build",
   "installCommand": "yarn install --frozen-lockfile --production=false",
-  "framework": "nextjs",
-  "outputDirectory": ".next"
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

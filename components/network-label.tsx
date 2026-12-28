@@ -19,7 +19,6 @@ export function NetworkLabel({ chainId, variant = "compact" }: { chainId: number
   const label = variant === "full" ? fullName : getNetworkLabel(chainId);
   return (
     <span title={label === fullName ? undefined : fullName} className="inline-flex min-w-0 items-center gap-2 align-middle leading-none whitespace-nowrap">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       {logo && <img data-network-logo src={logo} alt="" width={20} height={20} className="block size-5 shrink-0 rounded-full object-contain" />}
       <span data-network-name className="min-w-0 truncate leading-5">{label}</span>
     </span>

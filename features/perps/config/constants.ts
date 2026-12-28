@@ -1,3 +1,4 @@
+import { resolveDefaultApiUrl } from "./apiEndpoints";
 import { partner } from "@/features/perps/config/partners";
 import {
   getContractAddress,
@@ -37,8 +38,7 @@ export function getCurrentCollateralAddress(search?: string) {
   });
 }
 
-// The Next.js /api/v1 route forwards Perps REST requests.
-export const API_URL = "/";
+export const API_URL = resolveDefaultApiUrl(import.meta.env.DEV);
 
 // Symbol is now a plain string type — the actual list is loaded dynamically from the backend.
 export type Symbol = string;

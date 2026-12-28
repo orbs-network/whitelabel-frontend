@@ -96,7 +96,7 @@ export const useWagmiConfig = ({ partnerBrand }: WagmiConfigOptions) => {
       appUrl,
       appIcon,
       projectId,
-      ssr: true,
+      ssr: false,
       walletConnectParameters: {
         customStoragePrefix: WALLETCONNECT_STORAGE_PREFIX,
         isNewChainsStale: false,

@@ -3,15 +3,11 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConnection, useConnectionEffect } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
-import dynamic from "next/dynamic";
+import { lazy, Suspense } from "react";
 import { hasOrbsConnectModal } from "@/lib/partners/features";
 import { orbsPartner } from "@/lib/partners/orbs";
 
-const OrbsConnectModal = dynamic(
-  () => import("./orbs-connect-modal").then((module) => module.OrbsConnectModal),
-  // Load the closed modal without showing the app's full-page fallback.
-  { loading: () => null },
-);
+const OrbsConnectModal = lazy(() => import("./orbs-connect-modal").then(mod => ({ default: mod.OrbsConnectModal })));
 const WalletConnectionContext = createContext<{ openConnectModal?: () => void }>({});
 const enabled = Boolean(process.env.NEXT_PUBLIC_PROJECT_ID?.trim()) && hasOrbsConnectModal(orbsPartner);
 
@@ -34,7 +30,7 @@ export function WalletConnectionProvider({ children }: { children: ReactNode }) 
     <WalletConnectionContext.Provider value={context}>
       {children}
       {enabled && (
-        <OrbsConnectModal
+        <Suspense fallback={null}><OrbsConnectModal
           open={open && !standard.connectModalOpen && !isConnected}
           onOpenChange={setOpen}
           onMoreWallets={() => standard.openConnectModal?.()}
@@ -44,7 +40,7 @@ export function WalletConnectionProvider({ children }: { children: ReactNode }) 
               triggerRef.current.focus({ preventScroll: true });
             }
           }}
-        />
+        /></Suspense>
       )}
     </WalletConnectionContext.Provider>
   );

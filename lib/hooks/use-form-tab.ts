@@ -1,7 +1,7 @@
 import { FORM_TABS, SPOT_TABS } from "../consts";
 import { FormTab } from "../types";
 import { useCallback } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/navigation";
 import { updateUrlSearchParams } from "../url-state";
 
 const tabParamToFormTab: Record<string, FormTab> = {

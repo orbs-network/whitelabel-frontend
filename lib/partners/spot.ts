@@ -7,8 +7,6 @@ export function isSpotPartnerIdentifier(value: unknown): value is string {
     (value.length <= 80 && /^[\p{L}\p{M}\p{N}]+$/u.test(value));
 }
 
-// The root layout publishes both public IDs together. Reading them from the page
-// avoids stale next.config values after the dev server reloads an env file.
 export function getConfiguredSpotPlatform() {
   const platform = typeof document === "undefined"
     ? process.env.NEXT_DEX_ID : document.documentElement.dataset.spotPlatform;

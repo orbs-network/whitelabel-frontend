@@ -7,8 +7,8 @@ import { Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from "
 import { getMainTradingHref, ORDER_INSPECTOR_PATH } from "@/lib/developer-routes";
 import { useDeveloperMode } from "@/lib/hooks/use-developer-mode";
 import { preserveFormTabInHref, useSelectedFormTab } from "@/lib/hooks/use-form-tab";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "react-router-dom";
+import { useSearchParams } from "@/lib/navigation";
 import { AppLink } from "./app-link";
 
 export function MobileNavigationMenu() {
@@ -33,7 +33,7 @@ export function MobileNavigationMenu() {
         </div>
         <div className="flex flex-col gap-1">
           {isDeveloperPlayground && <>
-            <DrawerClose asChild><Link href={mainHref} className="flex min-h-11 items-center rounded-xl px-3 text-sm text-primary focus-visible:outline-2 focus-visible:outline-primary">Back to trading</Link></DrawerClose>
+            <DrawerClose asChild><Link to={mainHref} className="flex min-h-11 items-center rounded-xl px-3 text-sm text-primary focus-visible:outline-2 focus-visible:outline-primary">Back to trading</Link></DrawerClose>
             <DrawerClose asChild><AppLink href={preserveFormTabInHref(ORDER_INSPECTOR_PATH, selectedTab.value)} className="flex min-h-11 items-center rounded-xl px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary">Order preview</AppLink></DrawerClose>
             <DrawerClose asChild><AppLink href={preserveFormTabInHref("/dev/orders?mockorders=true", selectedTab.value)} className="flex min-h-11 items-center rounded-xl px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary">Sample orders</AppLink></DrawerClose>
           </>}

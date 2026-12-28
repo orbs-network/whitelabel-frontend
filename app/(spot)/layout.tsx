@@ -14,7 +14,7 @@ export default function SpotLayout({ children }: { children: React.ReactNode }) 
   const rpcChainIds = process.env.NEXT_PUBLIC_RPC_CHAIN_IDS;
   const missingSetup = [
     ...(rpcChainIds && !SPOT_CHAINS.some(chain => rpcChainIds.split(",").includes(String(chain.id)))
-      ? ["a supported trading network in RPC_URLS"] : []),
+      ? ["a supported trading network in VITE_RPC_URLS"] : []),
     ...(!spotPlatform && spotPartner && !isSpotPartnerIdentifier(spotPartner)
       ? ["a valid NEXT_PARTNER"] : []),
   ];

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { OrderStatus, type SpotClient } from "@orbs-network/spot-ui";
 import { useQueries, useQueryClient, type QueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { useConnection } from "wagmi";
+import { getTxReceipt } from "@/lib/get-tx-receipt";
 import { SUPPORTED_CHAINS } from "@/lib/consts";
 import { useBestTradeSwapStore } from "@/lib/hooks/store";
 import { SwapStatus } from "@/lib/types";
@@ -63,10 +64,8 @@ async function trackSpotSwap(item: SpotSwapActivity, signal: AbortSignal, queryC
 async function trackSwap(item: SwapActivity, signal: AbortSignal, queryClient: QueryClient): Promise<SwapActivity> {
   if (item.kind === "spot") return trackSpotSwap(item, signal, queryClient);
   try {
-    const response = await fetch(`/api/transaction-receipt?chainId=${item.chainId}&hash=${item.hash}`, { signal });
-    if (response.status === 202) return { ...item, status: Date.now() - item.createdAt >= legacyReceiptTimeoutMillis ? "unconfirmed" : "pending" };
-    if (!response.ok) throw new Error("Confirmation unavailable");
-    const receipt = await response.json();
+    const receipt = await getTxReceipt(item.chainId, item.hash, signal);
+    if (!receipt) return { ...item, status: Date.now() - item.createdAt >= legacyReceiptTimeoutMillis ? "unconfirmed" : "pending" };
     if (receipt.status !== "success" && receipt.status !== "reverted") throw new Error("Invalid receipt");
     return { ...item, status: receipt.status === "success" ? "confirmed" : "reverted" };
   } catch (error) {

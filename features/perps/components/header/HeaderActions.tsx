@@ -1,6 +1,6 @@
 import { useTranslation } from "@/features/perps/hooks/useSafeTranslation";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "react-router-dom";
+import { usePathname } from "@/lib/navigation";
 import { useAppQueryParams } from "../../hooks/useAppQueryParams";
 import { HeaderControls } from "@/components/trading-shell";
 import { DepositModal } from "@/features/perps/components/DepositModal";
@@ -26,12 +26,12 @@ export function HeaderActions() {
   const pending = isPartnerApprovalPending();
   return (
     <HeaderControls links={
-      <Link href={"/portfolio" + queryString} aria-current={path === "/portfolio" ? "page" : undefined}>
+      <Link to={"/portfolio" + queryString} aria-current={path === "/portfolio" ? "page" : undefined}>
         {t("header.portfolio")}
       </Link>
     }>
       {!pending && isAuthenticated && !isMobile && (
-        <DepositModal trigger={<Button variant="outline" className="h-full">{t("header.deposit")}</Button>} />
+        <DepositModal trigger={<Button size="sm" className="h-full px-4">{t("header.deposit")}</Button>} />
       )}
       {isConnected && !isMobile && <HeaderTradeOnMobileButton />}
       {isAuthenticated && <SettingsPopover />}

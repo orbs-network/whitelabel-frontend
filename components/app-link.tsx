@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "react-router-dom";
+import { useSearchParams } from "@/lib/navigation";
 import type { ComponentProps } from "react";
 import { getPlaygroundHref } from "@/lib/developer-routes";
 import { useDeveloperMode } from "@/lib/hooks/use-developer-mode";
 import { isSpotDebugMode } from "@/lib/spot/api";
 
 /** Preserve selected API, debug partner testing, and playground navigation context. */
-export function AppLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
+export function AppLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "to"> & { href: string }) {
   const searchParams = useSearchParams();
   const { isDeveloperPlayground } = useDeveloperMode();
   let nextHref = href;
@@ -35,5 +35,5 @@ export function AppLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "h
     }
     nextHref = `${url.pathname}${url.search}${url.hash}`;
   }
-  return <Link href={nextHref} {...props} />;
+  return <Link to={nextHref} {...props} />;
 }

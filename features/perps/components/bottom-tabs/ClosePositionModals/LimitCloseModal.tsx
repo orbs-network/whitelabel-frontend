@@ -260,7 +260,7 @@ export function LimitCloseModal({
                 onClick={() => handleConfirm()}
                 disabled={isPending || !hasValidPrice || !closeParams.isValid}
                 isLoading={isPending}
-                className="w-full py-2.5 font-bold"
+                className="w-full py-2.5"
               >
                 {t(
                   closeParams.exceedsPosition

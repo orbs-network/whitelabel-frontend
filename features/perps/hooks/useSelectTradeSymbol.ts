@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useParams } from "react-router-dom";
 import { routeSlugToSymbol } from "@/features/perps/lib/utils";
 import { tradePathForSymbol } from "@/features/perps/routes";
 import { useMarket } from "./useMarkets";
@@ -23,7 +23,7 @@ export function useSelectTradeSymbol() {
 
 export const useTradeSymbol = () => {
   const { symbolSlug } = useParams<{symbolSlug: string}>();
-  const routeSymbol = routeSlugToSymbol(symbolSlug);
+  const routeSymbol = routeSlugToSymbol(symbolSlug ?? "");
   const market = useMarket(routeSymbol);
 
   const symbol = market?.symbol ?? routeSymbol;

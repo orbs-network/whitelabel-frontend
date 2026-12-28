@@ -31,7 +31,7 @@ import { getExchangeRates } from "@/lib/exchange-rates";
 import { TokenExchangeRate } from "@/components/exchange-rate";
 import { SubmissionSteps, SubmissionOutcome, SubmissionSuccess, type SubmissionStep } from "@/components/submission-status";
 import { ExternalLinkIcon, TrendingDown } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { getOrderHref } from "@/lib/spot/order-link";
 
 const Price = () => {
@@ -144,7 +144,7 @@ function SwapSuccess({ onClose }: { onClose: () => void }) {
     {explorerUrl && <a href={explorerUrl} target="_blank" rel="noopener noreferrer">
       View on explorer<ExternalLinkIcon aria-hidden="true" className="size-3" />
     </a>}
-    {!explorerUrl && order && <Link href={getOrderHref(order, apiUrl)}>View order details</Link>}
+    {!explorerUrl && order && <Link to={getOrderHref(order, apiUrl)}>View order details</Link>}
   </SubmissionSuccess></div>;
 }
 
@@ -215,10 +215,10 @@ function SwapSubmissionStatus({ onClose, onSwap, walletBusy }: { onClose: () => 
       <SubmissionSteps steps={walletSteps} failed={failed} showStatus
         activeStep={retryStep ? steps.indexOf(retryStep) : currentStepIndex} instruction={instruction} />
     </section>
-    {retryStep && <Button disabled={walletBusy} className="h-12 w-full rounded-[14px] text-base" onClick={onSwap}>
+    {retryStep && <Button disabled={walletBusy} className="h-12 w-full rounded-[14px]" onClick={onSwap}>
       {retryLabels[retryStep]}
     </Button>}
-    {failed && <Button variant={retryStep ? "ghost" : "default"} className="h-12 w-full rounded-[14px] text-base" onClick={backToReview}>
+    {failed && <Button variant={retryStep ? "ghost" : "default"} className="h-12 w-full rounded-[14px]" onClick={backToReview}>
       {error?.submissionUncertain ? "I checked history. Back to review" : t("Back to review")}
     </Button>}
   </div>;
@@ -359,7 +359,7 @@ const Main = ({ preparing, walletBusy, onSwap }: { preparing: boolean; walletBus
           <SwapStepPreview />
           {walletBusy && <p role="status" className="text-sm text-muted-foreground">Confirm the pending wallet request to submit this swap.</p>}
           {preparing ? (
-            <Button data-submit-button className="h-12 w-full rounded-[14px] text-base" isLoading aria-busy>
+            <Button data-submit-button className="h-12 w-full rounded-[14px]" isLoading aria-busy>
               {t("swap")}
             </Button>
           ) : quoteReapproval || confirmedWrappedInputAddress ? <SubmitButtonBase

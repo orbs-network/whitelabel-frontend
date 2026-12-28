@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { createLogoFailureCache, getTokenLogoScale, getTokenLogoSources, type TokenLogoSize } from "@/lib/token-logos";

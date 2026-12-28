@@ -2,13 +2,13 @@
 
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/lib/use-translations";
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { disconnectAllWallets, reloadWithoutWalletSession } from "@/features/perps/lib/walletDisconnect";
 import { useAuthStore } from "@/features/perps/stores/authStore";
 import { HeaderControls } from "./trading-shell";
 import { useCopyToClipboard } from "@/lib/hooks/use-copy-to-clipboard";
 import { type ComponentProps, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation";
 import { ChevronDownIcon, CopyIcon, LogOutIcon, WalletIcon, ArrowUpRight } from "lucide-react";
 import { useConnection, useConfig } from "wagmi";
 import { cn, makeEllipsisAddress } from "@/lib/utils";
@@ -154,7 +154,7 @@ export function SpotNavigation() {
   const developer = pathname.startsWith("/developers");
   const playground = usePathname().startsWith("/dev");
   return (
-    <HeaderControls links={<Link href="/portfolio">{t("header.portfolio")}</Link>}>
+    <HeaderControls links={<Link to="/portfolio">{t("header.portfolio")}</Link>}>
       {!developer && !pathname.startsWith("/orders") && <>
         <PartnerSelector />
         <TradeNetworkSelector />

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { getDefaultTokensForChain } from "../utils";
 import { useDataChainId } from "./use-data-chain-id";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/navigation";
 import { pushUrlState } from "../url-state";
 
 type CurrencyParams = {

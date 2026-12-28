@@ -1,7 +1,7 @@
 "use client";
 
 import "./spot-form.css";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation";
 import { FORM_TABS } from "@/lib/consts";
 import { FormActionPanel } from "@/components/form-action-panel";
 import { FormPanel } from "@/components/ui/form-panel";

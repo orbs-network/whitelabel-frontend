@@ -1,8 +1,11 @@
 import { custom, http, type Chain } from "viem";
 
-type RpcMode = "public" | "server";
+import { getRpcGateway, getRpcUrls, parseRpcUrl } from "./rpc-config";
+import { getAppId } from "./partners/config";
+
+const overrides = getRpcUrls(process.env.VITE_RPC_URLS);
+const gateway = getRpcGateway(process.env.VITE_RPC_GATEWAY);
 const CACHE_MS = 60_000;
-let modeCheck: { expires: number; promise: Promise<RpcMode> } | undefined;
 const chainChecks = new Map<string, { expires: number; promise: Promise<void> }>();
 const unavailableUntil = new Map<string, number>();
 const RETRYABLE_READ_METHODS = new Set([
@@ -58,24 +61,32 @@ export async function retryRateLimitedRead<T>(request: () => Promise<T>, signal?
   }
 }
 
-export async function getBrowserRpcMode(signal?: AbortSignal): Promise<RpcMode> {
-  signal?.throwIfAborted();
-  if (!modeCheck || modeCheck.expires <= Date.now()) {
-    const promise = (async (): Promise<RpcMode> => {
-      const response = await fetch("/api/balance-rpc-mode", { cache: "no-store", signal: AbortSignal.timeout(10_000) });
-      if (!response.ok) throw new Error("Failed to determine RPC mode");
-      const value: unknown = await response.json();
-      if (!value || typeof value !== "object" || !("mode" in value) || (value.mode !== "server" && value.mode !== "public")) {
-        throw new Error("Invalid RPC mode");
-      }
-      return value.mode;
-    })();
-    modeCheck = { expires: Date.now() + CACHE_MS, promise };
-    promise.catch(() => { if (modeCheck?.promise === promise) modeCheck = undefined; });
+function spotDevRpc(chainId: number): string | undefined {
+  if (typeof window === "undefined" || !/^\/(swap|orders|dev)(\/|$)/.test(window.location.pathname)) return;
+  const params = new URLSearchParams(window.location.search);
+  let value = params.get("rpcUrl") || params.get("rpc");
+  if (!value) {
+    try {
+      value = window.localStorage.getItem("rpcUrl") || window.localStorage.getItem("rpc");
+    } catch { return; }
   }
-  const mode = await modeCheck.promise;
-  signal?.throwIfAborted();
-  return mode;
+  if (!value) return;
+  const url = parseRpcUrl(value);
+  if (!url) return;
+  if (url.searchParams.has("chainId") || url.hostname === "rpcman.orbs.network") {
+    url.searchParams.set("chainId", String(chainId));
+  }
+  return url.href;
+}
+
+function endpointsFor(chain: Chain): readonly string[] {
+  const override = overrides?.[chain.id];
+  if (override) return [override];
+  if (!gateway) return chain.rpcUrls.default.http;
+  const url = new URL(gateway);
+  url.searchParams.set("chainId", String(chain.id));
+  url.searchParams.set("appId", getAppId());
+  return [url.href];
 }
 
 function verifyPublicChain(chain: Chain, endpoint: string): Promise<void> {
@@ -106,36 +117,33 @@ function canFailOver(error: unknown): boolean {
   return false;
 }
 
-/** Routes browser reads without publishing configured provider URLs or keys. */
+/** Only browser-safe endpoints belong here. A private provider needs an external gateway. */
 export function browserRpcTransport(chain: Chain, signal?: AbortSignal) {
   const options = { timeout: 10_000, retryCount: 0, fetchOptions: { signal } };
-  const serverTransport = http(`/api/rpc?chainId=${chain.id}`, options)({ chain });
+  const defaults = endpointsFor(chain);
   return custom({
     async request(args) {
-      const mode = await getBrowserRpcMode(signal);
-      if (mode === "public") {
-        const endpoints = chain.rpcUrls.default.http;
-        const canRetry = RETRYABLE_READ_METHODS.has(args.method);
-        let lastError: unknown;
-        for (const endpoint of endpoints) {
-          if (canRetry && endpoints.length > 1 && (unavailableUntil.get(endpoint) ?? 0) > Date.now()) continue;
-          try {
-            await verifyPublicChain(chain, endpoint);
-            signal?.throwIfAborted();
-            const transport = http(endpoint, options)({ chain });
-            return canRetry ? await retryRateLimitedRead(() => transport.request(args), signal) : await transport.request(args);
-          } catch (error) {
-            signal?.throwIfAborted();
-            if (!canRetry || !canFailOver(error)) throw error;
-            lastError = error;
-            if (endpoints.length > 1) unavailableUntil.set(endpoint, Date.now() + Math.max(30_000, retryAfterMs(error)));
-          }
+      signal?.throwIfAborted();
+      const canRetry = RETRYABLE_READ_METHODS.has(args.method);
+      // Wagmi transports survive navigation between Spot and Perps.
+      const local = process.env.NODE_ENV === "development" && canRetry ? spotDevRpc(chain.id) : undefined;
+      const endpoints = local ? [local] : defaults;
+      let lastError: unknown;
+      for (const endpoint of endpoints) {
+        if (canRetry && endpoints.length > 1 && (unavailableUntil.get(endpoint) ?? 0) > Date.now()) continue;
+        try {
+          await verifyPublicChain(chain, endpoint);
+          signal?.throwIfAborted();
+          const transport = http(endpoint, options)({ chain });
+          return canRetry ? await retryRateLimitedRead(() => transport.request(args), signal) : await transport.request(args);
+        } catch (error) {
+          signal?.throwIfAborted();
+          if (!canRetry || !canFailOver(error)) throw error;
+          lastError = error;
+          if (endpoints.length > 1) unavailableUntil.set(endpoint, Date.now() + Math.max(30_000, retryAfterMs(error)));
         }
-        throw lastError ?? new Error("Public RPC endpoints are temporarily unavailable");
       }
-      return RETRYABLE_READ_METHODS.has(args.method)
-        ? retryRateLimitedRead(() => serverTransport.request(args), signal)
-        : serverTransport.request(args);
+      throw lastError ?? new Error("Public RPC endpoints are temporarily unavailable");
     },
   }, { retryCount: 0 });
 }

@@ -41,10 +41,8 @@ Without `APP_PRIMARY_COLOR`, unspecified values retain the reference palette.
 With it, explicit theme JSON values override the generated palette. Check text
 contrast and branding in both modes. Color values are CSS
 values; avoid semicolons or braces. Settings are applied at build time: rebuild
-when changing them. Set the same `APP_*` values in the server runtime environment too, so dynamic
-pages and RPC requests use the same branding and identity.
-Never put secrets in `NEXT_PUBLIC_` variables, which are
-included in browser bundles.
+when changing them. Keep secrets out of all branding and browser settings.
+
 
 Set `NEXT_DEX_ID` to your platform ID to tag quotes and submissions and filter order history.
 A nonblank platform ID selects `launch` by default. Without a platform ID, `NEXT_PARTNER` defaults to `launch`.
@@ -65,39 +63,46 @@ number followed by `m`, `h` or `d`, such as `1h`, `24h` or `7d`. Manual edits
 take precedence. Malformed values fall back to the usual defaults. The SDK
 validates the duration against the order schedule. Swap ignores this parameter.
 
+## Override the Spot RPC during development
+
+Run `yarn dev` and use the site's browser console. For a persistent local override,
+set `localStorage.setItem("rpcUrl", "http://localhost:8545")`. Clear it with
+`localStorage.removeItem("rpcUrl")`. The next Spot read picks up the change.
+
+For a temporary override, encode the entire RPC URL as one query parameter.
+This takes precedence over local storage and is never saved automatically.
+
+```js
+const rpcUrl = "https://rpcman.orbs.network/rpc?chainId=43114&appId=twap-ui&key=EXAMPLE";
+location.assign("/swap?" + new URLSearchParams({ rpcUrl }));
+```
+
+Both sources accept `rpcUrl` or `rpc`. Spot replaces an existing `chainId` with
+the network for each read and adds it for RPCMan if missing. Other parameters
+are preserved. A fixed endpoint must return the requested network on `eth_chainId`.
+Use only trusted browser-safe endpoints. URLs can appear in logs and history,
+and scripts on the same origin can read local storage. Perps and production
+builds ignore these overrides.
+
 ## Deploy your fork
 
 1. In `.env.local`, set your brand and `NEXT_PARTNER`. To enable WalletConnect,
    create a partner-owned project, set `NEXT_PUBLIC_PROJECT_ID`, and allow the
    exact site origin in its dashboard. Set `NEXT_PUBLIC_APP_URL` to that origin.
-2. RPC setup is optional: by default the app uses public endpoints from the chain
-   definitions. These endpoints can throttle requests or become unavailable, so
-   monitor them and use a managed provider for production capacity. To override
-   them, configure `RPC_URLS` as a JSON object mapping supported chain IDs to private
-   HTTP(S) RPC URLs, for example `'{"1":"https://ethereum.example","56":"https://bsc.example"}'`.
-   With `RPC_URLS` alone, only the listed trading networks appear. Alternatively,
-   use `RPC_URL` for a chain-aware gateway that accepts `chainId` and `appId`
-   query parameters. If both are set, unmapped chains use the gateway. The app
-   verifies `eth_chainId` before using an RPC endpoint.
-   With public defaults, browser RPC reads go directly to the public RPC, which
-   must allow browser requests and can see wallet addresses and the user's IP.
-   When either RPC setting is configured, browser reads use server-side routes.
-   Run `yarn check:public-rpcs` to check each trading network's public endpoint,
-   browser CORS, chain ID and 40-call multicall. This is a point-in-time health
-   check, not a load test or an availability guarantee. Server-side upstream
-   429s emit `rpc_rate_limited` events with the route and chain ID in host logs.
-   Set `RPC_LOG_REQUESTS=true` to log server route request counts by chain;
-   direct browser-to-public-RPC traffic requires separate provider monitoring.
-   Ethereum and Monad browser reads can fail over to a second public endpoint
-   after a provider outage or rate limit; other networks have one endpoint.
-3. Set the same build and server environment values on a host that supports
-   Next.js server routes. `NEXT_PARTNER`, `NEXT_DEX_ID`, `NEXT_PUBLIC_*`, branding, and the
-   configured RPC network IDs are selected at build time; rebuild after changes.
-   `RPC_URLS` and `RPC_URL` remain server-side. Never put keys in public values.
-4. Protect `/api/rpc`, `/api/balances`, and `/api/transaction-receipt` with your
-   host's shared per-client rate limiter or WAF. `RPC_RATE_LIMIT_PER_MINUTE`
-   sets an additional per-instance ceiling (default 600; `0` disables it).
-   Instance limits are not shared across servers and do not replace host-level limits.
+2. Leave RPC settings empty to use public endpoints. Browser reads check
+   `eth_chainId`, retry rate limits and use fallback URLs where available.
+   Providers see the user's IP and wallet address. Public endpoints can throttle
+   traffic. Run `yarn check:public-rpcs` for a point-in-time check of browser CORS,
+   network IDs and multicall support. Test capacity separately.
+3. To limit Spot to specific networks, set a public mapping such as
+   `VITE_RPC_URLS='{"1":"https://ethereum.example","56":"https://bsc.example"}'`.
+   Alternatively, set `VITE_RPC_GATEWAY` to a browser-accessible gateway that
+   accepts `chainId` and `appId` query parameters. With both set, unmapped chains
+   use the gateway. Enforce rate limits and keep provider keys at the gateway.
+   All URLs are visible to users and must permit the site origin. Remove legacy
+   private `RPC_URLS` and `RPC_URL` before building.
+4. Publish `dist/` with fallback to `/index.html` for client routes. Rebuild when
+   public settings change. See [deployment](README.md#static-deployment).
 5. Run `yarn typecheck`, `yarn lint`, `yarn build`, and `yarn audit --groups dependencies`.
    On the actual host, verify each enabled network's RPC chain, token data, prices,
    quotes, and wallet connection. Confirm partner activation separately; use

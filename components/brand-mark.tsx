@@ -5,7 +5,6 @@ export function BrandMark({ brand }: { brand: PartnerBrand }) {
   return (
     <>
       {brand.logoSrc && (
-        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={brand.logoSrc}
           alt={brand.logoAlt}

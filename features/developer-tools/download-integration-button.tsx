@@ -20,7 +20,7 @@ export function DownloadIntegrationButton({ flow, getCode }: {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return (
-    <Button type="button" variant="ghost" size="sm" className="h-10 shrink-0 px-2.5 text-[11px]" onClick={download}>
+    <Button type="button" variant="ghost" size="xs" className="h-10 shrink-0 px-2.5" onClick={download}>
       <DownloadIcon aria-hidden="true" className="size-3.5" />
       Download code
     </Button>

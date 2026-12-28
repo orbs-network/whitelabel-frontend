@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { Table } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { TradingServiceError } from "./TradingServiceError";
@@ -226,7 +225,7 @@ type MarketTableRowProps = ItemProps<TradingMarket> & {
 
 function VenueIcon({ venue, className }: { venue: Venue; className: string }) {
   return (
-    <Image unoptimized
+    <img
       src={venue === "BINANCE" ? "/venue-logos/binance.png" : "/venue-logos/hyperliquid.svg"}
       alt=""
       width={16}
@@ -739,7 +738,7 @@ function MarketsListContent({
                 aria-label={`${venue} ${t("Coming soon")}`}
                 className="inline-flex min-h-10 cursor-not-allowed items-center gap-1.5 rounded-md border border-dashed border-edge/70 px-2.5 text-[12px] font-medium text-content-muted"
               >
-                <Image unoptimized width={14} height={14} src={`/venue-logos/${venue === "Lighter" ? "lighter" : "dydx"}.svg`} alt="" className="h-3.5 w-3.5 object-contain opacity-50 grayscale" />
+                <img width={14} height={14} src={`/venue-logos/${venue === "Lighter" ? "lighter" : "dydx"}.svg`} alt="" className="h-3.5 w-3.5 object-contain opacity-50 grayscale" />
                 {venue}
                 <span aria-hidden="true" className="rounded-sm bg-hover/60 px-1 py-px text-[10px] font-medium">{t("Coming soon")}</span>
               </Button>

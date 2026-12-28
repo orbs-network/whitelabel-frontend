@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { lazy, useLayoutEffect, type ReactNode } from "react";
 import { PartnerBootstrap } from "./PartnerBootstrap";
 import { useTheme } from "@/lib/theme";
@@ -14,7 +13,7 @@ import "./i18n";
 
 const PerpsShell = lazy(() => import("./PerpsShell"));
 
-function PerpsRuntime({ children, styles }: { children: ReactNode; styles: PartnerStyles }) {
+export function PerpsProvider({ children, styles }: { children: ReactNode; styles: PartnerStyles }) {
   const { theme: mode } = useTheme();
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -52,5 +51,3 @@ function PerpsRuntime({ children, styles }: { children: ReactNode; styles: Partn
     </PartnerBootstrap>
   );
 }
-
-export const PerpsProvider = dynamic(() => Promise.resolve(PerpsRuntime), { ssr: false });

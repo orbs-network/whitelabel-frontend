@@ -14,6 +14,7 @@ rpcModule.paths = module.paths;
 rpcModule._compile(ts.transpileModule(fs.readFileSync(rpcModule.filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2017 } }).outputText, rpcModule.filename);
 let rpcRequest = async () => { throw new Error("Unexpected RPC request"); };
 
+let readBalances;
 const modulePath = `${process.cwd()}/lib/balance-client.ts`;
 const loaded = new Module(modulePath, module);
 loaded.filename = modulePath;
@@ -21,9 +22,9 @@ loaded.paths = module.paths;
 const nativeRequire = loaded.require.bind(loaded);
 loaded.require = name => ({
   "./balance-config": { MAX_BALANCE_TOKENS: 80 },
-  "./browser-rpc": { getBrowserRpcMode: async () => "server", retryRateLimitedRead: fn => fn(), browserRpcTransport: () => custom({ request: (...args) => rpcRequest(...args) }, { retryCount: 0 }) },
+  "./browser-rpc": { browserRpcTransport: () => custom({ request: (...args) => rpcRequest(...args) }, { retryCount: 0 }) },
   "./consts": { SUPPORTED_CHAINS: [bsc] },
-  "./read-balances": {},
+  "./read-balances": { readBalances: (...args) => readBalances(...args) },
   "./rpc-rate-limit-error": rpcModule.exports,
   "./utils": { uniqueTokenAddresses: tokens => [...new Set(tokens.filter(token => token && isAddress(token)).map(token => token.toLowerCase()))] },
 }[name] ?? nativeRequire(name));
@@ -39,9 +40,9 @@ test("targeted reads preserve unrelated balances and full-refresh age", async ()
   const client = new QueryClient();
   client.setQueryData(key, { [a]: "1", [b]: "2", [c]: "3" }, { updatedAt: 1000 });
   let requested;
-  global.fetch = async (_url, options) => {
-    requested = JSON.parse(options.body).tokens;
-    return Response.json({ [a]: "11", [b]: "22" });
+  readBalances = async (_client, _address, tokens) => {
+    requested = tokens;
+    return { [a]: "11", [b]: "22" };
   };
   await refreshTokenBalances(client, 56, account, [a, b, a]);
   assert.deepEqual(requested, [a, b]);
@@ -53,10 +54,10 @@ test("targeted reads preserve unrelated balances and full-refresh age", async ()
 test("failed or missing targeted reads do not retain stale values", async () => {
   const client = new QueryClient();
   client.setQueryData(key, { [a]: "1", [b]: "2", [c]: "3" });
-  global.fetch = async () => Response.json({ [a]: "11" });
+  readBalances = async () => ({ [a]: "11" });
   await refreshTokenBalances(client, 56, account, [a, b]);
   assert.deepEqual(client.getQueryData(key), { [a]: "11", [c]: "3" });
-  global.fetch = async () => new Response("unavailable", { status: 503 });
+  readBalances = async () => { throw new Error("unavailable"); };
   await assert.rejects(refreshTokenBalances(client, 56, account, [a]));
   assert.deepEqual(client.getQueryData(key), { [c]: "3" });
   client.clear();
@@ -69,13 +70,13 @@ test("an older response cannot overwrite a later token refresh", async () => {
   let firstStarted;
   const started = new Promise(resolve => { firstStarted = resolve; });
   let calls = 0;
-  global.fetch = async () => {
+  readBalances = async () => {
     calls++;
     if (calls === 1) {
       firstStarted();
-      return new Promise(resolve => { resolveFirst = () => resolve(Response.json({ [a]: "old" })); });
+      return new Promise(resolve => { resolveFirst = () => resolve({ [a]: "old" }); });
     }
-    return Response.json({ [a]: "new" });
+    return { [a]: "new" };
   };
   const first = refreshTokenBalances(client, 56, account, [a]);
   await started;
@@ -97,7 +98,7 @@ test("a full read started before a fill is cancelled before the targeted update"
     start();
   }) }).catch(() => undefined);
   await started;
-  global.fetch = async () => Response.json({ [a]: "11" });
+  readBalances = async () => ({ [a]: "11" });
   await refreshTokenBalances(client, 56, account, [a]);
   await full;
   assert.equal(cancelled, true);
@@ -111,7 +112,7 @@ test("a newly started initial balance query is restarted after a targeted refres
   let finishTarget;
   let targetStarted;
   const started = new Promise(resolve => { targetStarted = resolve; });
-  global.fetch = async () => new Promise(resolve => { finishTarget = () => resolve(Response.json({ [a]: "11" })); targetStarted(); });
+  readBalances = async () => new Promise(resolve => { finishTarget = () => resolve({ [a]: "11" }); targetStarted(); });
   const refresh = refreshTokenBalances(client, 56, account, [a]);
   await started;
   const newKey = ["balances", 56, account, [a, b].join(",")];
@@ -158,11 +159,11 @@ test("a fill retries only unchanged pair balances until both update", async () =
   const observer = new QueryObserver(client, { queryKey: key, queryFn: async () => ({}), staleTime: Infinity });
   const unsubscribe = observer.subscribe(() => {});
   const requested = [];
-  global.fetch = async (_url, options) => {
-    requested.push(JSON.parse(options.body).tokens);
-    if (requested.length === 1) return Response.json({ [a]: "10", [b]: "20", [c]: "31" });
-    if (requested.length === 2) return Response.json({ [a]: "9", [b]: "20" });
-    return Response.json({ [b]: "22" });
+  readBalances = async (_client, _address, tokens) => {
+    requested.push(tokens);
+    if (requested.length === 1) return { [a]: "10", [b]: "20", [c]: "31" };
+    if (requested.length === 2) return { [a]: "9", [b]: "20" };
+    return { [b]: "22" };
   };
   const originalTimer = global.setTimeout;
   global.setTimeout = (fn, ms, ...args) => originalTimer(fn, [2000, 4000, 8000, 15000, 30000].includes(ms) ? 0 : ms, ...args);
@@ -183,7 +184,7 @@ test("fill retries stop after the bounded backoff when balances never change", a
   const observer = new QueryObserver(client, { queryKey: key, queryFn: async () => ({}), staleTime: Infinity });
   const unsubscribe = observer.subscribe(() => {});
   let calls = 0;
-  global.fetch = async () => { calls++; return Response.json({ [a]: "10", [b]: "20" }); };
+  readBalances = async () => { calls++; return { [a]: "10", [b]: "20" }; };
   const originalTimer = global.setTimeout;
   global.setTimeout = (fn, ms, ...args) => originalTimer(fn, [2000, 4000, 8000, 15000, 30000].includes(ms) ? 0 : ms, ...args);
   try {
@@ -201,9 +202,9 @@ test("duplicate observations of one fill share the same refresh", async () => {
   client.setQueryData(key, { [a]: "10", [b]: "20" });
   let resolveRead;
   let requests = 0;
-  global.fetch = async () => {
+  readBalances = async () => {
     requests++;
-    return new Promise(resolve => { resolveRead = () => resolve(Response.json({ [a]: "9", [b]: "22" })); });
+    return new Promise(resolve => { resolveRead = () => resolve({ [a]: "9", [b]: "22" }); });
   };
   const first = refreshBalancesAfterFill(client, 56, account, [a, b], [], "same-fill");
   const second = refreshBalancesAfterFill(client, 56, account, [a, b], [], "same-fill");
@@ -219,7 +220,7 @@ test("no extra polling continues after the wallet balance view becomes inactive"
   const client = new QueryClient();
   client.setQueryData(key, { [a]: "10", [b]: "20" });
   let requests = 0;
-  global.fetch = async () => { requests++; return Response.json({ [a]: "10", [b]: "20" }); };
+  readBalances = async () => { requests++; return { [a]: "10", [b]: "20" }; };
   const originalTimer = global.setTimeout;
   global.setTimeout = (fn, ms, ...args) => originalTimer(fn, ms === 2000 ? 0 : ms, ...args);
   try {
@@ -244,16 +245,16 @@ test("a fill without a cached baseline waits until the RPC reaches the fill bloc
     throw new Error(`Unexpected method ${method}`);
   };
   let requestedBlock;
-  global.fetch = async (_url, options) => {
-    requestedBlock = JSON.parse(options.body).blockNumber;
-    return Response.json({ [a]: "11", [b]: "22" });
+  readBalances = async (_client, _address, _tokens, blockNumber) => {
+    requestedBlock = blockNumber;
+    return { [a]: "11", [b]: "22" };
   };
   const originalTimer = global.setTimeout;
   global.setTimeout = (fn, ms, ...args) => originalTimer(fn, [2000, 4000, 8000, 15000, 30000].includes(ms) ? 0 : ms, ...args);
   try {
     await refreshBalancesAfterFill(client, 56, account, [a, b], [], "block-proof", [hash]);
     assert.equal(headReads, 2);
-    assert.equal(requestedBlock, "100");
+    assert.equal(requestedBlock, 100n);
     assert.deepEqual(client.getQueryData(key), { [a]: "11", [b]: "22", [c]: "30" });
   } finally {
     global.setTimeout = originalTimer;

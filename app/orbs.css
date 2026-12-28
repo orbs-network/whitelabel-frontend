@@ -112,10 +112,6 @@ html[data-layout="reference"] :is([data-number-field]:focus-within, [data-slot="
 
 html[data-layout="reference"] [data-slot="input"][aria-invalid="true"] { border-color: var(--destructive); }
 
-html[data-layout="reference"] :is([data-slot="button"], [data-submit-button]) {
-  font-weight: 400;
-}
-
 html[data-layout="reference"] :is([data-submit-button], [data-slot="button"][data-variant="default"]) {
   background: var(--orbs-primary-gradient);
   color: var(--orbs-action-foreground);
@@ -123,10 +119,8 @@ html[data-layout="reference"] :is([data-submit-button], [data-slot="button"][dat
 }
 
 html[data-layout="reference"] [data-submit-button] {
-  font-size: 15px;
   letter-spacing: 0;
   text-transform: none;
-  font-weight: 600;
 }
 html[data-layout="reference"] [data-form-panel]:not([data-form-action-panel]) {
   background: var(--secondary);
@@ -914,7 +908,7 @@ html[data-layout="reference"] [data-mobile-navigation-menu] { display: none; }
   html[data-layout="reference"] [data-currency-value-row] :is(p, button) { font-size: 11px; }
   html[data-layout="reference"] [data-currency-pair] > div:has(> [data-toggle-currencies-button]) { height: 0; }
   html[data-layout="reference"] [data-toggle-currencies-button] { top: -23px; width: 42px; height: 42px; --tw-ring-shadow: 0 0 #0000; }
-  html[data-layout="reference"] [data-submit-button] { min-height: 56px; border-radius: 20px; font-weight: 600; }
+  html[data-layout="reference"] [data-submit-button] { min-height: 56px; border-radius: 20px; }
 }
 @media (max-width: 359px) {
   html[data-layout="reference"] [data-app-header] { padding-inline: 14px; }
@@ -954,13 +948,10 @@ html[data-layout="reference"] :is([data-slot="button"], [data-nav-pill], [data-p
 html[data-layout="reference"] [data-slot="button"][data-variant="default"] {
   border: 0;
   border-radius: var(--orbs-primary-radius);
-  font-weight: 600;
 }
 html[data-layout="reference"] [data-submit-button] {
   min-height: 56px;
   border-radius: var(--submit-button-radius);
-  font-size: 16px;
-  font-weight: 600;
 }
 html[data-layout="reference"] [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]) {
   border-color: transparent;

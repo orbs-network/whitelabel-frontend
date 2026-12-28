@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/navigation";
 import { Partners } from "@orbs-network/spot-ui";
 import { getActiveSpotPartner, getConfiguredSpotPlatform, getSpotPlatform } from "@/lib/partners/spot";
 import { parseSpotPartner } from "@/lib/spot/partners";

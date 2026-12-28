@@ -5,9 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { normalizeLanguage } from "@/features/perps/i18n";
 import { darkTheme, lightTheme, RainbowKitProvider } from "@rainbow-me/rainbowkit";
-import { useSelectedLayoutSegment } from "next/navigation";
+import { usePathname } from "@/lib/navigation";
 import { useTheme } from "./theme";
-import dynamic from "next/dynamic";
+
 import { WagmiProvider } from "wagmi";
 import type { PartnerBrand, PartnerStyles } from "./partners/types";
 import { getThemeStyles } from "./partners/themes";
@@ -20,10 +20,7 @@ import { PendingSwapMonitor } from "@/features/swap/activity";
 import { OrderFillMonitor } from "@/features/order-history/order-fill-monitor";
 import { useIsMobile } from "./hooks/use-is-mobile";
 
-const AppProvider = dynamic(
-  () => import("./context").then((mod) => mod.AppProvider),
-  { ssr: false, loading: Fallback },
-);
+const AppProvider = React.lazy(() => import("./context").then(mod => ({ default: mod.AppProvider })));
 
 const createQueryClient = () => new QueryClient({
   defaultOptions: {
@@ -54,7 +51,7 @@ export function Providers({ children, partnerBrand, spotStyles, perpsStyles }: {
   const [queryClient] = useState(createQueryClient);
   const { theme } = useTheme();
   const isMobile = useIsMobile("(max-width: 767px)");
-  const partnerStyles = useSelectedLayoutSegment() === "(perps)" ? perpsStyles : spotStyles;
+  const partnerStyles = /^\/(trade|portfolio)(\/|$)/.test(usePathname()) ? perpsStyles : spotStyles;
   const walletTheme = useMemo(() => {
     const colors = getThemeStyles(partnerStyles, theme).colors;
     return (theme === "dark" ? darkTheme : lightTheme)({ accentColor: colors.primary, accentColorForeground: colors.primaryForeground });

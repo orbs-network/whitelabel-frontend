@@ -117,7 +117,7 @@ test("the page's Thena configuration excludes launch-only networks and uses Then
     "@/lib/partners/spot": config,
     "@/lib/spot/api": load("lib/spot/api.ts", {}),
     "@/lib/spot/partners": {}, "@/lib/url-state": {},
-    "next/navigation": { usePathname: () => "/", useSearchParams: () => new URLSearchParams() },
+    "@/lib/navigation": { usePathname: () => "/", useSearchParams: () => new URLSearchParams() },
     react: { useCallback: fn => fn },
   });
   const partners = load("lib/spot/partners.ts", { "@/lib/partners/spot": config });
@@ -197,7 +197,7 @@ test("an external deployment can use Launch and a platform ID in debug mode", t 
     "@/lib/spot/api": load("lib/spot/api.ts", {}),
     "@/lib/spot/partners": load("lib/spot/partners.ts", { "@/lib/partners/spot": config }),
     "@/lib/url-state": {},
-    "next/navigation": { usePathname: () => "/", useSearchParams: () => new URLSearchParams(window.location.search) },
+    "@/lib/navigation": { usePathname: () => "/", useSearchParams: () => new URLSearchParams(window.location.search) },
     react: { useCallback: fn => fn },
   });
   assert.equal(useSpotPartner().partner, "launch");

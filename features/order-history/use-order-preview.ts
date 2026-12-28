@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/navigation";
 import { isAddress } from "viem";
 import type { Order } from "@orbs-network/spot-ui";
 import { SPOT_CHAINS } from "@/lib/consts";

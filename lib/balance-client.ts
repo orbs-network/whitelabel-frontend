@@ -1,7 +1,7 @@
 import { type QueryClient } from "@tanstack/react-query";
 import { createPublicClient, isHash } from "viem";
 import { MAX_BALANCE_TOKENS } from "./balance-config";
-import { browserRpcTransport, getBrowserRpcMode, retryRateLimitedRead } from "./browser-rpc";
+import { browserRpcTransport } from "./browser-rpc";
 import { SUPPORTED_CHAINS } from "./consts";
 import { readBalances } from "./read-balances";
 import { uniqueTokenAddresses } from "./utils";
@@ -16,24 +16,10 @@ export async function fetchBalances({ chainId, address, tokens, signal, blockNum
 }): Promise<BalanceResponse> {
   const batches = Array.from({ length: Math.ceil(tokens.length / MAX_BALANCE_TOKENS) }, (_, index) =>
     tokens.slice(index * MAX_BALANCE_TOKENS, (index + 1) * MAX_BALANCE_TOKENS));
-  const mode = await getBrowserRpcMode(signal);
-  if (mode === "public") {
-    const chain = SUPPORTED_CHAINS.find(item => item.id === chainId);
-    if (!chain || !address) throw new Error("A supported chain and wallet address are required");
-    const client = createPublicClient({ chain, transport: browserRpcTransport(chain, signal) });
-    const balances = await Promise.all(batches.map(batch => readBalances(client, address, batch, blockNumber)));
-    return Object.assign({}, ...balances) as BalanceResponse;
-  }
-  const balances = await Promise.all(batches.map(async batch => {
-    const response = await retryRateLimitedRead(async () => {
-      const result = await fetch("/api/balances", { signal, method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chainId, address, tokens: batch, ...(blockNumber !== undefined ? { blockNumber: blockNumber.toString() } : {}) }) });
-      if (result.status === 429) throw Object.assign(new Error("Balance RPC rate limited"), { status: result.status, headers: result.headers });
-      return result;
-    }, signal);
-    if (!response.ok) throw new Error("Failed to fetch balances");
-    return response.json() as Promise<BalanceResponse>;
-  }));
+  const chain = SUPPORTED_CHAINS.find(item => item.id === chainId);
+  if (!chain || !address) throw new Error("A supported chain and wallet address are required");
+  const client = createPublicClient({ chain, transport: browserRpcTransport(chain, signal) });
+  const balances = await Promise.all(batches.map(batch => readBalances(client, address, batch, blockNumber)));
   return Object.assign({}, ...balances) as BalanceResponse;
 }
 

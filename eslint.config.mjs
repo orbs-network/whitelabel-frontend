@@ -1,10 +1,14 @@
 import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
 
 const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
+  { files: ["**/*.{tsx,ts}"], extends: [reactHooks.configs.flat.recommended] },
   {
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "features/swap/**/*.{ts,tsx}", "features/order-history/**/*.{ts,tsx}", "features/wallet-connection/**/*.{ts,tsx}"],
     rules: {
@@ -14,15 +18,7 @@ const eslintConfig = defineConfig([
       }] }],
     },
   },
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    ".vercel/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
+  globalIgnores(["dist/**", ".next/**", ".vercel/**", "out/**", "build/**"]),
 ]);
 
 export default eslintConfig;

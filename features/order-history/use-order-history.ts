@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { OrderFilter } from "@orbs-network/spot-ui";
 import { useConnection } from "wagmi";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/navigation";
 import { updateUrlSearchParams } from "@/lib/url-state";
 import { useDataChainId } from "@/lib/hooks/use-data-chain-id";
 import { filterAndSortOrders, getPageHistoryFilter, type HistoryFilter } from "./format";

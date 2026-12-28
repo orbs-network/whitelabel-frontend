@@ -139,7 +139,7 @@ export function EditOrderModal({
               onClick={handleConfirm}
               disabled={isProcessing || !hasChanges || !isValid}
               isLoading={isProcessing}
-              className="w-full py-2.5 font-bold"
+              className="w-full py-2.5"
             >
               {t(isProcessing ? "Updating..." : "Confirm")}
             </Button>

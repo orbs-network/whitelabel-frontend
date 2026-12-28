@@ -80,7 +80,7 @@
   color: var(--background);
   text-transform: uppercase;
   font-weight: 600;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: .055em;
   white-space: nowrap;
   border-radius: var(--control-radius);
@@ -136,7 +136,7 @@ html[data-layout="perps"] .trading-header, html[data-layout="perps"] .trading-fo
   .product-tabs { grid-area: 2/1/3/3; margin-left: -4px; justify-self: start; }
   .product-tabs > a, .perps-tab { height: 36px; }
   .product-tabs a { font-size: 13px; padding-left: 12px; }
-  .connect-wallet { height: 34px; margin-left: 3px; padding-inline: 12px; gap: 6px; font-size: 10px; }
+  .connect-wallet { height: 34px; margin-left: 3px; padding-inline: 12px; gap: 6px; font-size: 12px; }
   .trading-footer { padding-bottom: env(safe-area-inset-bottom); font-size: 11px; }
   .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
   .footer-inner p { flex-basis: 100%; }
@@ -246,7 +246,7 @@ html[data-layout="perps"] .trading-header, html[data-layout="perps"] .trading-fo
   .trading-header [data-wallet-avatar] { display: none; }
   .trading-actions { gap: 3px; }
   .trading-header .theme-switch { width: 30px; }
-  .trading-header .connect-wallet { max-width: 36vw; padding-inline: 8px; white-space: normal; line-height: 1.2; justify-content: center; }
+  .trading-header .connect-wallet { max-width: 46vw; letter-spacing: .02em; padding-inline: 8px; white-space: normal; line-height: 1.2; justify-content: center; }
 }
 @media (max-width: 440px) {
   .trading-header .trading-brand [data-nav-wordmark] { display: none; }

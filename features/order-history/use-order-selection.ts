@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/navigation";
 import { pushUrlState } from "@/lib/url-state";
 
 /** Keep Activity selections local to Swap. The orders page supports deep links. */

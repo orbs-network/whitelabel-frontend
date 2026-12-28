@@ -22,7 +22,7 @@ html[data-layout="reference"] [data-trading-card] {
     min-height: 26px;
     padding: 0 6px;
     border-radius: 7px;
-    font-size: 11px;
+    font-size: 12px;
     background: color-mix(in srgb, var(--foreground) 7%, transparent);
   }
   [data-percentage-button]:disabled { color: var(--muted-foreground); opacity: .75; }
@@ -36,8 +36,12 @@ html[data-layout="reference"] [data-trading-card] {
     color: var(--foreground);
     background: color-mix(in srgb, var(--foreground) 10%, var(--card));
   }
-  [data-submit-button] { min-height: 46px; height: 46px; font-size: 15px; }
   [data-submit-button]:disabled { background: var(--secondary); color: var(--muted-foreground); opacity: 1; }
+}
+/* Review dialogs render outside the trading card. */
+html[data-layout="reference"] :is([data-trading-card], [data-trade-review]) [data-submit-button] {
+  height: 46px;
+  min-height: 46px;
 }
 @media (max-width: 640px) {
   html[data-layout="reference"] [data-trading-card] [data-currency-card] { padding: 10px; gap: 4px; }

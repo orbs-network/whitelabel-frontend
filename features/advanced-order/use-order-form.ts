@@ -9,7 +9,7 @@ import {
   type CalculateOrderFormParams,
   type TimeUnit,
 } from "@orbs-network/spot-ui";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/navigation";
 import { useConnection } from "wagmi";
 import { useDerivedSwap } from "@/lib/hooks/use-derived-swap";
 import { useBalance } from "@/lib/hooks/use-balances";

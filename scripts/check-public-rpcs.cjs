@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-// Read the app's actual chain definitions without compiling the Next.js app.
+// Read the app's actual chain definitions without compiling the Vite app.
 const fs = require("node:fs");
 const ts = require("typescript");
 require.extensions[".ts"] = (module, file) => module._compile(ts.transpileModule(fs.readFileSync(file, "utf8"), {

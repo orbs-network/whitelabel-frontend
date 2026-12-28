@@ -65,7 +65,7 @@ export function CsvExportButton<T>({
   return (
     <Button
       aria-label={t("Export as CSV")}
-      className="h-6 items-center px-1.5 py-0 text-[11px] font-semibold leading-none text-content-secondary hover:bg-transparent hover:text-content [&_svg]:block"
+      className="h-6 items-center px-1.5 py-0 leading-none text-content-secondary hover:bg-transparent hover:text-content [&_svg]:block"
       disabled={!canExport || isPending}
       isLoading={isPending}
       onClick={handleCsvExport}

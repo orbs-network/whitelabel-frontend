@@ -1,10 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/navigation";
 import { Popover, PopoverTrigger, PopoverContent, PopoverAnchor } from "@/components/ui/popover";
 import { ArrowLeftRight, ChartCandlestick, ChartPie, ChevronDown, Moon, Sun } from "lucide-react";
 import { preserveFormTabInHref, useSelectedFormTab } from "@/lib/hooks/use-form-tab";
@@ -72,11 +72,11 @@ export function TradingShell({ brand, children }: { brand: PartnerBrand; childre
     <HeaderSlots.Provider value={{ links, actions }}>
       <div className="trading-shell" data-testid="app-shell">
         <header className="trading-header">
-          <Link href={tradingHome} className="trading-brand" aria-label={brand.name + " home"}>
+          <Link to={tradingHome} className="trading-brand" aria-label={brand.name + " home"}>
             <BrandMark brand={brand} />
           </Link>
           <nav aria-label="Products" className="product-tabs">
-            {spotEnabled && <Link href={swapHref} aria-current={spot || undefined}><ArrowLeftRight size={16} aria-hidden />{t("swap")}</Link>}
+            {spotEnabled && <Link to={swapHref} aria-current={spot || undefined}><ArrowLeftRight size={16} aria-hidden />{t("swap")}</Link>}
             {perpsEnabled && <Popover responsive={false} open={menuOpen} onOpenChange={changeMenu}>
               <PopoverAnchor asChild>
                 <div className="perps-tab" data-active={perps || undefined} data-open={menuOpen || undefined}
@@ -89,7 +89,7 @@ export function TradingShell({ brand, children }: { brand: PartnerBrand; childre
                     }
                   }}
                   onPointerLeave={leaveMenu}>
-                  <Link href={tradeHref} aria-current={perps && !portfolio ? "page" : undefined} onClick={() => changeMenu(false)}>
+                  <Link to={tradeHref} aria-current={perps && !portfolio ? "page" : undefined} onClick={() => changeMenu(false)}>
                     <ChartCandlestick size={17} aria-hidden />Perps
                   </Link>
                   <PopoverTrigger data-hover="text" aria-label="Perps menu" onClick={event => {
@@ -112,7 +112,7 @@ export function TradingShell({ brand, children }: { brand: PartnerBrand; childre
                   onClickCapture={event => {
                     if (event.target instanceof Element && event.target.closest("a")) changeMenu(false);
                   }}>
-                  <Link href={tradeHref} aria-current={path.startsWith("/trade/") ? "page" : undefined}>
+                  <Link to={tradeHref} aria-current={path.startsWith("/trade/") ? "page" : undefined}>
                     <ChartCandlestick size={18} aria-hidden />{t("header.trade")}
                   </Link>
                   <div className="portfolio-item">

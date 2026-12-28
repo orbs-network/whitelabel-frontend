@@ -3,7 +3,7 @@
 import { useTranslations } from "@/lib/use-translations";
 import { useEffect, useRef } from "react";
 import { AppLink } from "@/components/app-link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/navigation";
 import { FORM_TABS } from "@/lib/consts";
 import { preserveFormTabInHref, useSelectedFormTab } from "@/lib/hooks/use-form-tab";
 import { getTradingPathname } from "@/lib/developer-routes";
@@ -45,7 +45,7 @@ export function SpotOrderNavigation() {
   return (
     <nav ref={navigationRef} aria-label={t("orderType")} data-spot-order-navigation>
       {FORM_TABS.map((tab) => (
-        <AppLink key={tab.value} href={preserveFormTabInHref(href, tab.value)} scroll={false}
+        <AppLink key={tab.value} href={preserveFormTabInHref(href, tab.value)}
           aria-label={t(tab.fullLabel)}
           aria-current={selectedTab.value === tab.value ? "page" : undefined}>
           {tab.label === tab.fullLabel ? t(tab.fullLabel) : <>

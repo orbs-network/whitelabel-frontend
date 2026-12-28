@@ -1,11 +1,11 @@
 "use client";
 
 import { QueryParamProvider } from "use-query-params";
-import NextAdapterApp from "next-query-params/app";
+import { ReactRouter6Adapter } from "use-query-params/adapters/react-router-6";
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   return (
-    <QueryParamProvider adapter={NextAdapterApp}>
+    <QueryParamProvider adapter={ReactRouter6Adapter}>
       {children}
     </QueryParamProvider>
   );

@@ -36,7 +36,7 @@ export function AmountInput({
           variant="outline"
           onClick={onMaxClick}
           disabled={disabled}
-          className="border-none text-[12px] font-semibold text-foreground hover:text-foreground"
+          className="border-none text-foreground hover:text-foreground"
         >
           {maxLabel}
         </Button>

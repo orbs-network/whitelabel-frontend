@@ -34,42 +34,63 @@ function readTheme(value: string | undefined, name: string): ThemeOverride {
   return input as ThemeOverride;
 }
 
-export function getAppId(): string {
-  return process.env.APP_ID || (process.env.APP_NAME ? "whitelabel" : orbsPartner.id);
+function publicBrandSettings(): Record<string, string | undefined> {
+  return {
+    APP_APPLE_ICON_URL: process.env.APP_APPLE_ICON_URL,
+    APP_BUILDER_NAME: process.env.APP_BUILDER_NAME,
+    APP_DEFAULT_THEME: process.env.APP_DEFAULT_THEME,
+    APP_DESCRIPTION: process.env.APP_DESCRIPTION,
+    APP_ICON_URL: process.env.APP_ICON_URL,
+    APP_ID: process.env.APP_ID,
+    APP_LOGO_ALT: process.env.APP_LOGO_ALT,
+    APP_LOGO_URL: process.env.APP_LOGO_URL,
+    APP_NAME: process.env.APP_NAME,
+    APP_PRIMARY_COLOR: process.env.APP_PRIMARY_COLOR,
+    APP_THEME_DARK: process.env.APP_THEME_DARK,
+    APP_THEME_LIGHT: process.env.APP_THEME_LIGHT,
+    APP_TITLE: process.env.APP_TITLE,
+    APP_TRADING_LABEL: process.env.APP_TRADING_LABEL,
+    APP_WORDMARK: process.env.APP_WORDMARK,
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  };
 }
 
-export function getAppConfig(): PartnerConfig {
-  const light = readTheme(process.env.APP_THEME_LIGHT, "APP_THEME_LIGHT");
-  const dark = readTheme(process.env.APP_THEME_DARK, "APP_THEME_DARK");
-  const defaultTheme = process.env.APP_DEFAULT_THEME || "light";
+export function getAppId(env = publicBrandSettings()): string {
+  return env.APP_ID || (env.APP_NAME ? "whitelabel" : orbsPartner.id);
+}
+
+export function getAppConfig(env = publicBrandSettings()): PartnerConfig {
+  const light = readTheme(env.APP_THEME_LIGHT, "APP_THEME_LIGHT");
+  const dark = readTheme(env.APP_THEME_DARK, "APP_THEME_DARK");
+  const defaultTheme = env.APP_DEFAULT_THEME || "light";
   if (defaultTheme !== "light" && defaultTheme !== "dark") throw new Error("APP_DEFAULT_THEME must be light or dark");
-  const palette = process.env.APP_PRIMARY_COLOR ? createBrandPalette(process.env.APP_PRIMARY_COLOR) : undefined;
+  const palette = env.APP_PRIMARY_COLOR ? createBrandPalette(env.APP_PRIMARY_COLOR) : undefined;
   function merge(mode: "light" | "dark", shared: ThemeOverride) {
     const base = orbsPartner.styles.themeOverrides?.[mode];
     const generated = palette?.[mode];
     return { ...base, ...generated, ...shared, colors: { ...base?.colors, ...generated?.colors, ...shared.colors } };
   }
   const base = orbsPartner.styles;
-  const brandName = process.env.APP_NAME || orbsPartner.brand.name;
-  const isCustomBrand = !!process.env.APP_NAME || !!process.env.APP_ID;
+  const brandName = env.APP_NAME || orbsPartner.brand.name;
+  const isCustomBrand = !!env.APP_NAME || !!env.APP_ID;
   return {
     ...orbsPartner,
-    id: getAppId(),
+    id: getAppId(env),
     brand: {
       ...orbsPartner.brand,
       name: brandName,
-      builderName: process.env.APP_BUILDER_NAME?.trim() || undefined,
-      tradingLabel: process.env.APP_TRADING_LABEL || (isCustomBrand ? "Trade" : "dSPOT"),
-      navWordmark: process.env.APP_WORDMARK || (isCustomBrand ? "" : orbsPartner.brand.navWordmark),
-      logoSrc: process.env.APP_LOGO_URL || (isCustomBrand ? undefined : orbsPartner.brand.logoSrc),
-      iconSrc: process.env.APP_ICON_URL || (isCustomBrand ? "/brand-icon.svg" : orbsPartner.brand.iconSrc),
-      appleIconSrc: process.env.APP_APPLE_ICON_URL || (isCustomBrand ? "/brand-icon.svg" : orbsPartner.brand.appleIconSrc),
+      builderName: env.APP_BUILDER_NAME?.trim() || undefined,
+      tradingLabel: env.APP_TRADING_LABEL || (isCustomBrand ? "Trade" : "dSPOT"),
+      navWordmark: env.APP_WORDMARK || (isCustomBrand ? "" : orbsPartner.brand.navWordmark),
+      logoSrc: env.APP_LOGO_URL || (isCustomBrand ? undefined : orbsPartner.brand.logoSrc),
+      iconSrc: env.APP_ICON_URL || (isCustomBrand ? "/brand-icon.svg" : orbsPartner.brand.iconSrc),
+      appleIconSrc: env.APP_APPLE_ICON_URL || (isCustomBrand ? "/brand-icon.svg" : orbsPartner.brand.appleIconSrc),
       navLogoClassName: isCustomBrand ? undefined : orbsPartner.brand.navLogoClassName,
-      logoAlt: process.env.APP_LOGO_ALT || brandName,
+      logoAlt: env.APP_LOGO_ALT || brandName,
       metadata: {
-        title: process.env.APP_TITLE || (isCustomBrand ? brandName : orbsPartner.brand.metadata.title),
-        description: process.env.APP_DESCRIPTION || (isCustomBrand ? `Trade tokens on ${brandName}.` : orbsPartner.brand.metadata.description),
-        url: process.env.NEXT_PUBLIC_APP_URL || (isCustomBrand ? undefined : orbsPartner.brand.metadata.url),
+        title: env.APP_TITLE || (isCustomBrand ? brandName : orbsPartner.brand.metadata.title),
+        description: env.APP_DESCRIPTION || (isCustomBrand ? `Trade tokens on ${brandName}.` : orbsPartner.brand.metadata.description),
+        url: env.NEXT_PUBLIC_APP_URL || (isCustomBrand ? undefined : orbsPartner.brand.metadata.url),
       },
     },
     styles: {

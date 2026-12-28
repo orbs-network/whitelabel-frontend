@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { AppLink } from "@/components/app-link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "@/lib/navigation";
 import { ArrowUpRightIcon, ChevronDownIcon, Code2Icon, EllipsisIcon, GithubIcon, ScanLineIcon } from "lucide-react";
 import { preserveDeveloperModeInHref, useDeveloperMode } from "@/lib/hooks/use-developer-mode";
 import { preserveFormTabInHref, useSelectedFormTab } from "@/lib/hooks/use-form-tab";
@@ -12,7 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getSpotDocsHref } from "./docs";
 import { getMainTradingHref, getTradingPathname, ORDER_INSPECTOR_PATH } from "@/lib/developer-routes";
-import Link from "next/link";
+import { Link } from "react-router-dom";
 
 export function DeveloperMoreNavigation() {
   const [open, setOpen] = useState(false);
@@ -34,7 +34,7 @@ export function DeveloperMoreNavigation() {
         </NavPillButton>
       </PopoverTrigger>
       <PopoverContent align="end" aria-label="More navigation" className="w-60 max-w-[calc(100vw-2rem)] p-2 motion-reduce:animate-none">
-        <Link href={mainHref} onClick={() => setOpen(false)} className={itemClass}>Back to trading</Link>
+        <Link to={mainHref} onClick={() => setOpen(false)} className={itemClass}>Back to trading</Link>
         <AppLink href={preserveFormTabInHref("/dev/orders?mockorders=true", selectedTab.value)} onClick={() => setOpen(false)} className={itemClass}>Sample orders</AppLink>
         <AppLink
           href={preserveFormTabInHref(ORDER_INSPECTOR_PATH, selectedTab.value)}

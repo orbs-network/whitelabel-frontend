@@ -29,6 +29,7 @@ const DepositWithdrawButtons = () => {
       <DepositModal
         trigger={
           <Button
+            size="sm"
             variant={
               usePillActions
                 ? "themed"
@@ -37,8 +38,8 @@ const DepositWithdrawButtons = () => {
                   : "default"
             }
             className={cn(
-              "flex-1 text-[11px]",
-              usePillActions && "h-[38px] rounded-[32px]",
+              "flex-1 h-9",
+              usePillActions && "rounded-[32px]",
             )}
             disabled={!isAuthenticated}
           >
@@ -48,10 +49,11 @@ const DepositWithdrawButtons = () => {
       <WithdrawModal
         trigger={
           <Button
+            size="sm"
             variant={usePillActions ? "themedSecondary" : "outline"}
             className={cn(
-              "flex-1 text-[11px]",
-              usePillActions && "h-[38px] rounded-[32px] disabled:opacity-100",
+              "flex-1 h-9",
+              usePillActions && "rounded-[32px] disabled:opacity-100",
             )}
             disabled={!isAuthenticated}
           >

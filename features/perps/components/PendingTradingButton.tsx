@@ -11,7 +11,7 @@ export function PendingTradingButton({ className, variant }: Pick<ButtonProps, "
       <Tooltip>
         <TooltipTrigger asChild>
           <span tabIndex={0} className={cn("inline-flex cursor-not-allowed rounded-lg", className)}>
-            <Button type="button" disabled variant={variant} className="w-full py-2 text-sm font-bold">
+            <Button type="button" disabled variant={variant} className="w-full py-2">
               {t("Enable Trading")}
             </Button>
           </span>

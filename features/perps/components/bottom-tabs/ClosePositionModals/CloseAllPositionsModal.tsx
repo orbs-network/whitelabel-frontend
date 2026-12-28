@@ -65,7 +65,7 @@ export function CloseAllPositionsModal({
                 onClick={() => closeAll({ method, onSuccess: onClose })}
                 disabled={isPending}
                 isLoading={isPending}
-                className="w-full py-2.5 font-bold"
+                className="w-full py-2.5"
               >
                 {t(isPending ? "Closing..." : confirmLabel)}
               </Button>

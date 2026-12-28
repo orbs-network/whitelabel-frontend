@@ -15,6 +15,7 @@ export type InputProps = React.ComponentProps<"input"> & {
 
 function Input({
   className,
+  id,
   type,
   variant = "default",
   inputSize,
@@ -24,9 +25,12 @@ function Input({
   focusColor,
   ...props
 }: InputProps) {
+  const generatedId = React.useId()
+  const inputId = id ?? (startContent ? generatedId : undefined)
   const adorned = Boolean(startContent || endContent)
   const input = (
     <input
+      id={inputId}
       type={type}
       data-slot="input"
       data-input-variant={adorned ? "bare" : variant}
@@ -54,9 +58,15 @@ function Input({
       )}
     >
       {startContent && (
-        <span className="pointer-events-none shrink-0 select-none pl-2.5 text-xs text-muted-foreground">
+        <label
+          htmlFor={inputId}
+          className={cn(
+            "flex shrink-0 select-none items-center self-stretch pl-2.5 text-xs text-muted-foreground",
+            props.disabled ? "cursor-not-allowed" : "cursor-text",
+          )}
+        >
           {startContent}
-        </span>
+        </label>
       )}
       {input}
       {endContent && <span className="shrink-0 pr-2">{endContent}</span>}

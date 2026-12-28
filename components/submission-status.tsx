@@ -87,7 +87,7 @@ export function SubmissionSuccess({ summary, message, onClose, children }: {
       </p>}
       <p className={styles.successConfirmation}>{message}</p>
     </section>
-    <Button className="h-12 w-full rounded-[14px] text-base" onClick={onClose}>Done</Button>
+    <Button className="h-12 w-full rounded-[14px]" onClick={onClose}>Done</Button>
     {children && <div className={styles.successLink}>{children}</div>}
   </div>;
 }

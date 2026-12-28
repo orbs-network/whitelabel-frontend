@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn"
 import { Loader2 } from "lucide-react"
 
 const buttonVariants = cva(
-  "app-button inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--control-radius)] text-sm font-medium transition-[color,background-color,border-color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "app-button inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--control-radius)] text-[13px] font-medium transition-[color,background-color,border-color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
@@ -37,7 +37,7 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        xs: "h-6 px-2 text-[11px]",
+        xs: "h-6 px-2 text-xs",
         sm: "h-8 rounded-[var(--control-radius)] gap-1.5 px-3 has-[>svg]:px-2.5",
         lg: "h-10 rounded-[var(--control-radius)] px-6 has-[>svg]:px-4",
         icon: "size-9",
@@ -45,6 +45,13 @@ const buttonVariants = cva(
         "icon-lg": "size-10",
       },
     },
+    compoundVariants: [
+      {
+        variant: ["default", "themed", "tradeLong", "themedTradeLong", "tradeShort", "destructive", "positive", "warning", "amber", "yellow", "demo"],
+        size: ["default", "lg"],
+        className: "text-sm font-semibold",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

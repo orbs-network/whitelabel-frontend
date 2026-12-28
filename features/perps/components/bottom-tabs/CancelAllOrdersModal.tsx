@@ -37,7 +37,7 @@ export function CancelAllOrdersModal({
               onClick={() => cancelAll({ onSuccess: onClose })}
               disabled={isPending}
               isLoading={isPending}
-              className="w-full py-2.5 font-bold"
+              className="w-full py-2.5"
             >
               {t(isPending ? "Cancelling..." : "Confirm Cancel All")}
             </Button>

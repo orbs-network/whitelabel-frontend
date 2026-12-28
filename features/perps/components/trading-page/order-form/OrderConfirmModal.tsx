@@ -411,7 +411,7 @@ export function OrderConfirmModal() {
               variant={side === "BUY" ? "tradeLong" : "tradeShort"}
               isLoading={isSubmitting}
               disabled={isDisabled}
-              className="order-submit-button w-full py-3 font-bold text-[14px]"
+              className="order-submit-button w-full py-3"
               onClick={handleConfirm}
             >
               {syncingFunding ? t("Syncing funding…") : buttonLabel}

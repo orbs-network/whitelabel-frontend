@@ -232,14 +232,14 @@ function OrderSubmissionActions({
         {failed && <SubmissionOutcome outcome="error" title="Order submission failed" message={error?.message ?? "The order could not be submitted. Please try again."} />}
         {view === "progress" && <SubmissionSteps steps={walletSteps} activeStep={currentStepIndex ?? 0} instruction={instruction} />}
       </section>
-      {failed && <Button className="h-12 w-full rounded-[14px] text-base" onClick={returnToReview}>Back to review</Button>}
+      {failed && <Button className="h-12 w-full rounded-[14px]" onClick={returnToReview}>Back to review</Button>}
     </> : <>
       <div data-review-disclaimer className="flex w-full items-center justify-between gap-3 rounded-[14px] bg-secondary/55 p-3">
         <span className="text-sm font-medium text-muted-foreground">Accept{" "}<a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className="border-b border-muted-foreground/60 transition-colors hover:text-foreground">Disclaimer</a></span>
         <Switch checked={accepted} onCheckedChange={setAccepted} disabled={preparing} aria-label="Accept order disclaimer" />
       </div>
       {wrapped && <OrderStepPreview native={symbol} wrapped={wrapped} />}
-      <Button type="button" data-submit-button className="h-12 w-full rounded-[14px] text-base" disabled={!accepted || submitDisabled} isLoading={preparing} aria-busy={preparing} onClick={() => submitOrder(onSigned)}>Submit</Button>
+      <Button type="button" data-submit-button className="h-12 w-full rounded-[14px]" disabled={!accepted || submitDisabled} isLoading={preparing} aria-busy={preparing} onClick={() => submitOrder(onSigned)}>Submit</Button>
       {preparing && <span role="status" className="sr-only">Checking token allowance…</span>}
       {walletBusy && !preparing && <p role="status" className="text-xs text-muted-foreground">Confirm the pending wallet request to submit this order.</p>}
     </>}

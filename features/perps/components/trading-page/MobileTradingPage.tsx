@@ -261,10 +261,11 @@ function AccountScreen() {
         <DepositModal
           trigger={
             <Button
+              size="sm"
               variant={usePillActions ? "themed" : "default"}
               className={cn(
-                "w-full py-2.5 text-[13px] font-bold",
-                usePillActions && "h-[38px] rounded-[32px]",
+                "w-full h-9",
+                usePillActions && "rounded-[32px]",
               )}
             >
               {t("Deposit")}
@@ -274,10 +275,11 @@ function AccountScreen() {
         <WithdrawModal
           trigger={
             <Button
+              size="sm"
               variant={usePillActions ? "themedSecondary" : "outline"}
               className={cn(
-                "w-full py-2.5 text-[13px] font-bold",
-                usePillActions && "h-[38px] rounded-[32px] disabled:opacity-100",
+                "w-full h-9",
+                usePillActions && "rounded-[32px] disabled:opacity-100",
               )}
               disabled={!isAuthenticated}
             >

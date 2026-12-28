@@ -41,7 +41,7 @@ export const SubmitButtonBase = ({
     return (
       <Button
         data-submit-button
-        className="h-12 w-full rounded-[14px] text-base motion-reduce:[&_svg]:animate-none"
+        className="h-12 w-full rounded-[14px] motion-reduce:[&_svg]:animate-none"
         isLoading={isWalletLoading}
         aria-busy={isWalletLoading}
         onClick={() => openConnectModal?.()}
@@ -55,7 +55,7 @@ export const SubmitButtonBase = ({
     : currentChainId && supportedChains.some(chain => chain.id === currentChainId) ? currentChainId
     : supportedChains.find(chain => chain.id === DEFAULT_CHAIN_ID)?.id ?? supportedChains[0]?.id;
   if (!targetChainId) {
-    return <Button data-submit-button className="h-12 w-full rounded-[14px] text-base" disabled>
+    return <Button data-submit-button className="h-12 w-full rounded-[14px]" disabled>
       {networkUnavailableMessage}
     </Button>;
   }
@@ -63,7 +63,7 @@ export const SubmitButtonBase = ({
     return (
       <Button
         data-submit-button
-        className="h-12 w-full rounded-[14px] text-base"
+        className="h-12 w-full rounded-[14px]"
         disabled={switchChain.isPending}
         isLoading={switchChain.isPending}
         onClick={() => {
@@ -78,7 +78,7 @@ export const SubmitButtonBase = ({
   return (
     <Button
       data-submit-button
-      className="h-12 w-full rounded-[14px] text-base"
+      className="h-12 w-full rounded-[14px]"
       onClick={onClick}
       isLoading={isLoading}
       aria-busy={isLoading}

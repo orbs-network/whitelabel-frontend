@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 
-export default function TradingError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function TradingError({ reset }: { error: unknown; reset: () => void }) {
   return (
     <section role="alert" className="my-auto flex max-w-md flex-col items-center gap-4 border border-border bg-card p-8 text-center">
       <h1 className="text-xl">Trading view could not load</h1>

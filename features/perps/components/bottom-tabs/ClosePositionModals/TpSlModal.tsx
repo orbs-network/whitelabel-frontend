@@ -401,7 +401,7 @@ export function TpSlModal({
               onClick={handleConfirm}
               disabled={isPending || !canSubmit || missingLimitPrice || !!tpError || !!slError}
               isLoading={isPending}
-              className="w-full py-2.5 font-bold"
+              className="w-full py-2.5"
             >
               {t("Confirm")}
             </Button>

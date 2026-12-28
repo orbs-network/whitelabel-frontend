@@ -2,7 +2,27 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { chromium } from "playwright";
 
+const DEV_PROXY_API_PREFIX = "/__backend";
 const origin = process.env.TEST_ORIGIN ?? "http://localhost:3000";
+
+const html = await fetch(origin).then(response => response.text());
+const dev = html.includes("/@vite/client");
+const apiBase = dev ? new URL(DEV_PROXY_API_PREFIX, origin).href : "https://perps-api.orbs.network";
+
+test("local account WebSocket proxy accepts a browser handshake", { skip: !dev }, async t => {
+  const browser = await chromium.launch({ channel: process.env.TEST_CHROME_CHANNEL });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(new URL("/favicon.ico", origin).href);
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const url = new URL("/__backend-ws", location.href);
+    url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    const socket = new WebSocket(url);
+    const timeout = setTimeout(() => { socket.close(); reject(new Error("WebSocket timeout")); }, 10000);
+    socket.onopen = () => { clearTimeout(timeout); socket.close(); resolve(); };
+    socket.onerror = () => { clearTimeout(timeout); reject(new Error("WebSocket handshake failed")); };
+  }));
+});
 
 for (const width of [1440, 390]) {
   test(`Perps market filters and Swap navigation at ${width}px`, async (t) => {
@@ -13,9 +33,9 @@ for (const width of [1440, 390]) {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     const exchange = page.waitForResponse(response =>
-      new URL(response.url()).pathname === "/fapi/v1/exchangeInfo" && response.ok());
+      new URL(response.url()).pathname === "/fapi/v1/exchangeInfo" && response.ok()).catch(() => null);
     const capabilities = page.waitForResponse(response =>
-      response.url() === new URL("/api/v2/capabilities", origin).href);
+      response.url() === apiBase + "/api/v2/capabilities");
     await page.goto(new URL("/trade/ETH", origin).href, { waitUntil: "domcontentloaded" });
     const response = await capabilities;
     assert.equal(response.request().headers()["x-partner-chain-key"], "global:42161");
@@ -30,7 +50,9 @@ for (const width of [1440, 390]) {
     await all.waitFor();
     assert.equal(await all.getAttribute("aria-pressed"), "true");
     await crypto.click();
-    const { symbols } = await (await exchange).json();
+    const exchangeResponse = await exchange;
+    assert.ok(exchangeResponse, "Binance exchange info was unavailable");
+    const { symbols } = await exchangeResponse.json();
     assert.ok(symbols.some(item => item.symbol === "ETHUSDT" && item.underlyingSubType.includes("Crypto")));
     const dialog = page.getByRole("dialog");
     const eth = dialog.getByText(/^ETH-?USDT$/).first();
@@ -62,11 +84,12 @@ test("A signed-out portfolio viewer never submits a signed account request", asy
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("request", request => {
-    const path = new URL(request.url()).pathname;
+    const pathname = new URL(request.url()).pathname;
+    const path = pathname.startsWith(DEV_PROXY_API_PREFIX + "/") ? pathname.slice(DEV_PROXY_API_PREFIX.length) : pathname;
     if (/^\/api\/v[12]\/user(\/|$)/.test(path)) requests.push(request.method() + " " + path);
   });
   const capabilities = page.waitForResponse(response =>
-    response.url() === new URL("/api/v2/capabilities", origin).href);
+    response.url() === apiBase + "/api/v2/capabilities");
   await page.goto(new URL("/portfolio?readonly=1&v=" + encodeURIComponent(btoa(viewer)), origin).href, { waitUntil: "domcontentloaded" });
   const response = await capabilities;
   const portfolio = page.getByTestId("portfolio-page-content");
@@ -75,7 +98,7 @@ test("A signed-out portfolio viewer never submits a signed account request", asy
     const path = "/api/v1/user/" + viewer + "/portfolio";
     const expected = "GET " + path;
     if (!requests.includes(expected)) {
-      await page.waitForRequest(new URL(path, origin).href);
+      await page.waitForRequest(apiBase + path);
     }
     assert.ok(requests.includes(expected));
   } else {
