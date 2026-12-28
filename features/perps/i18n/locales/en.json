@@ -1,4 +1,13 @@
 {
+  "Perps connection unavailable": "Perps connection unavailable",
+  "Access from this website could not be verified. Retrying automatically.": "Access from this website could not be verified. Retrying automatically.",
+  "Market link": "Market link",
+  "Balance cleared": "Balance cleared",
+  "Your remaining balance covered the fee. No funds will be sent to your wallet.": "Your remaining balance covered the fee. No funds will be sent to your wallet.",
+  "Withdrawal completed.": "Withdrawal completed.",
+  "An unlimited token approval may be required.": "An unlimited token approval may be required.",
+  "This approval allows unlimited spending of this token, including for future orders.": "This approval allows unlimited spending of this token, including for future orders.",
+  "Confirm unlimited token approval in your wallet.": "Confirm unlimited token approval in your wallet.",
   "Perps trading requires approval of your DEX ID and website. Check both in Launch under My platforms.": "Perps trading requires approval of your DEX ID and website. Check both in Launch under My platforms.",
   "DEX activation pending": "DEX activation pending",
   "Trading will be available soon.": "Trading will be available soon.",

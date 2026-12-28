@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { disabledTradingStyle, PendingTradingButton } from "./PendingTradingButton";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useUserAccount } from "../hooks/useUserAccount";
+import { usePortfolioAddress } from "../hooks/usePortfolioAddress";
 import { useAuth } from "../hooks/useAuth";
 import { cn } from "@/features/perps/lib/utils";
 import {
@@ -205,6 +207,39 @@ function EnableTradingButton({
 }
 
 /** The deposit prompt shown after a user first enables trading. */
+type DepositTarget = { address: Address; chainId: number };
+
+function FirstEnableDepositDialog({ target, onOpenChange }: {
+  target: DepositTarget;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const wallet = useAccount();
+  const portfolio = usePortfolioAddress();
+  const { isAuthenticated } = useAuthSession(target.address);
+  const account = useUserAccount({ freshOnMount: true });
+  const current = wallet.isConnected && wallet.address === target.address && wallet.chainId === target.chainId &&
+    portfolio?.toLowerCase() === target.address.toLowerCase() && isAuthenticated;
+  // Never decide from a cached zero or from available margin alone.
+  const empty = account.data?.hasNoBalance && !account.data.positions.length && !account.data.orders.length;
+  const ready = current && account.isEnabled && !account.isError && account.isFetchedAfterMount;
+  useEffect(() => {
+    if (ready && empty) {
+      useFirstInteractionStore.getState().markFirstEnableDepositPromptShown(target.address);
+    } else if (!current || account.isError || (!account.isLoading && !account.isEnabled) || ready) {
+      onOpenChange(false);
+    }
+  }, [account.isEnabled, account.isError, account.isLoading, current, empty, onOpenChange, ready, target.address]);
+
+  if (!ready || !empty) return null;
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <FirstEnableDepositContent onDepositSuccess={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function FirstEnableDepositContent({
   onDepositSuccess,
 }: {
@@ -316,25 +351,24 @@ function EnableTradingCheck({ address, open, onUnlinked, children }: {
 function AuthModal({
   onUnlinked,
   modalOpen,
-  onDepositSuccess,
   onEstablishConnection,
   onOpenChange,
   onStayConnectedChange,
-  showDepositAfterEnable,
+  depositTarget,
   stayConnected,
   isLoggingIn,
 }: {
   onUnlinked: () => void;
   modalOpen: boolean;
-  onDepositSuccess: () => void;
   onEstablishConnection: () => void;
   onOpenChange: (open: boolean) => void;
   onStayConnectedChange: (value: boolean) => void;
-  showDepositAfterEnable: boolean;
+  depositTarget: DepositTarget | null;
   stayConnected: boolean;
   isLoggingIn: boolean;
 }) {
   const { address } = useAccount();
+  if (depositTarget) return modalOpen ? <FirstEnableDepositDialog target={depositTarget} onOpenChange={onOpenChange} /> : null;
   const connection = (
     <EstablishConnectionContent
       onStayConnectedChange={onStayConnectedChange}
@@ -346,9 +380,7 @@ function AuthModal({
   return (
     <Dialog open={modalOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
-        {showDepositAfterEnable ? (
-          <FirstEnableDepositContent onDepositSuccess={onDepositSuccess} />
-        ) : address && publicEnvironment.affiliateId ? (
+        {address && publicEnvironment.affiliateId ? (
           <EnableTradingCheck open={modalOpen} address={address} onUnlinked={onUnlinked}>{connection}</EnableTradingCheck>
         ) : connection}
       </DialogContent>
@@ -357,7 +389,7 @@ function AuthModal({
 }
 
 function useEnableTradingModal(registrationSatisfied: boolean, onAuthenticated?: () => void) {
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, chainId } = useAccount();
   const currentWallet = useLatestRef({ address, isConnected });
   const activeRef = useRef(true);
   const { login, isLoggingIn } = useAuth();
@@ -367,40 +399,22 @@ function useEnableTradingModal(registrationSatisfied: boolean, onAuthenticated?:
     return () => { activeRef.current = false; };
   }, []);
   const [modalOpen, setModalOpen] = useState(false);
-  const [showDepositAfterEnable, setShowDepositAfterEnable] = useState(false);
+  const [depositTarget, setDepositTarget] = useState<DepositTarget | null>(null);
   const [stayConnected, setStayConnected] = useState(DEFAULT_STAY_CONNECTED);
-  const shouldShowFirstEnableDepositPrompt = useFirstInteractionStore(
-    (state) => state.shouldShowFirstEnableDepositPrompt,
-  );
-  const markFirstEnableDepositPromptShown = useFirstInteractionStore(
-    (state) => state.markFirstEnableDepositPromptShown,
-  );
 
   const handleModalOpenChange = useCallback((open: boolean) => {
     setModalOpen(open);
-    if (!open) {
-      setTimeout(() => {
-        setShowDepositAfterEnable(false);
-      }, 1000);
-    }
+    if (!open) setDepositTarget(null);
   }, []);
 
   const handleEnableTradingSuccess = useCallback(() => {
     onAuthenticated?.();
-
-    if (shouldShowFirstEnableDepositPrompt(address)) {
-      markFirstEnableDepositPromptShown(address);
-      setShowDepositAfterEnable(true);
-      return;
+    if (address && chainId && useFirstInteractionStore.getState().shouldShowFirstEnableDepositPrompt(address)) {
+      setDepositTarget({ address, chainId });
+    } else {
+      setModalOpen(false);
     }
-
-    setModalOpen(false);
-  }, [
-    address,
-    markFirstEnableDepositPromptShown,
-    onAuthenticated,
-    shouldShowFirstEnableDepositPrompt,
-  ]);
+  }, [address, chainId, onAuthenticated]);
 
   const requestTerms = useCallback(() => {
     if (!registrationSatisfied || !address || !isConnected) return;
@@ -421,7 +435,7 @@ function useEnableTradingModal(registrationSatisfied: boolean, onAuthenticated?:
   }, [address, isConnected, registrationSatisfied, requestTerms]);
 
   const openEnableTradingModal = useCallback(() => {
-    setShowDepositAfterEnable(false);
+    setDepositTarget(null);
     if (useAffiliateGateStore.getState().requestedFor === address?.toLowerCase()) {
       requestTerms();
       return;
@@ -445,7 +459,7 @@ function useEnableTradingModal(registrationSatisfied: boolean, onAuthenticated?:
     openEnableTradingModal,
     onUnlinked: requestTerms,
     setStayConnected,
-    showDepositAfterEnable,
+    depositTarget,
     stayConnected,
   };
 }
@@ -571,11 +585,10 @@ export function AuthGuardButton({
     <AuthModal
       onUnlinked={enableTradingModal.onUnlinked}
       modalOpen={enableTradingModal.modalOpen}
-      onDepositSuccess={() => enableTradingModal.handleModalOpenChange(false)}
       onEstablishConnection={enableTradingModal.establishConnection}
       onOpenChange={enableTradingModal.handleModalOpenChange}
       onStayConnectedChange={enableTradingModal.setStayConnected}
-      showDepositAfterEnable={enableTradingModal.showDepositAfterEnable}
+      depositTarget={enableTradingModal.depositTarget}
       stayConnected={enableTradingModal.stayConnected}
       isLoggingIn={enableTradingModal.isLoggingIn}
     />

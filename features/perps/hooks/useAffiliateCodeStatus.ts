@@ -29,7 +29,7 @@ export function useAffiliateCodeStatus() {
   const query = useQuery({
     ...affiliateCodeQuery(code),
     enabled: !!code && !isPartnerApprovalPending(),
-    refetchInterval: (current) => current.state.data?.valid ? false : 30_000,
+    refetchInterval: (current) => current.state.status === "success" && current.state.data?.valid ? false : 30_000,
   });
   const status = !code ? "unconfigured" : query.isError ? "error" :
     query.data?.valid === true ? "available" : query.data?.valid === false ? "pending" : "checking";

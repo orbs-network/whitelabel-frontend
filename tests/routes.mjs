@@ -27,22 +27,27 @@ test("static deep links, client redirects and wallet chooser", async t => {
   }
   await page.goto("/portfolio?chain=42161#balances");
   await page.waitForURL("/trade/portfolio?chain=42161#balances");
-  assert.equal(await page.locator(".perps-tab a").getAttribute("href"), "/trade/BTC");
+  assert.equal(await page.locator(".perps-tab a").getAttribute("href"), "/trade/BTC?chain=42161");
+  assert.equal(await page.locator(".trading-brand").getAttribute("href"), "/trade/BTC?chain=42161");
   for (const path of ["/trade/ETH?chain=42161", "/trade/portfolio", "/orders", "/swap"]) {
     const response = await page.goto(path);
     assert.equal(response.status(), 200);
     await page.getByRole("button", { name: /connect wallet/i }).first().waitFor();
     assert.equal(new URL(page.url()).pathname, path.split("?")[0]);
     await page.locator(".trading-brand").click();
-    await page.waitForURL(path === "/orders" || path === "/swap" ? "/swap" : "/trade/BTC");
+    const home = path === "/orders" || path === "/swap" ? "/swap" : "/trade/BTC";
+    await page.waitForURL(url => url.pathname === home);
   }
   await page.getByText("TWAP", { exact: true }).first().click();
   await page.waitForURL(url => url.searchParams.get("tab") === "twap");
   await page.reload();
   await page.getByRole("button", { name: /connect wallet/i }).first().click();
   await page.getByRole("dialog").first().waitFor();
-  await page.goto("/explorer/123");
-  await page.getByRole("heading", { name: "Page not found" }).waitFor();
+  for (const path of ["/explorer/123?ref=ignored#old", "/join/", "/orders/invalid/id", "/trade/invalid/path"]) {
+    await page.goto(path);
+    await page.waitForURL("/swap");
+    await page.getByText("TWAP", { exact: true }).first().waitFor();
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(localApi, []);
 });

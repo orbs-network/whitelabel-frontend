@@ -300,3 +300,64 @@ test("only a matching referral receipt or a valid previous link can confirm affi
   data = { referredUsers: [], linkedCode: { code: "OTHER", referrerAddress, linkedAt: 100 } };
   assert.deepEqual(await summary(), data);
 });
+
+test("Perps home keeps mobile context while public position links contain only the market", () => {
+  const { perpsHomeHref, publicMarketUrl, tradingHome } = load("lib/products.ts", {});
+  const privateSearch = "?chain=42161&v=viewer&readonly=1&s=private&ref=code&venue=OTHER";
+  assert.equal(perpsHomeHref(privateSearch), tradingHome + "?chain=42161&v=viewer&readonly=1");
+  assert.equal(perpsHomeHref("?s=private"), tradingHome);
+  assert.equal(publicMarketUrl("https://dex.example", "/trade/ETH", 42161, "BINANCE"),
+    "https://dex.example/trade/ETH?chain=42161&venue=BINANCE");
+});
+
+test("registration checks recover from errors even with previously valid data", () => {
+  let interval;
+  const { useAffiliateCodeStatus } = load("features/perps/hooks/useAffiliateCodeStatus.ts", {
+    "../config/constants": { resolveCurrentPartnerChainKey: () => "global:42161" },
+    "@tanstack/react-query": { useQuery: options => {
+      interval = options.refetchInterval;
+      return { isError: true, data: { valid: true } };
+    } },
+    "@/features/perps/api/referrals": {},
+    "@/features/perps/config/partners": { publicEnvironment: { affiliateId: "DEX" } },
+    "@/features/perps/config/partners/availability": { isPartnerApprovalPending: () => false },
+  });
+  assert.equal(useAffiliateCodeStatus().registrationSatisfied, false);
+  const poll = (status, valid) => interval({ state: { status, data: { valid } } });
+  assert.equal(poll("success", true), false);
+  assert.equal(poll("success", false), 30_000);
+  assert.equal(poll("error", true), 30_000);
+});
+
+test("fee-only and executed withdrawals never promise a delayed payout", async () => {
+  let status = "EXECUTED";
+  const notices = [];
+  const account = { refetch: async () => {} };
+  const { useWithdraw } = load("features/perps/hooks/mutations/useWithdraw.ts", {
+    "@/features/perps/lib/failureReason": { failureReason: String },
+    "@/features/perps/utils/collateralDisplay": {},
+    "@tanstack/react-query": { useQueryClient: () => ({}), useMutation: options => options },
+    "../useAuthSession": { useAuthSession: () => ({ sessionKey: "mock" }) },
+    "../useUserAccount": { useUserAccount: () => account },
+    "@/features/perps/api/user": { requestWithdrawal: async () => ({ status }) },
+    "@/features/perps/api/client": { generateRequestId: () => "mock" },
+    "@/features/perps/utils/signing": { signWithdrawal: async () => "mock" },
+    sonner: { toast: { loading() {}, success: (title, { description }) => notices.push([title, description]) } },
+    "./useDeposit": { useUSDCBalance: () => account },
+    "@/features/perps/hooks/useActiveAddress": { useActiveAddress: () => "0x" + "ab".repeat(20) },
+    "@/features/perps/hooks/useSafeTranslation": { useTranslation: () => ({ t: text => text }) },
+    "../useSupportedChainId": { useSupportedChainId: () => 42161 },
+    "@/features/perps/config/constants": { MIN_WITHDRAWAL_AMOUNT: 2000000n, MAX_WITHDRAWAL_AMOUNT: 10000000000n },
+    wagmi: { useConfig: () => ({}) },
+    "../useLegacyHedgerAccount": {},
+    "../useHedgerAccounting": {},
+  });
+  const withdraw = amount => useWithdraw().mutationFn({ amount, isMax: true, onSuccess() {} });
+  await withdraw(0n);
+  await withdraw(3000000n);
+  status = "PENDING";
+  await withdraw(3000000n);
+  assert.match(notices[0][1], /No funds will be sent/);
+  assert.equal(notices[1][1], "Withdrawal completed.");
+  assert.match(notices[2][1], /24-hour/);
+});

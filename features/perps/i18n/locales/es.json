@@ -1,4 +1,13 @@
 {
+  "Perps connection unavailable": "Conexión a Perps no disponible",
+  "Access from this website could not be verified. Retrying automatically.": "No se pudo verificar el acceso desde este sitio. Se reintentará automáticamente.",
+  "Market link": "Enlace del mercado",
+  "Balance cleared": "Saldo agotado",
+  "Your remaining balance covered the fee. No funds will be sent to your wallet.": "El saldo restante se usó para pagar la comisión. No se enviarán fondos a tu billetera.",
+  "Withdrawal completed.": "Retiro completado.",
+  "An unlimited token approval may be required.": "Puede que se requiera una aprobación ilimitada del token.",
+  "This approval allows unlimited spending of this token, including for future orders.": "Esta aprobación permite gastar una cantidad ilimitada de este token, incluso en órdenes futuras.",
+  "Confirm unlimited token approval in your wallet.": "Confirma la aprobación ilimitada del token en tu billetera.",
   "Perps trading requires approval of your DEX ID and website. Check both in Launch under My platforms.": "Para operar en Perps, tu ID de DEX y tu sitio web deben estar aprobados. Consulta ambos en Mis plataformas en Launch.",
   "DEX activation pending": "Activación del DEX pendiente",
   "Trading will be available soon.": "Pronto podrás operar.",

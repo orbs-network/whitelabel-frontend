@@ -1,11 +1,6 @@
-import { AppLink } from "@/components/app-link";
+import { Navigate } from "react-router-dom";
+import { unknownRouteFallback } from "@/lib/products";
 
-// app/not-found.tsx
 export default function NotFound() {
-  return (
-    <div>
-      <h1>Page not found</h1>
-      <AppLink href="/">Go back to home</AppLink>
-    </div>
-  );
+  return <Navigate to={unknownRouteFallback} replace />;
 }

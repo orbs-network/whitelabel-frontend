@@ -167,15 +167,15 @@ function OrderSuccess({ execution, onClose, onViewOrder }: { execution: OrderExe
   </SubmissionSuccess>;
 }
 
-function OrderStepPreview({ native, wrapped }: { native: string; wrapped: { address: string; symbol: string } }) {
+function OrderStepPreview({ native, token }: { native?: string; token: { address: string; symbol: string } }) {
   const { form } = useOrderReview();
   const { data: client } = useSpotSwapClient();
   const { data: allowance } = useTokenAllowance({
-    tokenAddress: wrapped.address,
+    tokenAddress: token.address,
     spenderAddress: client?.spenderAddress,
   });
   return <WalletStepPreview
-    wrap={{ native, wrapped: wrapped.symbol }}
+    wrap={native ? { native, wrapped: token.symbol } : undefined}
     needsApproval={allowance === undefined ? undefined : BigInt(allowance) < BigInt(form.values.inputAmount)}
     action="Sign order"
   />;
@@ -223,7 +223,7 @@ function OrderSubmissionActions({
     : waitingForReceipt ? "Waiting for confirmation…"
     : phase === ExecutionPhase.SIGNING ? "Confirm the signature in your wallet."
     : phase === ExecutionPhase.WRAPPING ? "Confirm wrapping in your wallet."
-    : "Confirm approval in your wallet.";
+    : t("Confirm unlimited token approval in your wallet.");
 
   if (view === "success") return <OrderSuccess execution={execution} onClose={onClose} onViewOrder={onViewOrder} />;
   return <div data-order-submission-actions className={cn("flex w-full flex-col gap-3", !failed && "mt-3")}>
@@ -238,7 +238,7 @@ function OrderSubmissionActions({
         <span className="text-sm font-medium text-muted-foreground">Accept{" "}<a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer" className="border-b border-muted-foreground/60 transition-colors hover:text-foreground">Disclaimer</a></span>
         <Switch checked={accepted} onCheckedChange={setAccepted} disabled={preparing} aria-label="Accept order disclaimer" />
       </div>
-      {wrapped && <OrderStepPreview native={symbol} wrapped={wrapped} />}
+      {wrapped ? <OrderStepPreview native={symbol} token={wrapped} /> : inputToken && <OrderStepPreview token={inputToken} />}
       <Button type="button" data-submit-button className="h-12 w-full rounded-[14px]" disabled={!accepted || submitDisabled} isLoading={preparing} aria-busy={preparing} onClick={() => submitOrder(onSigned)}>Submit</Button>
       {preparing && <span role="status" className="sr-only">Checking token allowance…</span>}
       {walletBusy && !preparing && <p role="status" className="text-xs text-muted-foreground">Confirm the pending wallet request to submit this order.</p>}

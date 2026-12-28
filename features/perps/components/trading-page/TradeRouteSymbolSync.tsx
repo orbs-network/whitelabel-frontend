@@ -1,3 +1,4 @@
+import { unknownRouteFallback } from "@/lib/products";
 import { TradeMarketVenueSync } from "./TradeMarketVenueSync";
 import { useEffect, useMemo, useLayoutEffect } from "react";
 import { useLocation, useNavigate } from "@/features/perps/hooks/useRoute";
@@ -16,25 +17,18 @@ export function TradeRouteSymbolSync() {
   const canonicalPath = tradePathForSymbol(routeSymbol);
   const path = usePath(canonicalPath);
 
-  const redirectPath = usePath(tradePathForSymbol());
   const isKnownMarket = useMemo(() => {
     if (!markets?.length) return true;
     return markets.some((market) => compareSymbols(market.symbol, routeSymbol));
   }, [markets, routeSymbol]);
 
   useEffect(() => {
-    if (pathname !== canonicalPath) {
+    if (!isKnownMarket) {
+      if (pathname !== unknownRouteFallback) navigate(unknownRouteFallback, { replace: true });
+    } else if (pathname !== canonicalPath) {
       navigate(path, { replace: true });
     }
-  }, [canonicalPath, navigate, path, pathname]);
-
-  useEffect(() => {
-    if (markets?.length && !isKnownMarket) {
-      navigate(redirectPath, {
-        replace: true,
-      });
-    }
-  }, [isKnownMarket, markets, navigate, redirectPath]);
+  }, [canonicalPath, isKnownMarket, navigate, path, pathname]);
 
   useLayoutEffect(() => {
     if (!isKnownMarket) return;

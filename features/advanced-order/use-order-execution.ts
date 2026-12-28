@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/lib/use-translations";
+
 import { assertSubmissionCanStart, createRecoverableSubmit } from "@/lib/spot/submission-recovery";
 import { getSpotApiUrl } from "@/lib/spot/api";
 import { useRecentOrder } from "@/lib/spot/recent-order";
@@ -64,6 +66,7 @@ export function getOrderSubmissionView(snapshot: ExecutionSnapshot): SubmissionV
 // Call once in SubmitOrder and pass the result to its review/status components.
 // This hook owns app state; lib/spot/execution.ts shows the wallet + SDK sequence.
 export function useOrderExecution() {
+  const t = useTranslations();
   const deferredToast = useRef<ReturnType<typeof createSubmissionToast> | undefined>(undefined);
   const snapshot = useOrderSubmitFlowStore((state) => state.execution);
   const { form, inputToken, outputToken, market, input: orderInput } = useOrderModel();
@@ -211,7 +214,7 @@ export function useOrderExecution() {
           if (execution.status === ExecutionStatus.LOADING) {
             const instruction = execution.phase === ExecutionPhase.SIGNING ? "Confirm the signature in your wallet."
               : execution.phase === ExecutionPhase.WRAPPING ? execution.wrapTxHash ? "Confirming wrapping" : "Confirm wrapping in your wallet."
-              : execution.phase === ExecutionPhase.APPROVING ? execution.approvalTxHash ? "Confirming approval" : "Confirm approval in your wallet."
+              : execution.phase === ExecutionPhase.APPROVING ? execution.approvalTxHash ? "Confirming approval" : t("Confirm unlimited token approval in your wallet.")
               : execution.phase === ExecutionPhase.SUBMITTING ? "Placing your order"
               : "Checking token allowance";
             publishPreview("Creating order", "pending", instruction);
@@ -315,7 +318,7 @@ export function useOrderExecution() {
     };
     // Each submission reports its own outcome. It is never retried automatically.
     void submit();
-  }, [address, chainId, client.data, form, inputToken, market, outputToken, queryClient, wallet]);
+  }, [address, chainId, client.data, form, inputToken, market, outputToken, queryClient, t, wallet]);
   const isSubmitting = snapshot.status === ExecutionStatus.LOADING;
   // Keep the executor's actual status intact. The view only decides which UI
   // to show, including a button loader while allowance is being checked.

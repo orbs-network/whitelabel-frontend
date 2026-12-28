@@ -13,7 +13,7 @@ export function WalletStepPreview({ wrap, needsApproval, action }: {
     ...(needsApproval ? [t("Approve")] : []),
     t(action),
   ];
-  if (steps.length < 2) return null;
+  if (steps.length < 2 && needsApproval === false) return null;
 
   return <div className="space-y-1 text-center text-xs">
     <ol aria-label="Wallet steps" className="flex flex-wrap items-center justify-center gap-2 font-medium">
@@ -24,7 +24,8 @@ export function WalletStepPreview({ wrap, needsApproval, action }: {
       </li>)}
     </ol>
     <p className="text-muted-foreground">
-      {needsApproval === undefined ? t("Token approval may also be needed") : t("{count} wallet confirmations expected", { count: steps.length })}
+      {needsApproval === undefined ? t("An unlimited token approval may be required.") : t("{count} wallet confirmations expected", { count: steps.length })}
+      {needsApproval && <span className="block">{t("This approval allows unlimited spending of this token, including for future orders.")}</span>}
     </p>
   </div>;
 }

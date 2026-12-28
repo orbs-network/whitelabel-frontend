@@ -159,11 +159,11 @@ function SwapStepPreview() {
     tokenAddress: token?.address,
     spenderAddress: client?.spenderAddress,
   });
-  if (!inputCurrency || !quote || !client || chainId !== client.chainId || allowance === undefined) return null;
+  if (!inputCurrency || !quote || !client || chainId !== client.chainId) return null;
   return <WalletStepPreview
     wrap={native && !confirmedWrappedInputAddress && token
       ? { native: inputCurrency.symbol, wrapped: token.symbol } : undefined}
-    needsApproval={!confirmedApproval && BigInt(allowance) < BigInt(quote.inAmount)}
+    needsApproval={confirmedApproval ? false : allowance === undefined ? undefined : BigInt(allowance) < BigInt(quote.inAmount)}
     action="Swap"
   />;
 }
@@ -202,7 +202,7 @@ function SwapSubmissionStatus({ onClose, onSwap, walletBusy }: { onClose: () => 
   }));
   const instruction = !currentStep ? "Preparing wallet request…" : isAwaitingWallet
     ? currentStep === SwapStep.WRAP ? "Confirm wrapping in your wallet."
-      : currentStep === SwapStep.APPROVE ? "Confirm approval in your wallet." : "Confirm the signature in your wallet."
+      : currentStep === SwapStep.APPROVE ? t("Confirm unlimited token approval in your wallet.") : "Confirm the signature in your wallet."
     : currentStep === SwapStep.SWAP ? "Swap in progress" : "Waiting for confirmation.";
 
   const retryStep = failed && error?.retryStep;

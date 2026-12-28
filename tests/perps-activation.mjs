@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 // Run against the static preview. The dev server intentionally proxies Perps.
 const origin = process.env.TEST_ORIGIN ?? "http://localhost:4173";
 
-test("Perps shows one persistent activation toast for a blocked origin and clears it on recovery", async t => {
+test("Perps shows one persistent connection toast for a blocked origin and clears it on recovery", async t => {
   const browser = await chromium.launch({ channel: process.env.TEST_CHROME_CHANNEL });
   t.after(() => browser.close());
   const page = await browser.newPage({ baseURL: origin });
@@ -27,11 +27,12 @@ test("Perps shows one persistent activation toast for a blocked origin and clear
   });
 
   await page.goto("/trade/ETH");
-  const toast = page.locator("[data-sonner-toast]").filter({ hasText: "DEX activation pending" });
+  const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Perps connection unavailable" });
   await toast.waitFor();
   assert.equal(await toast.getAttribute("data-dismissible"), "false");
   assert.equal(await toast.locator("button, a").count(), 0);
-  assert.match(await toast.innerText(), /Trading will be available soon\./);
+  assert.match(await toast.innerText(), /Retrying automatically/);
+  assert.equal(await page.getByText("DEX activation pending", { exact: true }).count(), 0);
   await page.keyboard.press("Escape");
   const configRead = request => request.method() === "GET" && request.url().endsWith("/api/v1/admin/config");
   await page.waitForRequest(configRead);

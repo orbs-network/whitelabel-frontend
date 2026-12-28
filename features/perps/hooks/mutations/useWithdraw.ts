@@ -85,7 +85,7 @@ export function useWithdraw() {
               timestamp,
             });
 
-        await requestWithdrawal({
+        const result = await requestWithdrawal({
           requestId: serverRequestId,
           user: address,
           amount: withdrawAmount.toString(),
@@ -96,9 +96,8 @@ export function useWithdraw() {
         });
 
         onSuccess();
-        // Poll USDC balance until it reflects the withdrawal
-        // Refresh account data
-        await Promise.all([
+        const feeOnly = !isTreasury && requestIsMax && withdrawAmount === 0n;
+        await Promise.allSettled([
           isHedger
             ? queryClient.invalidateQueries({
                 queryKey: isLegacyUser ? LEGACY_HEDGER_ACCOUNT_QUERY_KEY : HEDGER_ACCOUNTING_QUERY_KEY,
@@ -106,9 +105,12 @@ export function useWithdraw() {
             : refetchUserData(),
           refetchUSDCBalance(),
         ]);
-        toast.success(t("Withdrawal approved!"), {
+        toast.success(feeOnly ? t("Balance cleared") : t("Withdrawal approved!"), {
           id: toastId,
-          description: t("Withdrawals are released after a 24-hour security delay."),
+          description: feeOnly
+            ? t("Your remaining balance covered the fee. No funds will be sent to your wallet.")
+            : result?.status === "EXECUTED" ? t("Withdrawal completed.")
+            : t("Withdrawals are released after a 24-hour security delay."),
           duration: Infinity,
           closeButton: true,
         });

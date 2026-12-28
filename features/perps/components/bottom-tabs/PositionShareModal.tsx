@@ -1,6 +1,9 @@
 import { Input } from "@/components/ui/input";
 import { failureReason } from "@/features/perps/lib/failureReason";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCurrentPartnerChain } from "../../hooks/useCurrentPartnerChain";
+import { publicMarketUrl } from "@/lib/products";
+import { tradePathForSymbol } from "../../routes";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Download, Link2, Share2 } from "lucide-react";
 import { snapdom } from "@zumer/snapdom";
 import {
@@ -39,16 +42,6 @@ type ShareArrowDirection = "up" | "down" | "neutral";
 
 function stripPairLabel(symbol: string) {
   return symbol.replace(/USDT$|USDC$/i, "");
-}
-
-function getReferralUrl() {
-  if (typeof window === "undefined") return "/join/";
-  return `${window.location.origin}/join/`;
-}
-
-function getShareUrl() {
-  if (typeof window === "undefined") return "";
-  return window.location.href;
 }
 
 function getShareArrowDirection(
@@ -179,8 +172,8 @@ export function PositionShareModal({
   const cardRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const formatSymbolAmount = useFormatSymbolAmount();
-  const referralUrl = useMemo(() => getReferralUrl(), []);
-  const shareUrl = getShareUrl();
+  const { chainId } = useCurrentPartnerChain();
+  const shareUrl = publicMarketUrl(window.location.origin, tradePathForSymbol(position.symbol), chainId, position.venue);
   const side = isLong ? "Long" : "Short";
   const translatedSide = safeUpperCase(t(side));
   const sideBadge = `${translatedSide} ${leverage}x`;
@@ -214,7 +207,7 @@ export function PositionShareModal({
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl || referralUrl);
+      await navigator.clipboard.writeText(shareUrl);
       toast.success(t("Link copied"));
     } catch (error) {
       toast.error(t("Failed to copy link"), { description: failureReason(error) });
@@ -224,7 +217,7 @@ export function PositionShareModal({
   const shareOnX = () => {
     const url = new URL("https://twitter.com/intent/tweet");
     url.searchParams.set("text", shareText);
-    url.searchParams.set("url", shareUrl || referralUrl);
+    url.searchParams.set("url", shareUrl);
     window.open(url.toString(), "_blank", "noopener,noreferrer");
   };
 
@@ -294,17 +287,17 @@ export function PositionShareModal({
         </div>
 
         <div className="relative z-10 mt-6 hidden sm:block">
-          <div className="text-[18px] font-semibold text-content-muted">{t("Referral Code:")}</div>
-          <div className="mt-2 max-w-[420px] truncate text-[20px] font-medium text-content">
-            {referralUrl}
+          <div className="text-[18px] font-semibold text-content-muted">{t("Market link")}</div>
+          <div className="mt-2 max-w-[520px] break-all text-[16px] font-medium text-content">
+            {shareUrl}
           </div>
         </div>
       </div>
 
       <div className="flex min-h-0 flex-col rounded-lg border border-edge/70 bg-raised/30 p-3 lg:min-h-[520px] lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
         <div>
-          <div className="text-[12px] font-semibold text-content-muted">{t("Referral Code:")}</div>
-          <div className="mt-1 break-all text-[12px] font-semibold text-content">{referralUrl}</div>
+          <div className="text-[12px] font-semibold text-content-muted">{t("Market link")}</div>
+          <div className="mt-1 break-all text-[12px] font-semibold text-content">{shareUrl}</div>
         </div>
 
         <label className="mt-4 block lg:mt-8">

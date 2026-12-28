@@ -26,7 +26,7 @@ import { signWebSocketAuth } from "@/features/perps/utils/signing";
 import { accountPollInterval } from "../lib/accountPolling";
 import { useCurrentPartnerChainKey } from "./useCurrentPartnerChain";
 
-export function useUserAccount() {
+export function useUserAccount({ freshOnMount = false } = {}) {
   const address = usePortfolioAddress();
   const { isHedger, isResolved: isHedgerRoleResolved } =
     useIsHedgerAddress(address);
@@ -96,6 +96,7 @@ export function useUserAccount() {
       (!multiVenueEnabled || (!!sessionKey && !!chainId)),
     refetchInterval: ({ state }) => accountPollInterval(state.data, pausePolling),
     refetchIntervalInBackground: false,
+    ...(freshOnMount && { staleTime: 0 }),
     refetchOnMount: !pausePolling,
     refetchOnReconnect: !pausePolling,
     refetchOnWindowFocus: pausePolling ? false : "always",

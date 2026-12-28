@@ -111,7 +111,7 @@ export function createSwapToasts({ id, inputSymbol, outputSymbol, inputAmount, o
       loading(`Wrapping ${inputSymbol}`, "Waiting for confirmation");
     },
     onWrapSuccess: () => loading("Preparing swap"),
-    onApproveRequest: () => loading(`Approving ${approvalSymbol}`, "Confirm token spending in your wallet."),
+    onApproveRequest: () => loading(`Approving ${approvalSymbol}`, "Confirm unlimited token approval in your wallet."),
     onApproveConfirming: (hash?: string) => {
       rememberTransaction("Approval transaction", hash);
       loading(`Approving ${approvalSymbol}`, "Waiting for confirmation");

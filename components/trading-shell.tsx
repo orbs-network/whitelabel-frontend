@@ -8,7 +8,7 @@ import { usePathname, useSearchParams } from "@/lib/navigation";
 import { Popover, PopoverTrigger, PopoverContent, PopoverAnchor } from "@/components/ui/popover";
 import { ArrowLeftRight, ChartCandlestick, ChartPie, ChevronDown, Moon, Sun } from "lucide-react";
 import { preserveFormTabInHref, useSelectedFormTab } from "@/lib/hooks/use-form-tab";
-import { isPerpsRoute, perpsEnabled, portfolioPath, spotEnabled, tradingHome } from "@/lib/products";
+import { isPerpsRoute, perpsEnabled, perpsHomeHref, portfolioPath, spotEnabled } from "@/lib/products";
 import { BrandMark } from "./brand-mark";
 import { restoreLanguage } from "@/features/perps/i18n";
 import { LanguagePopover } from "./language-popover";
@@ -67,13 +67,14 @@ export function TradingShell({ brand, children }: { brand: PartnerBrand; childre
   const { selectedTab } = useSelectedFormTab();
   const current = search ? path + "?" + search : path;
   const swapHref = orders ? preserveFormTabInHref("/swap", selectedTab.value) : spot ? current : "/swap";
-  const tradeHref = market ? current : tradingHome;
+  const perpsHome = perpsHomeHref(perps ? search : "");
+  const tradeHref = market ? current : perpsHome;
   const dark = theme === "dark";
   return (
     <HeaderSlots.Provider value={{ links, actions }}>
       <div className="trading-shell" data-testid="app-shell">
         <header className="trading-header">
-          <Link to={perps ? tradingHome : "/swap"} className="trading-brand" aria-label={brand.name + " home"}>
+          <Link to={perps ? perpsHome : "/swap"} className="trading-brand" aria-label={brand.name + " home"}>
             <BrandMark brand={brand} />
           </Link>
           <nav aria-label="Products" className="product-tabs">

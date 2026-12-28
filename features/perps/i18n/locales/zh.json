@@ -1,4 +1,13 @@
 {
+  "Perps connection unavailable": "无法连接 Perps",
+  "Access from this website could not be verified. Retrying automatically.": "无法验证此网站的访问权限。正在自动重试。",
+  "Market link": "市场链接",
+  "Balance cleared": "余额已清零",
+  "Your remaining balance covered the fee. No funds will be sent to your wallet.": "剩余余额已全部用于支付手续费。不会向您的钱包转入任何资金。",
+  "Withdrawal completed.": "提现已完成。",
+  "An unlimited token approval may be required.": "可能需要授予无限代币额度。",
+  "This approval allows unlimited spending of this token, including for future orders.": "此授权允许无限额使用该代币，包括用于未来的订单。",
+  "Confirm unlimited token approval in your wallet.": "请在钱包中确认无限代币授权。",
   "Perps trading requires approval of your DEX ID and website. Check both in Launch under My platforms.": "永续合约交易需要批准您的 DEX ID 和网站。请在 Launch 的“我的平台”中查看两项审批状态。",
   "DEX activation pending": "DEX 等待激活",
   "Trading will be available soon.": "交易即将开放。",

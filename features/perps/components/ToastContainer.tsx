@@ -12,8 +12,12 @@ export function ToastContainer({ originPending }: { originPending: boolean }) {
   const theme = useAppliedThemeColors();
   const { t } = useTranslation();
   const { status: affiliateStatus, refetch: retryAffiliate, reportedCreator } = useAffiliateCodeStatus();
-  const { title, description } = useActivationMessage(reportedCreator);
-  const pending = originPending || isPartnerApprovalPending() || affiliateStatus === "pending";
+  const activation = useActivationMessage(reportedCreator);
+  const confirmedPending = isPartnerApprovalPending() || affiliateStatus === "pending";
+  const pending = originPending || confirmedPending;
+  const title = confirmedPending ? activation.title : t("Perps connection unavailable");
+  const description = confirmedPending ? activation.description
+    : t("Access from this website could not be verified. Retrying automatically.");
 
   useEffect(() => {
     if (pending) return;

@@ -1,4 +1,13 @@
 {
+  "Perps connection unavailable": "Perps に接続できません",
+  "Access from this website could not be verified. Retrying automatically.": "このサイトからのアクセスを確認できませんでした。自動的に再試行します。",
+  "Market link": "市場へのリンク",
+  "Balance cleared": "残高がゼロになりました",
+  "Your remaining balance covered the fee. No funds will be sent to your wallet.": "残高はすべて手数料に充てられました。ウォレットへの送金はありません。",
+  "Withdrawal completed.": "出金が完了しました。",
+  "An unlimited token approval may be required.": "トークンの無制限の利用承認が必要な場合があります。",
+  "This approval allows unlimited spending of this token, including for future orders.": "この承認により、今後の注文を含め、このトークンを上限なく使用できるようになります。",
+  "Confirm unlimited token approval in your wallet.": "ウォレットでトークンの無制限の利用を承認してください。",
   "Perps trading requires approval of your DEX ID and website. Check both in Launch under My platforms.": "Perps 取引には DEX ID とウェブサイトの承認が必要です。Launch の「マイプラットフォーム」で両方の状況を確認してください。",
   "DEX activation pending": "DEXの有効化待ち",
   "Trading will be available soon.": "まもなく取引が可能になります。",

@@ -80,7 +80,7 @@ const APPROVE_PHASE: SpotSwapFlowPhase = { effect: "Wallet transaction", label: 
 const SIGN_PHASE: SpotSwapFlowPhase = { effect: "Review message + wallet signature", label: "Sign order", step: "sign" };
 const SWAP_PHASE: SpotSwapFlowPhase = { effect: "Accepted order + completed fill", label: "Swap & confirm", step: "swap" };
 const STEP_ACTION_LABELS: Record<SpotSwapFlowStep, string> = {
-  flow: "Start", check: "Check allowance", wrap: "Wrap token", approve: "Approve token",
+  flow: "Start", check: "Check allowance", wrap: "Wrap token", approve: "Approve unlimited spending",
   sign: "Sign order", swap: "Swap & confirm", success: "Close",
 };
 const STEP_LOADING_MESSAGES: Record<Exclude<SpotSwapFlowStep, "success">, string> = {

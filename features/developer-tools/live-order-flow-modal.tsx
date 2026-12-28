@@ -166,7 +166,7 @@ const STEP_ACTION_LABELS: Record<DeveloperOrderStep, string> = {
   flow: "Start",
   check: "Check allowance",
   wrap: "Wrap token",
-  approve: "Approve token",
+  approve: "Approve unlimited spending",
   sign: "Sign order",
   submit: "Submit order",
   success: "View order",
@@ -940,7 +940,7 @@ function LiveOrderFlowModalContent({
         } as JsonContainer,
         explanation:
           "The allowance check confirmed that approval is required. This on-chain wallet transaction approves basePermitData.domain.verifyingContract as the spender.",
-        title: "Approve token",
+        title: "Approve unlimited spending",
       };
     }
 
