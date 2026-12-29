@@ -1,3 +1,4 @@
+import { getAddress } from "viem";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createClient, OrderVariant, SpotError } from "@orbs-network/spot-ui";
@@ -116,7 +117,7 @@ test("a failed local handoff does not downgrade a verified server acceptance", a
   assert.equal(entries.size, 1);
 });
 
-test("Spot UI 2.2.14 history preserves the exact original messages for swaps and advanced orders", async t => {
+test("Spot UI history preserves the exact original messages for swaps and advanced orders", async t => {
   setup(t);
   const hash = "0x" + "1".repeat(64);
   const addr = "0x" + "2".repeat(40);
@@ -140,7 +141,7 @@ test("Spot UI 2.2.14 history preserves the exact original messages for swaps and
     });
     assert.equal(request.origin, scope.apiUrl);
     assert.equal(request.pathname, "/orders");
-    assert.equal(request.searchParams.get("swapper"), account);
+    assert.equal(request.searchParams.get("swapper"), getAddress(account));
     assert.equal(request.searchParams.get("chainId"), "56");
     assert.equal(request.searchParams.get("exchange"), "external");
     return Response.json({ orders: rows });

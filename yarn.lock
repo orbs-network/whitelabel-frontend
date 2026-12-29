@@ -942,10 +942,10 @@
   resolved "https://registry.yarnpkg.com/@noble/hashes/-/hashes-1.8.0.tgz#cee43d801fcef9644b11b8194857695acd5f815a"
   integrity sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==
 
-"@orbs-network/spot-ui@2.2.26":
-  version "2.2.26"
-  resolved "https://registry.yarnpkg.com/@orbs-network/spot-ui/-/spot-ui-2.2.26.tgz#0cfb9aa6e1676f73b36d8c75af5e88d141f65b07"
-  integrity sha512-yF+PtJ2FSM7JvC3Ik98Fu/VsCGgHA4QPqzVsPvHUOd8O9gdUea7owHS8kMSyAS0REQMMjNf91Hpe2zvRnzp/cA==
+"@orbs-network/spot-ui@2.2.28":
+  version "2.2.28"
+  resolved "https://registry.yarnpkg.com/@orbs-network/spot-ui/-/spot-ui-2.2.28.tgz#32fd2ca7a13f72c5048f8e8e54789468e09daee9"
+  integrity sha512-Sau4HwUD9TtQdXfskj4ZckoUqC35GyvBdC6gl+pCSl+2uSToa3gy6bd5s2o6lNGyqwbQT/BLGBCO/ygIG6ZP2Q==
 
 "@paulmillr/qr@^0.2.1":
   version "0.2.1"

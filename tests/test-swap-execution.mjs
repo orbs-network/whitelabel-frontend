@@ -1,3 +1,4 @@
+import { getAddress } from "viem";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createClient, isQuoteFresh, SpotError } from "@orbs-network/spot-ui";
@@ -46,7 +47,7 @@ async function setup(t, { slippage = request.slippage, initialAge = 0, walletDel
       assert.equal(body.inAmount, request.inAmount);
       assert.equal(body.outAmount, undefined);
       assert.equal(body.slippage, Math.round(slippage * 100));
-      assert.equal(body.user, request.user);
+      assert.equal(body.user, getAddress(request.user));
       calls.refreshes++;
       if (failRefresh) return Response.json({ message: "Unavailable" }, { status: 503 });
       return Response.json({ ...quote(), ...refreshed });
