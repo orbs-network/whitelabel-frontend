@@ -361,3 +361,14 @@ test("fee-only and executed withdrawals never promise a delayed payout", async (
   assert.equal(notices[1][1], "Withdrawal completed.");
   assert.match(notices[2][1], /24-hour/);
 });
+
+test("link previews describe only enabled products and respect custom copy", () => {
+  const config = loadConfig();
+  const metadata = env => config({ APP_NAME: "Atlas", ...env }).brand.metadata;
+  assert.equal(metadata({}).title, "Atlas | Spot & Perpetual Trading");
+  assert.equal(metadata({}).url, undefined);
+  assert.doesNotMatch(metadata({ VITE_ENABLE_PERPS: "false" }).description, /perpetual/i);
+  assert.doesNotMatch(metadata({ VITE_ENABLE_SPOT: "false" }).description, /swap|spot/i);
+  assert.deepEqual(metadata({ APP_TITLE: "Trade", APP_DESCRIPTION: "Markets", VITE_APP_URL: "https://atlas.example" }),
+    { title: "Trade", description: "Markets", url: "https://atlas.example" });
+});

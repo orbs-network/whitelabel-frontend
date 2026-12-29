@@ -52,12 +52,12 @@ test("static deep links, client redirects and wallet chooser", async t => {
   assert.deepEqual(localApi, []);
 });
 
-const isLayoutModule = url => /\/(layout-[^/]+\.js|\(perps\)\/layout\.tsx)$/.test(decodeURIComponent(url.pathname));
+const isLayoutModule = url => /\/(layout-[^/]+\.js|\((?:perps|spot)\)\/layout\.tsx)$/.test(decodeURIComponent(url.pathname));
 
-test("Perps lazy loading keeps the header and shows only a centered spinner", async t => {
+test("Swap and Perps lazy loading keeps the header and shows only a centered spinner", async t => {
   const browser = await chromium.launch({ channel: process.env.TEST_CHROME_CHANNEL });
   t.after(() => browser.close());
-  for (const start of ["/", "/trade/ETH", "/trade/portfolio", "/swap"]) {
+  for (const start of ["/", "/trade/ETH", "/trade/portfolio", "/swap", "/swap?tab=swap"]) {
     const page = await browser.newPage({ baseURL: origin });
     page.setDefaultTimeout(8000);
     const gate = Promise.withResolvers();
@@ -65,7 +65,7 @@ test("Perps lazy loading keeps the header and shows only a centered spinner", as
       const url = new URL(route.request().url());
       if (url.origin !== origin || url.pathname.startsWith("/__backend/")) return route.abort();
       if (isLayoutModule(url) &&
-          new URL(page.url()).pathname !== "/swap") await gate.promise;
+          (start !== "/swap" || new URL(page.url()).pathname !== "/swap")) await gate.promise;
       return route.continue();
     });
     try {
@@ -74,7 +74,7 @@ test("Perps lazy loading keeps the header and shows only a centered spinner", as
         await page.getByText("TWAP", { exact: true }).first().waitFor();
         await page.locator(".perps-tab a").click();
       }
-      const loading = page.locator("[data-perps-loading]");
+      const loading = page.locator("[data-trading-loading]");
       const spinner = loading.locator("svg");
       await spinner.waitFor();
       assert.ok(await page.locator(".trading-header").isVisible());

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { PerpsLoading } from "@/components/perps-loading";
+import { TradingLoading } from "@/components/trading-loading";
 import { loadPartnerChains } from './config/partners/loadChains';
 import { useTranslation } from './hooks/useSafeTranslation';
 
@@ -26,7 +26,7 @@ export function PartnerBootstrap({ children, load = loadPartnerChains }: {
     if (status === 'error' && attempt > 0) retryRef.current?.focus();
   }, [attempt, status]);
 
-  const loading = <PerpsLoading label={t('Loading supported chains…')} />;
+  const loading = <TradingLoading label={t('Loading supported chains…')} />;
   if (status === 'loading') return loading;
   if (status === 'ready') return <Suspense fallback={loading}>{children}</Suspense>;
 

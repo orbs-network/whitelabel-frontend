@@ -105,7 +105,15 @@ export default defineConfig(({ mode, command, isPreview }) => {
     }, {
       name: "trading-metadata",
       transformIndexHtml(html) {
-        const { title, description, url } = brand.metadata;
+        const { title, description } = brand.metadata;
+        const host = (env.VERCEL_ENV === "production" && env.VERCEL_PROJECT_PRODUCTION_URL) || env.VERCEL_URL;
+        const site = brand.metadata.url || (host ? `https://${host}` : "");
+        const url = site ? new URL(site).origin : "";
+        const customBrand = settings.APP_NAME || settings.APP_ID || settings.APP_LOGO_URL || settings.APP_ICON_URL;
+        const defaultImage = !customBrand && !env.VITE_SOCIAL_IMAGE_URL;
+        const imagePath = env.VITE_SOCIAL_IMAGE_URL || (defaultImage ? "/orbs-social.png" : "");
+        const image = imagePath && url ? new URL(imagePath, url).href : imagePath;
+        const imageAlt = defaultImage ? "Orbs — Decentralized trading" : title;
         return html.replace('<html lang="en"', () =>
           `<html lang="en" class="${theme}" data-partner="${escape(partner.id)}"${customTheme ? ' data-custom-theme="true"' : ''} data-spot-platform="${escape(settings.VITE_SPOT_DEX_ID)}" data-spot-partner="${escape(settings.VITE_SPOT_PARTNER)}"`
         ).replace("<title>Trading</title>", () => [
@@ -117,7 +125,13 @@ export default defineConfig(({ mode, command, isPreview }) => {
           '<meta property="og:site_name" content="' + escape(brand.name) + '">',
           '<meta property="og:type" content="website">',
           url ? '<meta property="og:url" content="' + escape(url) + '">' : "",
-          '<meta name="twitter:card" content="summary_large_image">',
+          image ? '<meta property="og:image" content="' + escape(image) + '">' : "",
+          image ? '<meta property="og:image:alt" content="' + escape(imageAlt) + '">' : "",
+          defaultImage ? '<meta property="og:image:width" content="1200">' : "",
+          defaultImage ? '<meta property="og:image:height" content="630">' : "",
+          '<meta name="twitter:card" content="' + (image ? "summary_large_image" : "summary") + '">',
+          image ? '<meta name="twitter:image" content="' + escape(image) + '">' : "",
+          image ? '<meta name="twitter:image:alt" content="' + escape(imageAlt) + '">' : "",
           '<meta name="twitter:title" content="' + escape(title) + '">',
           '<meta name="twitter:description" content="' + escape(description) + '">',
           '<meta name="theme-color" content="' + escape(getThemeStyles(styles, theme).colors.background) + '">',

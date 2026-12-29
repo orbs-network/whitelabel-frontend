@@ -7,7 +7,7 @@ import {
   QueryClientProvider,
   useQueryClient,
 } from "@tanstack/react-query";
-import { PerpsLoading } from "@/components/perps-loading";
+import { TradingLoading } from "@/components/trading-loading";
 import { useOriginActivation } from "./hooks/useOriginActivation";
 import { ToastContainer } from "./components/ToastContainer";
 import { toast } from "sonner";
@@ -136,7 +136,7 @@ export default function PerpsShell({ children }: { children: ReactNode }) {
       <HeaderActions />
       <PerpsAvailability />
       <RouteErrorBoundary>
-        <Suspense fallback={<PerpsLoading />}>
+        <Suspense fallback={<TradingLoading />}>
           {children}
         </Suspense>
       </RouteErrorBoundary>

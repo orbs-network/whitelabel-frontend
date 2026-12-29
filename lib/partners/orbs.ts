@@ -22,6 +22,16 @@ function palette(colors: typeof orbsColors.light) {
   };
 }
 
+export function tradingMetadata(name: string, spot = true, perps = true) {
+  const product = spot && perps ? "Spot & Perpetual Trading" : spot ? "Spot Trading" : "Perpetual Trading";
+  const description = spot && perps
+    ? `Swap tokens, place limit and TWAP orders, and trade perpetual futures on ${name} from your wallet.`
+    : spot
+      ? `Swap tokens and place limit, TWAP, stop loss, and take profit orders on ${name} from your wallet.`
+      : `Trade perpetual futures on ${name}. Track live prices, manage positions, and monitor your portfolio from your wallet.`;
+  return { title: `${name} | ${product}`, description };
+}
+
 export const orbsPartner: PartnerConfig = {
   id: "orbs",
   features: { customConnectModal: false },
@@ -34,11 +44,7 @@ export const orbsPartner: PartnerConfig = {
     appleIconSrc: "/icon.png",
     logoAlt: "Orbs",
     externalUrl: "https://www.orbs.com/",
-    metadata: {
-      title: "Swap | Orbs",
-      description: "Swap tokens and place TWAP, limit, stop loss, and take profit orders on dSPOT, powered by Orbs.",
-      url: "https://www.orbs.com/",
-    },
+    metadata: tradingMetadata("Orbs"),
   },
   styles: {
     radius: "1rem",

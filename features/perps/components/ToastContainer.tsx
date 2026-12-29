@@ -1,3 +1,4 @@
+import { isLocalHost } from '@/lib/local-host';
 import { useEffect } from 'react';
 import { useActivationMessage } from '../hooks/useActivationMessage';
 import { Toaster, toast } from 'sonner';
@@ -13,10 +14,10 @@ export function ToastContainer({ originPending }: { originPending: boolean }) {
   const { t } = useTranslation();
   const { status: affiliateStatus, refetch: retryAffiliate, reportedCreator } = useAffiliateCodeStatus();
   const activation = useActivationMessage(reportedCreator);
-  const confirmedPending = isPartnerApprovalPending() || affiliateStatus === "pending";
-  const pending = originPending || confirmedPending;
-  const title = confirmedPending ? activation.title : t("Perps connection unavailable");
-  const description = confirmedPending ? activation.description
+  const showActivation = !isLocalHost(window.location.hostname) && (isPartnerApprovalPending() || affiliateStatus === "pending");
+  const pending = originPending || showActivation;
+  const title = showActivation ? activation.title : t("Perps connection unavailable");
+  const description = showActivation ? activation.description
     : t("Access from this website could not be verified. Retrying automatically.");
 
   useEffect(() => {

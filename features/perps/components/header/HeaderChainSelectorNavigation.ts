@@ -1,4 +1,5 @@
-const LOCAL_DEV_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+import { isLocalHost } from "@/lib/local-host";
+
 
 type HeaderChainSelectorNavigationOptions = {
   assign?: (href: string) => void;
@@ -14,7 +15,7 @@ export function shouldReloadHeaderChainSelectorHref({
   hostname = getBrowserHostname(),
   isDev = (process.env.NODE_ENV === "development"),
 }: HeaderChainSelectorNavigationOptions = {}) {
-  return Boolean(isDev && LOCAL_DEV_HOSTNAMES.has(hostname));
+  return Boolean(isDev && isLocalHost(hostname));
 }
 
 export function applyHeaderChainSelectorHref(

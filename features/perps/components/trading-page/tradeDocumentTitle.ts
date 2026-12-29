@@ -1,4 +1,4 @@
-import { getPartnerDocumentTitle } from "@/features/perps/config/partners";
+import { getPartnerDocumentTitle, partner } from "@/features/perps/config/partners";
 import { getDisplaySymbol } from "@/features/perps/lib/utils";
 import { formatNumber } from "@/features/perps/utils/formatting";
 
@@ -17,7 +17,7 @@ export function getTradePageDocumentTitle({
   symbol: string;
 }): string {
   const displaySymbol = getDisplaySymbol(symbol);
-  const marketTitle = displaySymbol || getPartnerDocumentTitle();
+  const marketTitle = displaySymbol ? `${displaySymbol} Perps | ${partner.name}` : getPartnerDocumentTitle();
   if (price && Number.isFinite(price) && price > 0) {
     return `$${formatNumber(price, {
       decimalScale: normalizeTitlePricePrecision(pricePrecision),

@@ -5,6 +5,7 @@ import { isPerpsRoute, perpsEnabled, portfolioPath, spotEnabled, tradingHome } f
 import { isSpotDebugMode } from "@/lib/spot/api";
 import { ORDER_INSPECTOR_PATH } from "@/lib/developer-routes";
 import { getAppConfig } from "@/lib/partners/config";
+import { useSelectedFormTab } from "@/lib/hooks/use-form-tab";
 import NotFound from "./not-found";
 
 const Spot = lazy(() => import("./(spot)/layout"));
@@ -45,14 +46,18 @@ function LegacyDeveloperRoute() {
 export function AppRoutes() {
   const { pathname } = useLocation();
   const portfolio = !!useMatch(portfolioPath);
+  const { selectedTab } = useSelectedFormTab();
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [pathname]);
+  useEffect(() => {
     if (!portfolio && pathname.startsWith("/trade/")) return;
     const page = portfolio ? "Portfolio" : pathname.includes("/orders/") ? "Order details"
       : pathname.endsWith("/eip712") ? "Order preview" : pathname.startsWith("/dev") ? "Developer playground"
-      : pathname === "/orders" ? "Orders" : "";
+      : pathname === "/orders" ? "Orders"
+      : pathname === "/swap" && !process.env.APP_TITLE ? selectedTab.fullLabel : "";
     document.title = page ? page + " | " + brand.name : brand.metadata.title;
-  }, [pathname, portfolio]);
+  }, [pathname, portfolio, selectedTab]);
 
   return <Suspense key={isPerpsRoute(pathname) ? "perps" : "spot"} fallback={<AppLoading />}>
     <Routes>

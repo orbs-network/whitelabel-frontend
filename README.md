@@ -33,6 +33,11 @@ Set the two product IDs independently in your local environment and hosting sett
   contain 1–30 ASCII letters, digits, underscores or hyphens when set. Perps ignores referral codes in URL query parameters.
 - `VITE_BUILDER_NAME`, `VITE_WALLETCONNECT_PROJECT_ID` and `VITE_APP_URL` apply
   to both products. `VITE_APP_NAME` and `VITE_LOGO_URL` override `APP_NAME` and `APP_LOGO_URL`.
+- Shared links use the brand name and enabled products. Override the copy with
+  `APP_TITLE` and `APP_DESCRIPTION`. Set `VITE_APP_URL` to the public site origin
+  for absolute preview URLs. On Vercel the deployment domain is used as a fallback.
+  Custom brands can set `VITE_SOCIAL_IMAGE_URL` to a public 1200 × 630 PNG or
+  JPEG URL (or a path such as `/preview.png` for a file in `public/`).
 
 For existing deployments, migrate each product to its registered ID. If both
 used one ID, copy it to both fields. A missing field falls back to `VITE_DEX_ID`

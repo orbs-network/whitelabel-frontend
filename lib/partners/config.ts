@@ -1,4 +1,4 @@
-import { orbsPartner } from "./orbs";
+import { orbsPartner, tradingMetadata } from "./orbs";
 import { createBrandPalette } from "./palette";
 import type { PartnerConfig, PartnerStyles } from "./types";
 
@@ -51,6 +51,8 @@ function publicBrandSettings(): Record<string, string | undefined> {
     APP_TITLE: process.env.APP_TITLE,
     APP_TRADING_LABEL: process.env.APP_TRADING_LABEL,
     APP_WORDMARK: process.env.APP_WORDMARK,
+    VITE_ENABLE_SPOT: process.env.VITE_ENABLE_SPOT,
+    VITE_ENABLE_PERPS: process.env.VITE_ENABLE_PERPS,
     VITE_APP_URL: process.env.VITE_APP_URL,
   };
 }
@@ -72,6 +74,7 @@ export function getAppConfig(env = publicBrandSettings()): PartnerConfig {
   }
   const base = orbsPartner.styles;
   const brandName = env.APP_NAME || orbsPartner.brand.name;
+  const metadata = tradingMetadata(brandName, env.VITE_ENABLE_SPOT !== "false", env.VITE_ENABLE_PERPS !== "false");
   const isCustomBrand = !!env.APP_NAME || !!env.APP_ID;
   return {
     ...orbsPartner,
@@ -88,9 +91,9 @@ export function getAppConfig(env = publicBrandSettings()): PartnerConfig {
       navLogoClassName: isCustomBrand ? undefined : orbsPartner.brand.navLogoClassName,
       logoAlt: env.APP_LOGO_ALT || brandName,
       metadata: {
-        title: env.APP_TITLE || (isCustomBrand ? brandName : orbsPartner.brand.metadata.title),
-        description: env.APP_DESCRIPTION || (isCustomBrand ? `Trade tokens on ${brandName}.` : orbsPartner.brand.metadata.description),
-        url: env.VITE_APP_URL || (isCustomBrand ? undefined : orbsPartner.brand.metadata.url),
+        title: env.APP_TITLE || metadata.title,
+        description: env.APP_DESCRIPTION || metadata.description,
+        url: env.VITE_APP_URL || undefined,
       },
     },
     styles: {
