@@ -11,7 +11,7 @@ import NotFound from "./not-found";
 const Spot = lazy(() => import("./(spot)/layout"));
 const Perps = lazy(() => import("./(perps)/layout"));
 const Swap = lazy(() => import("./(spot)/swap/page"));
-const Orders = lazy(() => import("./(spot)/orders/page"));
+const SampleOrders = lazy(() => import("@/features/order-history/view").then(m => ({ default: m.OrderHistoryPage })));
 const Order = lazy(() => import("./(spot)/orders/[chainId]/[orderId]/page"));
 const Developer = lazy(() => import("./(spot)/dev/layout"));
 const Inspector = lazy(() => import("@developer-inspector").then(m => ({ default: m.Eip712Inspector })));
@@ -54,7 +54,6 @@ export function AppRoutes() {
     if (!portfolio && pathname.startsWith("/trade/")) return;
     const page = portfolio ? "Portfolio" : pathname.includes("/orders/") ? "Order details"
       : pathname.endsWith("/eip712") ? "Order preview" : pathname.startsWith("/dev") ? "Developer playground"
-      : pathname === "/orders" ? "Orders"
       : pathname === "/swap" && !process.env.APP_TITLE ? selectedTab.fullLabel : "";
     document.title = page ? page + " | " + brand.name : brand.metadata.title;
   }, [pathname, portfolio, selectedTab]);
@@ -73,12 +72,11 @@ export function AppRoutes() {
       </>}
       {spotEnabled ? <Route element={<Spot><Outlet /></Spot>}>
         <Route path="/swap" element={<Swap />} />
-        <Route path="/orders" element={<Orders />} />
         <Route path="/orders/:chainId/:orderId" element={<Order />} />
         {tools && <>
           <Route path="/dev" element={<Developer><Outlet /></Developer>}>
             <Route index element={<Swap />} />
-            <Route path="orders" element={<Orders />} />
+            <Route path="orders" element={<SampleOrders />} />
             <Route path="orders/:chainId/:orderId" element={<Order />} />
             <Route path="eip712" element={<Inspector />} />
           </Route>

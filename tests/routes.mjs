@@ -29,15 +29,26 @@ test("static deep links, client redirects and wallet chooser", async t => {
   await page.waitForURL("/trade/portfolio?chain=42161#balances");
   assert.equal(await page.locator(".perps-tab a").getAttribute("href"), "/trade/BTC?chain=42161");
   assert.equal(await page.locator(".trading-brand").getAttribute("href"), "/trade/BTC?chain=42161");
-  for (const path of ["/trade/ETH?chain=42161", "/trade/portfolio", "/orders", "/swap"]) {
+  for (const path of ["/trade/ETH?chain=42161", "/trade/portfolio", "/swap"]) {
     const response = await page.goto(path);
     assert.equal(response.status(), 200);
     await page.getByRole("button", { name: /connect wallet/i }).first().waitFor();
     assert.equal(new URL(page.url()).pathname, path.split("?")[0]);
     await page.locator(".trading-brand").click();
-    const home = path === "/orders" || path === "/swap" ? "/swap" : "/trade/BTC";
+    const home = path === "/swap" ? "/swap" : "/trade/BTC";
     await page.waitForURL(url => url.pathname === home);
   }
+  await page.goto("/orders");
+  await page.waitForURL("/swap");
+  await page.getByRole("button", { name: /^Activity/ }).click();
+  const activity = page.locator("[data-order-history][role=dialog]");
+  await activity.waitFor();
+  assert.equal(new URL(page.url()).pathname, "/swap");
+  await page.keyboard.press("Escape");
+  await activity.waitFor({ state: "hidden" });
+  await page.goto("/orders/42161/example");
+  await page.getByRole("link", { name: "Back to Swap" }).click();
+  await page.waitForURL("/swap");
   await page.getByText("TWAP", { exact: true }).first().click();
   await page.waitForURL(url => url.searchParams.get("tab") === "twap");
   await page.reload();

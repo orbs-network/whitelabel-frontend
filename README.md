@@ -16,7 +16,9 @@ Use Node 22.12+ and Yarn Classic. Run `yarn install --frozen-lockfile` and
 | `/trade/ETH` | ETH perpetual market |
 | `/trade/portfolio` | Perps account (legacy `/portfolio` redirects here) |
 | `/swap`, `/swap?tab=twap` | Swap and advanced orders |
-| `/orders` | Swap activity |
+
+For Spot orders, click **Activity** in the Swap panel. The modal shows swaps and orders
+for the connected wallet. Share the Swap link for this flow.
 
 ## Configuration
 
@@ -95,8 +97,8 @@ an existing site or local preview. If the target is unclear, confirm it before c
 Use [whitelabel-launch](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-launch/SKILL.md)
 for a new site and [whitelabel-update](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-update/SKILL.md)
 for template updates. To [add Spot or Perps](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-add-product/SKILL.md),
-reuse the checkout and URL, preserving the existing product’s ID. Ask whether the new product should reuse the existing
-theme or have its own palette. Keep the site name, logo and mode switch shared.
+reuse the checkout and URL, preserving the existing product’s ID. Show the full app and share local links to both products.
+Offer theme changes for Spot, Perps or both, together or independently. Keep the site name, logo and mode switch shared.
 Rebuild and redeploy to the same URL, then verify both products there.
 
 Spot and Perps share the same light and dark defaults. Use `APP_PRIMARY_COLOR`
@@ -111,7 +113,7 @@ See [branding](SWAP.md) for shared settings.
 
 - `app/` defines client routes and layouts.
 - `features/swap/` and `features/advanced-order/` own their forms and submission flows.
-- `features/order-history/` shares the Activity view between the modal and `/orders`.
+- `features/order-history/` provides the Swap Activity modal, individual order details and developer samples.
 - `lib/spot/` and `lib/swap/` contain SDK integration, execution and recovery logic.
 - `features/perps/` owns Perps trading and portfolio code.
 
