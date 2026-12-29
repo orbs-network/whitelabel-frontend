@@ -88,10 +88,13 @@ while mounted. Signed-in users receive fill notifications from new trade IDs.
 
 ## Branding and updates
 
+First check which products are deployed for this DEX. Verify the live screens
+after redirects at `/swap` and `/trade/BTC` against the hosting project. Reuse
+an existing site or local preview. If the target is unclear, confirm it before cloning.
+
 Use [whitelabel-launch](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-launch/SKILL.md)
 for a new site and [whitelabel-update](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-update/SKILL.md)
-for template updates. To add [Spot](https://github.com/orbs-network/agent-skills/blob/master/skills/add-spot/SKILL.md)
-or [Perps](https://github.com/orbs-network/agent-skills/blob/master/skills/add-perps/SKILL.md),
+for template updates. To [add Spot or Perps](https://github.com/orbs-network/agent-skills/blob/master/skills/whitelabel-add-product/SKILL.md),
 reuse the checkout and URL, preserving the existing product’s ID. Ask whether the new product should reuse the existing
 theme or have its own palette. Keep the site name, logo and mode switch shared.
 Rebuild and redeploy to the same URL, then verify both products there.
