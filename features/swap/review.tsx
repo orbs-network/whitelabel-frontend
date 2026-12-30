@@ -19,6 +19,7 @@ import { useUsd } from "@/lib/hooks/use-usd";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn, getExplorerUrl, getWrappedNativeCurrency, isNativeAddress, toAmountUI } from "@/lib/utils";
 import { useTranslations } from "@/lib/use-translations";
+import { TooltipLabel } from "@/components/ui/tooltip-label";
 import { WalletStepPreview } from "@/components/ui/wallet-step-preview";
 import { DetailRow } from "@/components/ui/detail-row";
 import { OrbsTradeReviewSummary } from "@/components/orbs-trade-review-summary";
@@ -26,7 +27,7 @@ import { SpotSwapDeveloperTrigger } from "@developer-tools";
 import { OrderStatus } from "@orbs-network/spot-ui";
 import { SwapReviewSnapshotContext, useReviewQuote, useSwapReviewState, type SwapReviewSnapshot } from "./use-review-quote";
 import { Button } from "@/components/ui/button";
-import { tokenDisplayDecimals, formatDisplayAmount, formatReceiptAmount } from "@/lib/token-display";
+import { formatMinimumPair, tokenDisplayDecimals, formatDisplayAmount, formatReceiptAmount } from "@/lib/token-display";
 import { getExchangeRates } from "@/lib/exchange-rates";
 import { TokenExchangeRate } from "@/components/exchange-rate";
 import { SubmissionSteps, SubmissionOutcome, SubmissionSuccess, type SubmissionStep } from "@/components/submission-status";
@@ -155,12 +156,15 @@ function SwapStepPreview() {
   const { chainId } = useConnection();
   const native = isNativeAddress(inputCurrency?.address);
   const token = native ? getWrappedNativeCurrency(chainId) : inputCurrency;
-  const { data: allowance } = useTokenAllowance({
+  const allowanceQuery = useTokenAllowance({
     tokenAddress: token?.address,
     spenderAddress: client?.spenderAddress,
   });
+  const allowance = allowanceQuery.isFetching && !allowanceQuery.isFetchedAfterMount
+    ? undefined : allowanceQuery.data;
   if (!inputCurrency || !quote || !client || chainId !== client.chainId) return null;
   return <WalletStepPreview
+    approvalError={allowanceQuery.isError}
     wrap={native && !confirmedWrappedInputAddress && token
       ? { native: inputCurrency.symbol, wrapped: token.symbol } : undefined}
     needsApproval={confirmedApproval ? false : allowance === undefined ? undefined : BigInt(allowance) < BigInt(quote.inAmount)}
@@ -328,6 +332,9 @@ const Main = ({ preparing, walletBusy, onSwap }: { preparing: boolean; walletBus
   const { quoteReapproval, review, confirmedWrappedInputAddress } = useSwapReviewState();
   const wrapped = confirmedWrappedInputAddress && getWrappedNativeCurrency(review?.chainId);
   const output = review?.outputCurrency;
+  const previous = toAmountUI(quoteReapproval?.previousMinimum, output?.decimals);
+  const current = toAmountUI(quoteReapproval?.currentMinimum, output?.decimals);
+  const [previousLabel, currentLabel] = formatMinimumPair(previous, current);
   return (
     <>
         <SwapAmountSummary />
@@ -342,11 +349,15 @@ const Main = ({ preparing, walletBusy, onSwap }: { preparing: boolean; walletBus
               <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-sm">
                 <dt className="text-muted-foreground">{t("Previous")}</dt>
                 <dd className="text-right tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
-                  {toAmountUI(quoteReapproval.previousMinimum, output.decimals)} {output.symbol}
+                  <TooltipLabel tooltip={`${previous} ${output.symbol}`} showUnderline={false}>
+                    {previousLabel} {output.symbol}
+                  </TooltipLabel>
                 </dd>
                 <dt className="font-medium">{t("New minimum")}</dt>
                 <dd className="text-right font-semibold tabular-nums [overflow-wrap:anywhere]">
-                  {toAmountUI(quoteReapproval.currentMinimum, output.decimals)} {output.symbol}
+                  <TooltipLabel tooltip={`${current} ${output.symbol}`} showUnderline={false}>
+                    {currentLabel} {output.symbol}
+                  </TooltipLabel>
                 </dd>
               </dl>
             </div>

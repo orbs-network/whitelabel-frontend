@@ -116,7 +116,8 @@ test("the page's Thena configuration excludes launch-only networks and uses Then
   const { useSpotPartner } = load("lib/hooks/use-spot-partner.ts", {
     "@/lib/partners/spot": config,
     "@/lib/spot/api": load("lib/spot/api.ts", {}),
-    "@/lib/spot/partners": {}, "@/lib/url-state": {},
+    "@/lib/spot/partners": load("lib/spot/partners.ts", {}), "@/lib/url-state": {},
+    "./use-spot-partners": { useSpotPartners: () => ({ data }) },
     "@/lib/navigation": { usePathname: () => "/", useSearchParams: () => new URLSearchParams() },
     react: { useCallback: fn => fn },
   });
@@ -195,7 +196,8 @@ test("an external deployment can use Launch and a platform ID in debug mode", t 
   const { useSpotPartner } = load("lib/hooks/use-spot-partner.ts", {
     "@/lib/partners/spot": config,
     "@/lib/spot/api": load("lib/spot/api.ts", {}),
-    "@/lib/spot/partners": load("lib/spot/partners.ts", { "@/lib/partners/spot": config }),
+    "@/lib/spot/partners": load("lib/spot/partners.ts", {}),
+    "./use-spot-partners": { useSpotPartners: () => ({ data: [{ chainId: 56, name: "launch" }] }) },
     "@/lib/url-state": {},
     "@/lib/navigation": { usePathname: () => "/", useSearchParams: () => new URLSearchParams(window.location.search) },
     react: { useCallback: fn => fn },
@@ -205,4 +207,139 @@ test("an external deployment can use Launch and a platform ID in debug mode", t 
   window.location.search = "?partner=launch&platformId=demo1";
   assert.equal(useSpotPartner().partner, "external");
   assert.equal(useSpotPartner().platform, undefined);
+});
+
+test("Spot selector accepts newly published partners and respects their networks", () => {
+  const { parseSpotPartners, parseSpotPartner, getPartnerChains } = load("lib/spot/partners.ts", {});
+  const data = parseSpotPartners({
+    "*": { dex: { launch: {}, new_partner: {} } },
+    56: { dex: { aether: {} } },
+    137: { dex: {} },
+  });
+  assert.equal(parseSpotPartner("aether", "launch", data), "aether");
+  assert.equal(parseSpotPartner("new_partner", "launch", data), "new_partner");
+  assert.equal(parseSpotPartner("unlisted", "launch", data), "launch");
+  assert.deepEqual(getPartnerChains([{ id: 56 }, { id: 137 }], data, "aether"), [{ id: 56 }]);
+});
+
+test("whitelabel startup reports independent registrations and only public fields", async t => {
+  const original = process.env;
+  const previousWindow = global.window;
+  t.after(() => {
+    process.env = original;
+    if (previousWindow === undefined) delete global.window;
+    else global.window = previousWindow;
+  });
+  const endpoint = "https://bi.orbs.network/putes/whitelabel-ui";
+  process.env = { VITE_SPOT_DEX_ID: "Case星", VITE_PERPS_DEX_ID: "test-x" };
+  global.window = { location: new URL("https://dex.example/swap?readonly=private#private") };
+  const products = load("lib/products.ts", {});
+  const { trackWhitelabelLoad } = load("lib/whitelabel-analytics.ts", {
+    "@/features/perps/config/apiEndpoints": load("features/perps/config/apiEndpoints.ts", {}),
+    "@/features/perps/config/partners/identity": load("features/perps/config/partners/identity.ts", {}),
+    "@/features/perps/config/partners/environment": load("features/perps/config/partners/environment.ts", {}),
+    "./developer-routes": load("lib/developer-routes.ts", {}),
+    "./partners/spot": load("lib/partners/spot.ts", {}),
+    "./products": products,
+    "./whitelabel-approval": load("lib/whitelabel-approval.ts", {
+      "@/features/perps/config/apiEndpoints": load("features/perps/config/apiEndpoints.ts", {}),
+    }),
+    "./spot/api": load("lib/spot/api.ts", {}),
+  });
+  const events = [];
+  const reads = [];
+  let spot = Response.json({ feeBps: 0, creator: "private" });
+  let perps = { valid: true, code: "TEST-X", partnerId: "global", creatorAddress: "private" };
+  t.mock.method(global, "fetch", async (url, options) => {
+    if (url === endpoint) {
+      events.push(options);
+      return new Response();
+    }
+    reads.push(url);
+    if (url.includes("/platforms/")) return spot;
+    return Response.json(perps);
+  });
+  const run = () => trackWhitelabelLoad({ id: "myApp", brand: { name: "Test", logoSrc: "private" } }, false);
+  await run();
+  assert.equal(events.length, 1);
+  assert.equal(events[0].method, "POST");
+  assert.equal(events[0].credentials, "omit");
+  assert.equal(events[0].referrerPolicy, "no-referrer");
+  assert.doesNotMatch(events[0].body, /private/);
+  const event = JSON.parse(events[0].body);
+  assert.equal(event.eventName, "whitelabel.loaded");
+  assert.equal(event.appId, "myApp");
+  assert.equal(event.initialProduct, "spot");
+  assert.equal(event.spotDexId, "Case星");
+  assert.equal(event.perpsDexId, "TEST-X");
+  assert.equal(event.spotFeeBps, 0);
+  assert.equal(event.spotIdActive, true);
+  assert.equal(event.perpsIdActive, true);
+  assert.ok(reads[0].endsWith("/platforms/" + encodeURIComponent("Case星")));
+  assert.ok(reads[1].endsWith("/referrals/check/TEST-X?partnerId=global"));
+
+  spot = new Response(null, { status: 404 });
+  perps = { valid: false };
+  await run();
+  assert.equal(JSON.parse(events[1].body).spotIdActive, false);
+  assert.equal(JSON.parse(events[1].body).perpsIdActive, false);
+
+  spot = Response.json({ feeBps: "invalid" });
+  perps = { valid: true, code: "OTHER" };
+  await run();
+  const unknown = JSON.parse(events[2].body);
+  assert.equal(unknown.spotStatus, "unknown");
+  assert.equal(unknown.perpsStatus, "unknown");
+  assert.ok(!("spotIdActive" in unknown || "perpsIdActive" in unknown));
+
+  products.spotEnabled = false;
+  delete process.env.VITE_PERPS_DEX_ID;
+  await run();
+  assert.equal(JSON.parse(events[3].body).spotStatus, "disabled");
+  assert.equal(JSON.parse(events[3].body).perpsStatus, "unconfigured");
+  global.window.location.pathname = "/dev";
+  await run();
+  global.window.location.pathname = "/";
+  global.window.location.search = "?debug=true";
+  await run();
+  assert.equal(events.length, 4);
+  assert.equal(reads.length, 6);
+});
+
+test("Spot branding requires the exact approved platform, independent of its fee", async t => {
+  const { getSpotPlatformStatus } = load("lib/whitelabel-approval.ts", {
+    "@/features/perps/config/apiEndpoints": load("features/perps/config/apiEndpoints.ts", {}),
+  });
+  let data = { partner_id: "Case星", feeBps: 0 };
+  const read = t.mock.method(global, "fetch", async () => Response.json(data));
+  const lookup = () => getSpotPlatformStatus("Case星");
+  const [a, b] = await Promise.all([lookup(), lookup()]);
+  assert.equal(read.mock.callCount(), 1);
+  assert.equal(a.approved, true);
+  assert.equal(b.feeBps, 0);
+  for (data of [{ feeBps: 10 }, { partner_id: "case星" }, { partner_id: "Case星", uuid: "other" }, null]) {
+    assert.equal((await lookup()).approved, false);
+  }
+  data = { partner_id: "Case星", uuid: "Case星" };
+  assert.equal((await lookup()).approved, true);
+});
+
+test("Perps branding requires a successful direct CORS read even during development", async t => {
+  const api = load("features/perps/config/apiEndpoints.ts", {});
+  const { isPerpsOriginAllowed } = load("lib/whitelabel-approval.ts", {
+    "@/features/perps/config/apiEndpoints": api,
+  });
+  let response;
+  t.mock.method(global, "fetch", async (url, options) => {
+    assert.equal(url, api.PUBLIC_API_URL + "/health");
+    assert.equal(options.mode, "cors");
+    assert.equal(options.credentials, "omit");
+    return response;
+  });
+  response = { type: "basic", ok: true };
+  assert.equal(await isPerpsOriginAllowed(), false);
+  response = { type: "cors", ok: false };
+  assert.equal(await isPerpsOriginAllowed(), false);
+  response = { type: "cors", ok: true };
+  assert.equal(await isPerpsOriginAllowed(), true);
 });

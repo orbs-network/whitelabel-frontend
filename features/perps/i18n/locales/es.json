@@ -340,6 +340,8 @@
   "Link Copied": "Enlace Copiado",
   "Failed To Copy Link": "No Se Pudo Copiar El Enlace",
   "Referral Code Created": "Código De Referido Creado",
+  "Activate trading on {{dex}}": "Activa las operaciones en {{dex}}",
+  "Sign once in your wallet to permanently link it to the DEX owner’s referral code {{code}}.": "Firma una sola vez en tu billetera para vincularla de forma permanente al código de referido {{code}} del propietario del DEX.",
   "Referral Code Linked": "Código De Referido Vinculado",
   "Failed To Create Code": "No Se Pudo Crear El Código",
   "Failed To Link Code": "No Se Pudo Vincular El Código",

@@ -340,6 +340,8 @@
   "Link Copied": "リンクをコピーしました",
   "Failed To Copy Link": "リンクのコピーに失敗しました",
   "Referral Code Created": "紹介コードを作成しました",
+  "Activate trading on {{dex}}": "{{dex}} で取引を有効にする",
+  "Sign once in your wallet to permanently link it to the DEX owner’s referral code {{code}}.": "ウォレットで一度署名すると、DEX オーナーの紹介コード {{code}} にウォレットが紐付けられます。この紐付けは変更できません。",
   "Referral Code Linked": "紹介コードを連携しました",
   "Failed To Create Code": "コードの作成に失敗しました",
   "Failed To Link Code": "コードの連携に失敗しました",

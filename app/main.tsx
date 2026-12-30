@@ -9,6 +9,7 @@ import { perpsTheme } from "@/lib/partners/perps-theme";
 import { spotTheme } from "@/lib/partners/spot-theme";
 import { getProductStyles } from "@/lib/partners/themes";
 import { getAppConfig } from "@/lib/partners/config";
+import { trackWhitelabelLoad } from "@/lib/whitelabel-analytics";
 import TradingError from "./error";
 import { AppRoutes } from "./routes";
 
@@ -25,3 +26,5 @@ createRoot(document.getElementById("root")!).render(
     </ErrorBoundary>
   </BrowserRouter>,
 );
+
+void trackWhitelabelLoad(partner, import.meta.env.DEV);

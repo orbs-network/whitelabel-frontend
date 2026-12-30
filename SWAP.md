@@ -120,6 +120,9 @@ on your fork, you can start with a prompt such as:
 > preview.
 
 Production builds disable developer routes and partner/backend query overrides by default.
+On [the Orbs demo](https://trade.orbs.network/swap?debug=true), `?debug=true` exposes
+only the Spot partner selector when no Spot DEX ID is configured. API and platform ID
+overrides remain disabled.
 With no setting, `yarn dev` enables them. If you copied `.env.example`, set
 `VITE_DEVELOPER_TOOLS=true` in `.env.development.local` for local development only.
 Keep `VITE_DEVELOPER_TOOLS=false` on partner deployments.

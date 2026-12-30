@@ -88,6 +88,35 @@ Visible tabs refresh account data every 4 seconds with positions or open orders
 and every 15 seconds otherwise. Trade and order history refresh every 10 seconds
 while mounted. Signed-in users receive fill notifications from new trade IDs.
 
+## Footer attribution
+
+The footer shows “Powered by Orbs” on Spot only when the Portal platform
+lookup returns the exact configured Spot ID in `partner_id` and, if present,
+`uuid`. On Perps the browser must be able to read the public Perps API's
+`/health` endpoint directly from the current origin, even in development.
+Referral registration alone cannot confirm CORS access. The footer rechecks
+the current product every minute while visible. Missing approval or failed
+checks hide the badge and leave the operator name and links in place.
+
+## Whitelabel analytics
+
+The app sends load events to the Orbs BI `whitelabel-ui` collector automatically.
+Each document load sends one best-effort `whitelabel.loaded` event. In-app
+navigation, the developer playground and active Spot debug overrides are excluded.
+The event includes a random event ID, load timestamp, origin, app ID, brand,
+builder, default theme, development flag, initial product, enabled products,
+partner names and configured DEX IDs. It excludes wallet data, URL parameters,
+RPC settings and raw API responses.
+
+- `spotIdActive` indicates a valid platform fee configuration (`spotStatus`
+  is `configured`, including zero fees, or `not_found` for a 404). A valid
+  response includes `spotFeeBps`.
+- `perpsIdActive` indicates a registered referral (`perpsStatus` is
+  `registered` or `pending`). Neither check establishes trading access.
+- Each status can also be `disabled`, `unconfigured` or `unknown` (failed,
+  malformed or timed out after three seconds). The corresponding active
+  boolean is omitted in those cases.
+
 ## Branding and updates
 
 First check which products are deployed for this DEX. Verify the live screens

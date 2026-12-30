@@ -340,6 +340,8 @@
   "Link Copied": "链接已复制",
   "Failed To Copy Link": "复制链接失败",
   "Referral Code Created": "邀请码已创建",
+  "Activate trading on {{dex}}": "在 {{dex}} 上启用交易",
+  "Sign once in your wallet to permanently link it to the DEX owner’s referral code {{code}}.": "在钱包中签名一次，即可将钱包永久绑定到 DEX 所有者的邀请码 {{code}}。",
   "Referral Code Linked": "邀请码已绑定",
   "Failed To Create Code": "创建代码失败",
   "Failed To Link Code": "绑定代码失败",

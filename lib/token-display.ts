@@ -21,6 +21,16 @@ export function formatDisplayAmount(value?: string | number, {
   return threshold ? `<${prefix}${threshold}${suffix}` : `${prefix}${BN(formatted).toFormat()}${suffix}`;
 }
 
+/** Show a changed minimum even when both amounts truncate to the same label. */
+export function formatMinimumPair(previous: string, current: string) {
+  const labels = [formatDisplayAmount(previous), formatDisplayAmount(current)];
+  if (!previous || !current || labels[0] !== labels[1]) return labels;
+  const difference = BN(previous).minus(current).abs();
+  if (!difference.gt(0)) return labels;
+  const places = Math.max(4, -(difference.e ?? 0));
+  return [previous, current].map(value => BN(value).decimalPlaces(places, BN.ROUND_DOWN).toFormat());
+}
+
 /** Keep receipts compact and flag any difference from the settled amount. */
 export function formatReceiptAmount(value?: string) {
   const amount = BN(value ?? "");

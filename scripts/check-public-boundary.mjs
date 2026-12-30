@@ -192,7 +192,9 @@ for (const file of files) {
     continue;
   }
   if (credentialPatterns.some((pattern) => pattern.test(text))) report(file, "obvious credential or private PEM material");
-  if (internalHostPatterns.some((pattern) => pattern.test(text))) report(file, "retired private infrastructure host");
+  // Only the exact public whitelabel ingestion URL is allowed on the BI host.
+  const hostScan = text.replace(/"https:\/\/bi\.orbs\.network\/putes\/whitelabel-ui"/g, '""');
+  if (internalHostPatterns.some((pattern) => pattern.test(hostScan))) report(file, "retired private infrastructure host");
   if (["package.json", "package-lock.json"].includes(basename)) checkPackage(file, text);
   if (/^tsconfig(?:\.[^.]+)?\.json$/.test(basename)) checkTypeScriptPaths(file, text);
 }

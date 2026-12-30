@@ -1,5 +1,5 @@
 import { failureReason } from "@/features/perps/lib/failureReason";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { Address } from "viem";
@@ -12,7 +12,9 @@ import { useTermsReferral } from "@/features/perps/hooks/useTermsReferral";
 import { useAffiliateGateStore } from "@/features/perps/stores/affiliateGateStore";
 import { hasAcceptedTermsInState, useFirstInteractionStore } from "@/features/perps/stores/firstInteractionStore";
 import { TermsAcceptanceForm } from "./TermsAcceptanceForm";
-import { Dialog } from "@/components/ui/dialog";
+import { partner, publicEnvironment } from "@/features/perps/config/partners";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export function TermsAcceptanceModal() {
   const { address, status } = useAccount();
@@ -41,30 +43,14 @@ function WalletTerms({ address, chainId }: { address: Address; chainId: number }
   }, [address]);
 
   const referral = useTermsReferral(address, open);
-  const dismiss = () => {
-    if (open) useAffiliateGateStore.getState().dismiss();
-  };
+  const dismiss = useAffiliateGateStore(s => s.dismiss);
+  const ready = referral.status === "none" || referral.status === "owner" || referral.status === "linked";
   const submit = useMutation({
-    mutationFn: async () => {
-      if (referral.status === "unlinked") {
-        return referral.signAndLink(chainId, () => active.current);
-      }
-      return referral.status;
-    },
-    onSuccess: (submittedStatus) => {
+    mutationFn: () => referral.signAndLink(chainId, () => active.current),
+    onSuccess: (result) => {
       if (!active.current) return;
-      if (!accepted) {
-        useFirstInteractionStore.getState().markTermsAccepted({ address, timestamp: Date.now() });
-        toast.success(t("Terms accepted"));
-      } else if (submittedStatus === "newly-linked") {
-        toast.success(t("Referral Code Linked"));
-      }
-      if (open) {
-        const gate = useAffiliateGateStore.getState();
-        if (submittedStatus === "none" || submittedStatus === "owner" ||
-            submittedStatus === "newly-linked" || submittedStatus === "linked") gate.complete();
-        else gate.dismiss();
-      }
+      if (result === "newly-linked") toast.success(t("Referral Code Linked"));
+      useAffiliateGateStore.getState().complete();
     },
     onError: (error) => {
       if (active.current && error.message !== "Affiliate referral code is pending") {
@@ -73,30 +59,60 @@ function WalletTerms({ address, chainId }: { address: Address; chainId: number }
     },
   });
 
-  const needsLink = referral.status === "unlinked";
+  // The lookup may finish before or after the user accepts the policies.
+  useEffect(() => {
+    if (open && accepted && ready && !submit.isPending) useAffiliateGateStore.getState().complete();
+  }, [open, accepted, ready, submit.isPending]);
+
+  if (!open) return null;
+  if (!accepted) {
+    return (
+      <Dialog
+        key="terms"
+        open
+        dismissible={import.meta.env.DEV}
+        onOpenChange={next => { if (!next && import.meta.env.DEV) dismiss(); }}
+      >
+        <TermsAcceptanceForm
+          onAccept={() => useFirstInteractionStore.getState().markTermsAccepted({ address, timestamp: Date.now() })}
+          onDismiss={dismiss}
+        />
+      </Dialog>
+    );
+  }
+  if (ready) return null;
+
   const lookupFailed = referral.status === "error";
+  const loading = referral.status === "loading";
   const busy = submit.isPending || isSwitching;
-  const switchBeforeSigning = needsLink && shouldSwitchChain;
-  const canClose = (accepted || import.meta.env.DEV) && !busy;
-  function handleOpenChange(next: boolean) {
-    if (!next && canClose) dismiss();
+  function handleAction() {
+    if (lookupFailed) referral.retry();
+    else if (referral.status === "unlinked") {
+      if (shouldSwitchChain) void switchToSupportedChain();
+      else submit.mutate();
+    }
   }
   return (
-    <Dialog dismissible={canClose} open={open} onOpenChange={handleOpenChange}>
-      {open && <TermsAcceptanceForm
-        accepted={accepted}
-        canClose={canClose}
-        referral={referral}
-        switchChainName={switchBeforeSigning ? switchChainName : undefined}
-        pending={busy}
-        disabled={(lookupFailed && referral.retrying) || (needsLink && !walletChainId)}
-        onSubmit={() => {
-          if (lookupFailed) referral.retry();
-          else if (switchBeforeSigning) void switchToSupportedChain();
-          else submit.mutate();
-        }}
-        onDismiss={dismiss}
-      />}
+    <Dialog key="activation" open dismissible={!busy} onOpenChange={next => { if (!next && !busy) dismiss(); }}>
+      <DialogContent showCloseButton={!busy} className="gap-5 p-6 sm:p-8">
+        <DialogTitle className="break-words text-center">
+          {loading || lookupFailed ? t("Enable Trading") : t("Activate trading on {{dex}}", { dex: partner.name })}
+        </DialogTitle>
+        <DialogDescription aria-live="polite" className="break-words text-center">
+          {loading ? t("Loading...") : lookupFailed ? t("Unable to verify the referral code. Please retry.") :
+            t("Sign once in your wallet to permanently link it to the DEX owner’s referral code {{code}}.", { code: publicEnvironment.affiliateId })}
+        </DialogDescription>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Button variant="secondary" disabled={busy} onClick={dismiss}>{t("Cancel")}</Button>
+          <Button
+            onClick={handleAction}
+            isLoading={busy || loading}
+            disabled={busy || loading || (lookupFailed ? referral.retrying : !walletChainId)}
+          >
+            {loading ? t("Loading...") : lookupFailed ? t("Retry") : shouldSwitchChain ? `${t("Switch to")} ${switchChainName}` : t("Sign")}
+          </Button>
+        </div>
+      </DialogContent>
     </Dialog>
   );
 }

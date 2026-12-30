@@ -340,6 +340,8 @@
   "Link Copied": "Link Copied",
   "Failed To Copy Link": "Failed To Copy Link",
   "Referral Code Created": "Referral Code Created",
+  "Activate trading on {{dex}}": "Activate trading on {{dex}}",
+  "Sign once in your wallet to permanently link it to the DEX owner’s referral code {{code}}.": "Sign once in your wallet to permanently link it to the DEX owner’s referral code {{code}}.",
   "Referral Code Linked": "Referral Code Linked",
   "Failed To Create Code": "Failed To Create Code",
   "Failed To Link Code": "Failed To Link Code",

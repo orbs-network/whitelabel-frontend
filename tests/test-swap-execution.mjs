@@ -9,7 +9,14 @@ import { formatSpotSwapSdkFlow, formatSpotSwapSdkStep } from "../features/develo
 import ts from "typescript";
 import { validPercent, validSwapSlippage } from "../lib/percent-settings.ts";
 import { approvalTokenSymbol } from "../lib/spot/token-utils.ts";
-import { formatDisplayAmount, formatReceiptAmount } from "../lib/token-display.ts";
+import { formatDisplayAmount, formatMinimumPair, formatReceiptAmount } from "../lib/token-display.ts";
+
+test("minimum changes stay compact and distinct without overstating the output", () => {
+  assert.deepEqual(formatMinimumPair("0.008355550151576039", "0.008355141945470875"), ["0.0083555", "0.0083551"]);
+  assert.deepEqual(formatMinimumPair("1250.123456", "1249.876599"), ["1,250.1234", "1,249.8765"]);
+  assert.deepEqual(formatMinimumPair("1.000000000000000002", "1.000000000000000001"),
+    ["1.000000000000000002", "1.000000000000000001"]);
+});
 
 test("swap receipts round to nearest and mark only approximate amounts", () => {
   assert.equal(formatDisplayAmount("1.234567"), "1.2345");

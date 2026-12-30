@@ -1,4 +1,8 @@
 import { useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getConfiguredSpotPlatform } from "@/lib/partners/spot";
+import { isPerpsRoute } from "@/lib/products";
+import { getSpotPlatformStatus, isPerpsOriginAllowed } from "@/lib/whitelabel-approval";
 import { useTranslations } from "@/lib/use-translations";
 import { partner, publicEnvironment } from "@/features/perps/config/partners";
 import { useTheme } from "@/lib/theme";
@@ -8,7 +12,20 @@ import "@/features/perps/i18n";
 function Footer() {
   const t = useTranslations();
   const { theme } = useTheme();
-  const isSpot = /^\/(swap|orders|dev)/.test(usePathname());
+  const isSpot = !isPerpsRoute(usePathname());
+  const platform = isSpot ? getConfiguredSpotPlatform() : undefined;
+  const approval = useQuery({
+    queryKey: ["footer-approval", isSpot ? "spot" : "perps", platform],
+    queryFn: async () => {
+      if (!isSpot) return isPerpsOriginAllowed();
+      return platform ? (await getSpotPlatformStatus(platform)).approved : false;
+    },
+    enabled: !isSpot || !!platform,
+    retry: false,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  });
   const footer = useRef<HTMLElement>(null);
   useEffect(() => {
     const node = footer.current;
@@ -39,19 +56,21 @@ function Footer() {
             Operated by: {publicEnvironment.builderName}
           </p>
         )}
-        <a
-          href="https://www.orbs.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="col-start-2 row-start-1 flex items-center gap-1.5 hover:text-foreground transition-colors"
-        >
-          <span>{t("Powered by")}</span>
-          <img
-            src="/orbs-white-logo.svg"
-            alt="Orbs"
-            className={theme === "light" ? "h-4 w-auto brightness-0" : "h-4 w-auto"}
-          />
-        </a>
+        {approval.isSuccess && approval.data && (
+          <a
+            href="https://www.orbs.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="col-start-2 row-start-1 flex items-center gap-1.5 hover:text-foreground transition-colors"
+          >
+            <span>{t("Powered by")}</span>
+            <img
+              src="/orbs-white-logo.svg"
+              alt="Orbs"
+              className={theme === "light" ? "h-4 w-auto brightness-0" : "h-4 w-auto"}
+            />
+          </a>
+        )}
         <nav className="col-start-3 row-start-1 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
           <a
             href={isSpot ? process.env.VITE_SPOT_DOCS_URL || "https://docs.orbs.com" : partner.docsUrl}

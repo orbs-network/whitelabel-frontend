@@ -170,11 +170,14 @@ function OrderSuccess({ execution, onClose, onViewOrder }: { execution: OrderExe
 function OrderStepPreview({ native, token }: { native?: string; token: { address: string; symbol: string } }) {
   const { form } = useOrderReview();
   const { data: client } = useSpotSwapClient();
-  const { data: allowance } = useTokenAllowance({
+  const allowanceQuery = useTokenAllowance({
     tokenAddress: token.address,
     spenderAddress: client?.spenderAddress,
   });
+  const allowance = allowanceQuery.isFetching && !allowanceQuery.isFetchedAfterMount
+    ? undefined : allowanceQuery.data;
   return <WalletStepPreview
+    approvalError={allowanceQuery.isError}
     wrap={native ? { native, wrapped: token.symbol } : undefined}
     needsApproval={allowance === undefined ? undefined : BigInt(allowance) < BigInt(form.values.inputAmount)}
     action="Sign order"

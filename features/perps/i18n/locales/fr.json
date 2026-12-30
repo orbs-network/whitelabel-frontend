@@ -340,6 +340,8 @@
   "Link Copied": "Lien Copié",
   "Failed To Copy Link": "Échec De La Copie Du Lien",
   "Referral Code Created": "Code De Parrainage Créé",
+  "Activate trading on {{dex}}": "Activer le trading sur {{dex}}",
+  "Sign once in your wallet to permanently link it to the DEX owner’s referral code {{code}}.": "Signez une seule fois dans votre portefeuille pour le lier définitivement au code de parrainage {{code}} du propriétaire du DEX.",
   "Referral Code Linked": "Code De Parrainage Lié",
   "Failed To Create Code": "Échec De La Création Du Code",
   "Failed To Link Code": "Échec De La Liaison Du Code",
