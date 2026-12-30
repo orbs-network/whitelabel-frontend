@@ -333,7 +333,7 @@ function EnableTradingCheck({ address, open, onUnlinked, children }: {
       <DialogHeader>
         <DialogTitle className="text-center">{t("Enable Trading")}</DialogTitle>
         <DialogDescription className={failed ? "text-center" : "sr-only"}>
-          {failed ? t("Unable to verify the referral code. Please retry.") : t("Loading...")}
+          {failed ? t("Unable to verify your wallet’s link status. Please retry.") : t("Loading...")}
         </DialogDescription>
       </DialogHeader>
       {failed ? <Button onClick={referral.retry}>{t("Retry")}</Button> : (

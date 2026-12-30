@@ -5,6 +5,7 @@ import { SubmitButtonBase } from "@/components/spot-submit-button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useActionHandlers } from "@/lib/hooks/use-action-handlers";
 import { useOrderSubmitFlowStore } from "@/lib/hooks/store";
+import { useReviewApprovalLoading } from "@/lib/hooks/use-token-allowance";
 import { useTranslations } from "@/lib/use-translations";
 import { OrderType, type Order } from "@orbs-network/spot-ui";
 import { ExecutionPhase } from "@/lib/spot/execution";
@@ -25,6 +26,9 @@ export function SubmitOrder() {
   const [previewOrder, setPreviewOrder] = useState<Order>();
   const { phase, view, isSubmitting, submitDisabled, reviewDisabled, quoteLoading, returnToReview, detachSubmission } = execution;
   const isFetchingQuote = quoteLoading && !isSubmitting;
+  const checkingApproval = useReviewApprovalLoading(
+    !isDeveloperPlayground && !reviewDisabled ? execution.inputToken?.address : undefined,
+  );
   const { setInputAmount } = useActionHandlers();
   const { chainId, address } = useConnection();
   const open = useOrderSubmitFlowStore(state => state.isReviewOpen);
@@ -112,7 +116,7 @@ export function SubmitOrder() {
           <SubmitButtonBase
             onClick={openReview}
             disabled={reviewDisabled}
-            isLoading={isFetchingQuote}
+            isLoading={isFetchingQuote || checkingApproval}
             text={isFetchingQuote ? t("fetchingQuote") : t("Review")}
             chainId={chainId}
           />

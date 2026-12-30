@@ -19,7 +19,7 @@ export const defaultPartner: Omit<PartnerConfig, 'id'> = {
   docsUrl: 'https://docs.orbs.network/v3/protocols/perpetual-hub',
   supportUrl: 'https://www.orbs.com/contact/',
   policyUrls: {
-    termsOfUse: '',
+    termsOfUse: '/terms-of-use-v1.5.pdf',
     privacyPolicy: '',
   },
   theme: tradingThemes.light,

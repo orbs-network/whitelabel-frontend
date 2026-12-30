@@ -1,5 +1,5 @@
 "use client";
-import { approvalTokenSymbol } from "@/lib/spot/token-utils";
+import { approvalTokenSymbol, isNativeAddress } from "@/lib/spot/token-utils";
 import { useSpotSwapClient } from "@/lib/hooks/use-spot-swap-client";
 import { useTokenAllowance } from "@/lib/hooks/use-token-allowance";
 import { SlippageValue } from "./slippage-value";
@@ -17,7 +17,7 @@ import { useConnection } from "wagmi";
 import { getQuoteValuation } from "@/lib/swap/quote-valuation";
 import { useUsd } from "@/lib/hooks/use-usd";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cn, getExplorerUrl, getWrappedNativeCurrency, isNativeAddress, toAmountUI } from "@/lib/utils";
+import { cn, getExplorerUrl, getWrappedNativeCurrency, toAmountUI } from "@/lib/utils";
 import { useTranslations } from "@/lib/use-translations";
 import { TooltipLabel } from "@/components/ui/tooltip-label";
 import { WalletStepPreview } from "@/components/ui/wallet-step-preview";
@@ -160,8 +160,7 @@ function SwapStepPreview() {
     tokenAddress: token?.address,
     spenderAddress: client?.spenderAddress,
   });
-  const allowance = allowanceQuery.isFetching && !allowanceQuery.isFetchedAfterMount
-    ? undefined : allowanceQuery.data;
+  const allowance = allowanceQuery.isError ? undefined : allowanceQuery.data;
   if (!inputCurrency || !quote || !client || chainId !== client.chainId) return null;
   return <WalletStepPreview
     approvalError={allowanceQuery.isError}
@@ -309,6 +308,7 @@ export const SubmitSwap = () => {
       <div className="min-w-0 flex-1">
         <Dialog open={open} onOpenChange={onOpenChange}>
           <SubmitSwapButton
+            review
             onClick={onOpen}
             isLoading={isLoadingTrade}
             text={isLoadingTrade ? t("fetchingQuote") : t("Review")}

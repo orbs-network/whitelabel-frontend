@@ -5,6 +5,7 @@ import { isNativeAddress } from "@/lib/spot/token-utils";
 import { useBalance } from "@/lib/hooks/use-balances";
 import BN from "bignumber.js";
 import { useMemo } from "react";
+import { useReviewApprovalLoading } from "@/lib/hooks/use-token-allowance";
 import { useTranslations } from "@/lib/use-translations";
 import { MIN_SWAP_VALUE_USD } from "@/lib/swap/quotes";
 
@@ -16,7 +17,8 @@ export const SubmitSwapButton = ({
   text,
   chainId,
   disabled,
-}: SubmitButtonBaseProps) => {
+  review = false,
+}: SubmitButtonBaseProps & { review?: boolean }) => {
   const t = useTranslations();
   const {
     inputCurrency,
@@ -57,6 +59,8 @@ export const SubmitSwapButton = ({
     enterAmount ||
     noLiquidity;
 
+  const checkingApproval = useReviewApprovalLoading(review && !_disabled ? inputCurrency?.address : undefined);
+
   const _text = useMemo(() => {
     if (enterAmount) {
       return t("enterAmount");
@@ -92,7 +96,7 @@ export const SubmitSwapButton = ({
   return (
     <SubmitButtonBase
       onClick={onClick}
-      isLoading={isLoading && !noLiquidity}
+      isLoading={checkingApproval || (isLoading && !noLiquidity)}
       disabled={_disabled}
       text={_text}
       chainId={chainId}

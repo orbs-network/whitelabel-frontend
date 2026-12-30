@@ -174,8 +174,7 @@ function OrderStepPreview({ native, token }: { native?: string; token: { address
     tokenAddress: token.address,
     spenderAddress: client?.spenderAddress,
   });
-  const allowance = allowanceQuery.isFetching && !allowanceQuery.isFetchedAfterMount
-    ? undefined : allowanceQuery.data;
+  const allowance = allowanceQuery.isError ? undefined : allowanceQuery.data;
   return <WalletStepPreview
     approvalError={allowanceQuery.isError}
     wrap={native ? { native, wrapped: token.symbol } : undefined}

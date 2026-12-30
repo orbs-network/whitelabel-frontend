@@ -1,6 +1,5 @@
 import { useTranslations } from "@/lib/use-translations";
 import { ArrowRightIcon } from "lucide-react";
-import { Skeleton } from "./skeleton";
 import { WrapInfo } from "./wrap-info";
 
 export function WalletStepPreview({ wrap, needsApproval, approvalError, action }: {
@@ -14,7 +13,7 @@ export function WalletStepPreview({ wrap, needsApproval, approvalError, action }
     if (approvalError) return <p className="text-center text-xs text-muted-foreground">
       {t("An unlimited token approval may be required.")}
     </p>;
-    return <Skeleton className="mx-auto h-4 w-40" role="status" aria-label={t("Checking token allowance…")} />;
+    return null;
   }
   if (!wrap && !needsApproval) return null;
 

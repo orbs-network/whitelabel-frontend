@@ -91,6 +91,8 @@ function Footer() {
           {partner.policyUrls.termsOfUse.trim() ? (
             <a
               href={partner.policyUrls.termsOfUse.trim()}
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-foreground transition-colors"
             >
               {t("Terms")}

@@ -12,7 +12,7 @@ import { useTermsReferral } from "@/features/perps/hooks/useTermsReferral";
 import { useAffiliateGateStore } from "@/features/perps/stores/affiliateGateStore";
 import { hasAcceptedTermsInState, useFirstInteractionStore } from "@/features/perps/stores/firstInteractionStore";
 import { TermsAcceptanceForm } from "./TermsAcceptanceForm";
-import { partner, publicEnvironment } from "@/features/perps/config/partners";
+import { partner } from "@/features/perps/config/partners";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
@@ -49,12 +49,12 @@ function WalletTerms({ address, chainId }: { address: Address; chainId: number }
     mutationFn: () => referral.signAndLink(chainId, () => active.current),
     onSuccess: (result) => {
       if (!active.current) return;
-      if (result === "newly-linked") toast.success(t("Referral Code Linked"));
+      if (result === "newly-linked") toast.success(t("Wallet linked"));
       useAffiliateGateStore.getState().complete();
     },
     onError: (error) => {
       if (active.current && error.message !== "Affiliate referral code is pending") {
-        toast.error(t("Failed To Link Code"), { description: failureReason(error) });
+        toast.error(t("Could not link your wallet"), { description: failureReason(error) });
       }
     },
   });
@@ -99,8 +99,8 @@ function WalletTerms({ address, chainId }: { address: Address; chainId: number }
           {loading || lookupFailed ? t("Enable Trading") : t("Activate trading on {{dex}}", { dex: partner.name })}
         </DialogTitle>
         <DialogDescription aria-live="polite" className="break-words text-center">
-          {loading ? t("Loading...") : lookupFailed ? t("Unable to verify the referral code. Please retry.") :
-            t("Sign once in your wallet to permanently link it to the DEX owner’s referral code {{code}}.", { code: publicEnvironment.affiliateId })}
+          {loading ? t("Loading...") : lookupFailed ? t("Unable to verify your wallet’s link status. Please retry.") :
+            t("A one-time signature is required to activate trading for this account.")}
         </DialogDescription>
         <div className="grid gap-3 sm:grid-cols-2">
           <Button variant="secondary" disabled={busy} onClick={dismiss}>{t("Cancel")}</Button>

@@ -2,6 +2,9 @@ import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { erc20Abi, type PublicClient } from "viem";
 import { useConnection, usePublicClient } from "wagmi";
+import { isNativeAddress } from "@/lib/spot/token-utils";
+import { getWrappedNativeCurrency } from "@/lib/utils";
+import { useSpotSwapClient } from "./use-spot-swap-client";
 
 export type TokenAllowanceParams = {
   tokenAddress?: string;
@@ -46,15 +49,30 @@ export function tokenAllowanceQueryOptions(
   });
 }
 
-export function useTokenAllowance(params: TokenAllowanceParams) {
+export function useTokenAllowance(params: TokenAllowanceParams, mode: "review" | "preview" = "preview") {
   const publicClient = usePublicClient();
   const { address } = useConnection();
-  return useQuery(
-    tokenAllowanceQueryOptions(publicClient, {
+  return useQuery({
+    ...tokenAllowanceQueryOptions(publicClient, {
       ...params,
       ownerAddress: params.ownerAddress ?? address,
     }),
-  );
+    // Opening the dialog should reuse the Review button's result, including failures.
+    refetchOnMount: mode === "review",
+    retryOnMount: mode === "review",
+  });
+}
+
+export function useReviewApprovalLoading(inputAddress?: string) {
+  const { chainId } = useConnection();
+  const { data: client } = useSpotSwapClient(Boolean(inputAddress));
+  const tokenAddress = isNativeAddress(inputAddress)
+    ? getWrappedNativeCurrency(chainId)?.address : inputAddress;
+  const allowance = useTokenAllowance({
+    tokenAddress,
+    spenderAddress: client?.chainId === chainId ? client?.spenderAddress : undefined,
+  }, "review");
+  return allowance.isFetching;
 }
 
 /** On-demand reads share the same query cache as rendered allowance state. */
