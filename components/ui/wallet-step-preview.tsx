@@ -33,7 +33,7 @@ export function WalletStepPreview({ wrap, needsApproval, approvalError, action }
     </ol>
     <p className="text-muted-foreground">
       {t("{count} wallet confirmations expected", { count: steps.length })}
-      {needsApproval && <span className="block">{t("This approval allows unlimited spending of this token, including for future orders.")}</span>}
+      {needsApproval && action === "Sign order" && <span className="block">{t("This approval allows unlimited spending of this token, including for future orders.")}</span>}
     </p>
   </div>;
 }
